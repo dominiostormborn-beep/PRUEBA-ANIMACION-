@@ -1,0 +1,172 @@
+"""Sombreros y objetos 2D (estilo Gomitas: relleno plano + contorno grueso)."""
+import math
+import skia
+from character import INK, WHITE, paint_fill, paint_stroke, shade, argb
+
+
+def _shape(canvas, path, color, w=6):
+    canvas.drawPath(path, paint_fill(color))
+    canvas.drawPath(path, paint_stroke(INK, w))
+
+
+def _rrect(canvas, x, y, w, h, r, color, sw=6):
+    rr = skia.Rect.MakeXYWH(x, y, w, h)
+    canvas.drawRoundRect(rr, r, r, paint_fill(color))
+    canvas.drawRoundRect(rr, r, r, paint_stroke(INK, sw))
+
+
+# ------------------------------------------------------------------ sombreros
+def draw_hat(canvas, kind, t=0.0):
+    """Coordenadas de cabeza: centro (0,0), coronilla y≈-94, ancho ±104."""
+    kind, _, col = kind.partition(":")
+    if kind == "copa":
+        c = int(col, 16) | 0xFF000000 if col else 0xFF2A2638
+        _rrect(canvas, -62, -230, 124, 140, 10, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-60, -128, 120, 22), paint_fill(0xFFE8384F))
+        canvas.drawLine(-60, -128, 60, -128, paint_stroke(INK, 4))
+        canvas.drawLine(-60, -106, 60, -106, paint_stroke(INK, 4))
+        _rrect(canvas, -112, -104, 224, 24, 12, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-46, -220, 16, 80), paint_fill(argb(WHITE, 0.18)))
+    elif kind == "gorra":
+        c = int(col, 16) | 0xFF000000 if col else 0xFF2F6BFF
+        p = skia.Path(); p.moveTo(-100, -62); p.cubicTo(-100, -150, 100, -150, 100, -62); p.close()
+        _shape(canvas, p, c)
+        p2 = skia.Path(); p2.moveTo(40, -70); p2.quadTo(130, -80, 160, -52); p2.quadTo(110, -44, 40, -56); p2.close()
+        _shape(canvas, p2, shade(c, -0.25))
+        canvas.drawCircle(0, -128, 10, paint_fill(c)); canvas.drawCircle(0, -128, 10, paint_stroke(INK, 4))
+    elif kind == "casco":       # casco de minero con lámpara
+        c = int(col, 16) | 0xFF000000 if col else 0xFFFFC23A
+        p = skia.Path(); p.moveTo(-104, -60); p.cubicTo(-104, -170, 104, -170, 104, -60); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(0, -150, 0, -66, paint_stroke(shade(c, -0.3), 10))
+        _rrect(canvas, -124, -72, 248, 22, 11, shade(c, -0.12))
+        # lámpara
+        glow = paint_fill(argb(0xFFFFF2A8, 0.35 + 0.1 * math.sin(t * 9)))
+        glow.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 18))
+        canvas.drawCircle(34, -112, 40, glow)
+        canvas.drawCircle(34, -112, 22, paint_fill(0xFFDDE3F0)); canvas.drawCircle(34, -112, 22, paint_stroke(INK, 5))
+        canvas.drawCircle(34, -112, 12, paint_fill(0xFFFFF6C2))
+    elif kind == "vaquero":
+        c = int(col, 16) | 0xFF000000 if col else 0xFF9A5B2E
+        p = skia.Path(); p.moveTo(-150, -86); p.quadTo(-140, -60, -90, -74); p.lineTo(90, -74); p.quadTo(140, -60, 150, -86)
+        p.quadTo(120, -100, 70, -96); p.lineTo(-70, -96); p.quadTo(-120, -100, -150, -86); p.close()
+        _shape(canvas, p, c)
+        p2 = skia.Path(); p2.moveTo(-70, -96); p2.cubicTo(-80, -200, -10, -150, 0, -170); p2.cubicTo(10, -150, 80, -200, 70, -96); p2.close()
+        _shape(canvas, p2, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-68, -118, 136, 16), paint_fill(shade(c, -0.45)))
+    elif kind == "gorro":       # gorro de lana con pompón
+        c = int(col, 16) | 0xFF000000 if col else 0xFFE8384F
+        p = skia.Path(); p.moveTo(-100, -64); p.cubicTo(-100, -180, 100, -180, 100, -64); p.close()
+        _shape(canvas, p, c)
+        for k in range(-3, 4):
+            canvas.drawLine(k * 26, -70, k * 22, -130 + abs(k) * 8, paint_stroke(shade(c, -0.2), 5))
+        _rrect(canvas, -108, -80, 216, 30, 14, shade(c, 0.15))
+        canvas.drawCircle(0, -160, 22, paint_fill(WHITE)); canvas.drawCircle(0, -160, 22, paint_stroke(INK, 5))
+    elif kind == "corona":
+        p = skia.Path(); p.moveTo(-80, -74); p.lineTo(-90, -160); p.lineTo(-45, -118); p.lineTo(0, -175)
+        p.lineTo(45, -118); p.lineTo(90, -160); p.lineTo(80, -74); p.close()
+        _shape(canvas, p, 0xFFFFC23A)
+        for x in (-45, 0, 45):
+            canvas.drawCircle(x, -92, 9, paint_fill(0xFFE8384F)); canvas.drawCircle(x, -92, 9, paint_stroke(INK, 3))
+    elif kind == "fedora":
+        c = int(col, 16) | 0xFF000000 if col else 0xFF5B4A3A
+        p = skia.Path(); p.moveTo(-70, -84); p.cubicTo(-80, -190, 80, -190, 70, -84); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(-20, -160, 20, -160, paint_stroke(shade(c, -0.4), 8))
+        canvas.drawRect(skia.Rect.MakeXYWH(-70, -112, 140, 20), paint_fill(INK))
+        _rrect(canvas, -140, -94, 280, 22, 11, c)
+    elif kind == "chef":
+        p = skia.Path(); p.moveTo(-70, -84); p.lineTo(-70, -150)
+        p.cubicTo(-130, -170, -100, -260, -40, -220); p.cubicTo(-20, -280, 40, -280, 50, -220)
+        p.cubicTo(110, -250, 130, -170, 70, -150); p.lineTo(70, -84); p.close()
+        _shape(canvas, p, WHITE)
+    elif kind == "graduado":
+        _rrect(canvas, -70, -120, 140, 46, 8, 0xFF222033)
+        p = skia.Path(); p.moveTo(0, -170); p.lineTo(140, -130); p.lineTo(0, -95); p.lineTo(-140, -130); p.close()
+        _shape(canvas, p, 0xFF2C2940)
+        canvas.drawLine(0, -132, 110, -120, paint_stroke(0xFFFFC23A, 5))
+        canvas.drawLine(110, -120, 112, -70 + 6 * math.sin(t * 4), paint_stroke(0xFFFFC23A, 5))
+    elif kind == "policia":
+        c = int(col, 16) | 0xFF000000 if col else 0xFF1F3C88
+        p = skia.Path(); p.moveTo(-96, -78); p.lineTo(-120, -150); p.quadTo(0, -190, 120, -150); p.lineTo(96, -78); p.close()
+        _shape(canvas, p, c)
+        _rrect(canvas, -100, -92, 200, 24, 10, INK)
+        star = skia.Path()
+        for i in range(10):
+            r = 18 if i % 2 == 0 else 8
+            a = -math.pi / 2 + i * math.pi / 5
+            (star.moveTo if i == 0 else star.lineTo)(r * math.cos(a), -128 + r * math.sin(a))
+        star.close(); _shape(canvas, star, 0xFFFFC23A, 3)
+
+
+# ------------------------------------------------------------------ objetos en mano
+def draw_held_prop(canvas, name, hand, ang, t=0.0):
+    canvas.save()
+    canvas.translate(*hand)
+    draw_prop(canvas, name, t, held=True)
+    canvas.restore()
+
+
+def draw_prop(canvas, name, t=0.0, held=False, scale=1.0):
+    """Dibuja el objeto centrado en (0,0) (en la mano si held=True)."""
+    canvas.save()
+    canvas.scale(scale, scale)
+    if name == "bolsa_dinero":
+        canvas.translate(0, 55)
+        p = skia.Path(); p.moveTo(-18, -50); p.cubicTo(-80, -10, -80, 60, 0, 60); p.cubicTo(80, 60, 80, -10, 18, -50); p.close()
+        _shape(canvas, p, 0xFFC9A26B)
+        canvas.drawLine(-22, -46, 22, -46, paint_stroke(INK, 8))
+        f = skia.Font(skia.Typeface("DejaVu Sans", skia.FontStyle.Bold()), 54)
+        canvas.drawString("$", -16, 32, f, paint_fill(0xFF3E7B2E))
+    elif name == "pico":
+        canvas.rotate(-30)
+        canvas.drawLine(0, 30, 0, -120, paint_stroke(INK, 18)); canvas.drawLine(0, 30, 0, -120, paint_stroke(0xFFB57A45, 10))
+        p = skia.Path(); p.moveTo(-90, -100); p.quadTo(0, -150, 90, -100); p.quadTo(0, -125, -90, -100); p.close()
+        _shape(canvas, p, 0xFF9AA3B5, 5)
+    elif name == "periodico":
+        canvas.rotate(-6)
+        _rrect(canvas, -10, -110, 120, 150, 4, 0xFFF3EEDF)
+        canvas.drawRect(skia.Rect.MakeXYWH(2, -100, 96, 18), paint_fill(INK))
+        for k in range(6):
+            canvas.drawLine(4, -70 + k * 16, 96 - (k % 2) * 30, -70 + k * 16, paint_stroke(0xFF8A8577, 5))
+    elif name == "moneda":
+        canvas.drawCircle(0, -10, 30, paint_fill(0xFFFFC23A)); canvas.drawCircle(0, -10, 30, paint_stroke(INK, 5))
+        canvas.drawCircle(0, -10, 18, paint_stroke(0xFFD99A10, 4))
+    elif name == "pepita":
+        p = skia.Path(); p.moveTo(-30, 0); p.lineTo(-18, -34); p.lineTo(14, -40); p.lineTo(36, -12); p.lineTo(20, 14); p.lineTo(-14, 12); p.close()
+        _shape(canvas, p, 0xFFFFC93C, 5)
+        canvas.drawLine(-10, -26, 10, -30, paint_stroke(argb(WHITE, 0.8), 5))
+        g = paint_fill(argb(0xFFFFF0A0, 0.4 + 0.3 * math.sin(t * 8))); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 14))
+        canvas.drawCircle(0, -14, 40, g)
+    elif name == "dinamita":
+        canvas.rotate(-20)
+        _rrect(canvas, -18, -110, 36, 110, 8, 0xFFE8384F)
+        canvas.drawLine(0, -110, 10, -140, paint_stroke(INK, 4))
+        sp = paint_fill(argb(0xFFFFD34A, 0.9)); sp.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 4))
+        canvas.drawCircle(10, -142, 9 + 4 * math.sin(t * 30), sp)
+    elif name == "lupa":
+        canvas.rotate(-35)
+        canvas.drawLine(0, 0, 0, -60, paint_stroke(INK, 16)); canvas.drawLine(0, 0, 0, -60, paint_stroke(0xFF7A4B2A, 9))
+        canvas.drawCircle(0, -100, 42, paint_fill(argb(0xFFBFE9FF, 0.55))); canvas.drawCircle(0, -100, 42, paint_stroke(INK, 9))
+    elif name == "celular":
+        _rrect(canvas, -26, -100, 52, 96, 10, 0xFF2A2638)
+        canvas.drawRect(skia.Rect.MakeXYWH(-19, -90, 38, 72), paint_fill(0xFF6FD3FF))
+    elif name == "maletin":
+        canvas.translate(0, 30)
+        canvas.drawRoundRect(skia.Rect.MakeXYWH(-22, -40, 44, 26), 8, 8, paint_stroke(INK, 8))
+        _rrect(canvas, -60, -20, 120, 80, 10, 0xFF6B3E26)
+        canvas.drawRect(skia.Rect.MakeXYWH(-8, 6, 16, 12), paint_fill(0xFFFFC23A))
+    elif name == "billetes":
+        for k in range(3):
+            canvas.save(); canvas.rotate(-12 + k * 12)
+            _rrect(canvas, -10, -70, 100, 50, 4, 0xFF7BC96F, 4)
+            canvas.drawCircle(40, -45, 13, paint_stroke(0xFF3E7B2E, 4)); canvas.restore()
+    elif name == "taza":
+        _rrect(canvas, -22, -60, 44, 54, 8, WHITE)
+        canvas.drawCircle(26, -36, 12, paint_stroke(INK, 6))
+        for k in range(2):
+            canvas.drawLine(-8 + k * 14, -70, -4 + k * 14, -90 - 4 * math.sin(t * 5 + k), paint_stroke(argb(0xFFFFFFFF, 0.7), 4))
+    elif name == "cartel":
+        canvas.drawLine(0, 20, 0, -160, paint_stroke(INK, 14)); canvas.drawLine(0, 20, 0, -160, paint_stroke(0xFFB57A45, 7))
+        _rrect(canvas, -80, -260, 160, 100, 8, WHITE)
+    canvas.restore()

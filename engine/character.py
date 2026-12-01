@@ -1,0 +1,602 @@
+"""
+Personajes "Gomitas" — stickman propio del canal.
+
+Rasgos del estilo:
+  * Cabeza de gomita (superelipse) de COLOR con sombreado cel y contorno grueso.
+  * Ojos "binoculares": dos óvalos altos pegados, párpados y cejas gruesas.
+  * Brazos y piernas de manguera (curvas bezier), manos-bolita y zapatos redondos.
+  * Contorno vivo ("line boil") que tiembla como dibujado a mano.
+  * Emotes flotantes sobre la cabeza.
+
+Coordenadas locales: origen en el suelo entre los pies, y hacia abajo (skia).
+Altura total aproximada a escala 1: ~600 px.
+"""
+import math
+import skia
+
+INK = 0xFF1C1830          # tinta del contorno / cuerpo
+WHITE = 0xFFFFFFFF
+
+PALETTE = {
+    "coral":   0xFFFF6B57,
+    "menta":   0xFF35D49A,
+    "lila":    0xFF9C7BFF,
+    "mostaza": 0xFFFFC23A,
+    "cielo":   0xFF4FB3FF,
+    "rosa":    0xFFFF7EB6,
+    "naranja": 0xFFFF9636,
+    "gris":    0xFFB9BFCC,
+    "verde":   0xFF8BD346,
+}
+
+
+# ---------------------------------------------------------------- utilidades
+def argb(c, a=None):
+    if a is None:
+        return c
+    return (int(a * 255) << 24) | (c & 0xFFFFFF)
+
+
+def shade(c, f):
+    """Aclara (f>0) u oscurece (f<0) un color ARGB."""
+    a = (c >> 24) & 255
+    r, g, b = (c >> 16) & 255, (c >> 8) & 255, c & 255
+    if f >= 0:
+        r, g, b = [int(v + (255 - v) * f) for v in (r, g, b)]
+    else:
+        r, g, b = [int(v * (1 + f)) for v in (r, g, b)]
+    return (a << 24) | (r << 16) | (g << 8) | b
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def ease_out_back(t, s=1.70158):
+    t = max(0.0, min(1.0, t)) - 1
+    return t * t * ((s + 1) * t + s) + 1
+
+
+def rot(x, y, deg):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return x * c - y * s, x * s + y * c
+
+
+def paint_fill(color, aa=True):
+    return skia.Paint(AntiAlias=aa, Color=color, Style=skia.Paint.kFill_Style)
+
+
+def paint_stroke(color, w, boil=None):
+    p = skia.Paint(AntiAlias=True, Color=color, Style=skia.Paint.kStroke_Style,
+                   StrokeWidth=w, StrokeCap=skia.Paint.kRound_Cap,
+                   StrokeJoin=skia.Paint.kRound_Join)
+    if boil is not None:
+        p.setPathEffect(boil)
+    return p
+
+
+# ---------------------------------------------------------------- poses
+BASE_POSE = dict(
+    x=0.0, y=0.0,          # desplazamiento extra (px locales)
+    lean=0.0,              # inclinación del torso (grados, + hacia delante)
+    head_tilt=0.0,
+    squash=1.0,            # estiramiento vertical del cuerpo
+    # brazos: ángulo del hombro (0 = abajo, + hacia delante) y codo relativo
+    ls=-14.0, le=10.0, rs=14.0, re=-10.0,
+    # piernas: ángulo de cadera y rodilla relativa
+    lh=-6.0, lk=0.0, rh=6.0, rk=0.0,
+    lf=0.0, rf=0.0,        # elevación de pies (px)
+    look_x=0.25, look_y=0.0,
+    lid=0.0,               # 0 abierto, 1 cerrado
+    brow=0.0,              # + levantadas, - enojo
+    brow_tilt=0.0,         # + preocupado, - enojado
+    mouth="smile", mouth_open=0.0,
+    eye_scale=1.0,
+)
+
+
+def blend(p, q, w):
+    if w <= 0:
+        return p
+    out = dict(p)
+    for k, v in q.items():
+        if isinstance(v, (int, float)) and isinstance(p.get(k), (int, float)):
+            out[k] = lerp(p[k], v, w)
+        elif w >= 0.5:
+            out[k] = v
+    return out
+
+
+# Poses estáticas (se mezclan sobre la pose base)
+POSES = {
+    "neutral": {},
+    "point":     dict(rs=118, re=-6, look_x=0.9, brow=0.3, mouth="smile"),
+    "point_up":  dict(rs=100, re=62, look_y=-0.8, brow=0.4),
+    "shrug":     dict(ls=-52, le=-95, rs=52, re=95, brow=0.7, brow_tilt=0.6, mouth="flat", head_tilt=-6),
+    "arms_up":   dict(ls=-98, le=-70, rs=98, re=70, brow=0.8, mouth="grin", lean=-4),
+    "think":     dict(rs=40, re=-150, look_x=0.5, look_y=-0.7, brow=0.2, brow_tilt=-0.3, mouth="flat", head_tilt=5),
+    "surprise":  dict(ls=-55, le=-20, rs=55, re=20, brow=1.0, mouth="o", mouth_open=0.9, eye_scale=1.18, lean=-6),
+    "sad":       dict(ls=-4, le=0, rs=4, re=0, brow=-0.2, brow_tilt=0.9, mouth="frown", lid=0.35, lean=8, head_tilt=8, look_y=0.6),
+    "angry":     dict(ls=-30, le=-70, rs=30, re=70, brow=-0.6, brow_tilt=-1.0, mouth="grit", lean=8),
+    "smug":      dict(lid=0.45, brow=0.2, brow_tilt=-0.4, mouth="smirk", ls=-35, le=-120, rs=35, re=120),
+    "hold":      dict(rs=60, re=-60, look_x=0.6, look_y=0.4),
+    "hold_up":   dict(rs=100, re=55, look_x=0.6, look_y=-0.6, brow=0.6, mouth="grin"),
+    "scared":    dict(ls=-70, le=-110, rs=70, re=110, brow=0.9, brow_tilt=0.9, mouth="wobble", eye_scale=1.1, lean=-10),
+    "wave":      dict(rs=98, re=65, mouth="grin", brow=0.4),
+    "facepalm":  dict(rs=20, re=-160, lid=0.8, mouth="flat", head_tilt=10, lean=6),
+    "count":     dict(rs=70, re=-50, ls=-60, le=-50, look_x=0.4, look_y=0.3),
+}
+
+
+# ---------------------------------------------------------------- personaje
+class Character:
+    def __init__(self, name, color="coral", x=540, y=1500, scale=1.0, facing=1,
+                 hat=None, glasses=None, mustache=None, neckwear=None,
+                 body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
+                 seed=0):
+        self.name = name
+        self.color = PALETTE.get(color, color) if isinstance(color, str) else color
+        self.x, self.y, self.scale = x, y, scale
+        self.facing = facing      # 1 derecha, -1 izquierda, 0 de frente
+        self.hat, self.glasses, self.mustache, self.neckwear = hat, glasses, mustache, neckwear
+        self.body_color = body_color
+        self.shoe_color = shoe_color or shade(self.color, -0.55)
+        self.height = height      # alarga piernas/torso
+        self.head_size = head_size
+        self.seed = seed
+        self.actions = []         # (t0, t1, kind, params)
+        self.visible = (-1e9, 1e9)
+        self.talk_env = None      # función t -> amplitud 0..1 (lip sync)
+
+    # ---------- API de animación
+    def do(self, t0, t1, kind, **params):
+        self.actions.append((t0, t1, kind, params))
+        return self
+
+    def show(self, t0, t1=1e9):
+        self.visible = (t0, t1)
+        return self
+
+    # ---------- evaluación de la pose
+    def state(self, t):
+        pose = dict(BASE_POSE)
+        x, y, facing, scale = self.x, self.y, self.facing, self.scale
+        emote = None
+        prop = None
+        ph = self.seed * 1.7
+        # respiración / balanceo
+        pose["y"] += math.sin(t * 2.4 + ph) * 3
+        pose["squash"] = 1 + math.sin(t * 2.4 + ph) * 0.012
+        pose["ls"] += math.sin(t * 2.4 + ph + 1) * 3
+        pose["rs"] -= math.sin(t * 2.4 + ph + 1) * 3
+        # parpadeo
+        bt = (t + self.seed * 0.73) % 3.7
+        if bt < 0.12:
+            pose["lid"] = max(pose["lid"], 1 - abs(bt - 0.06) / 0.06)
+
+        for (t0, t1, kind, p) in self.actions:
+            fade = p.get("fade", 0.18)
+            if kind in ("walk", "run", "move", "jump_to", "turn", "scale_to"):
+                # acciones que alteran la posición se mantienen después de terminar
+                if t < t0:
+                    continue
+            elif t < t0 - 1e-6 or t > t1 + fade:
+                continue
+            u = (t - t0) / max(1e-6, t1 - t0)
+            w_in = smooth((t - t0) / fade) if fade > 0 else 1.0
+            w_out = smooth((t1 + fade - t) / fade) if fade > 0 else (1.0 if t <= t1 else 0.0)
+            w = min(w_in, w_out)
+
+            if kind == "pose":
+                q = dict(POSES.get(p.get("name", "neutral"), {}))
+                q.update(p.get("extra", {}))
+                if p.get("name") == "wave":
+                    q["re"] = 65 + math.sin(t * 14) * 28
+                pose = blend(pose, q, w)
+                if "emote" in p:
+                    emote = (p["emote"], t - t0)
+                if "prop" in p:
+                    prop = p["prop"]
+            elif kind == "talk":
+                env = self.talk_env(t) if self.talk_env else (0.5 + 0.5 * math.sin(t * 23)) * abs(math.sin(t * 7.3))
+                if w > 0.01 and t <= t1:
+                    pose["mouth"] = "talk"
+                    pose["mouth_open"] = max(pose.get("mouth_open", 0), env * w)
+                    g = p.get("gesture", 1.0) * w
+                    pose["rs"] += (25 + 20 * math.sin(t * 3.1 + ph)) * g
+                    pose["re"] += (-50 + 25 * math.sin(t * 4.3)) * g
+                    pose["ls"] += (-8 * math.sin(t * 2.7 + ph)) * g
+                    pose["head_tilt"] += 3 * math.sin(t * 2.2) * g
+                    pose["brow"] += 0.25 * max(0, math.sin(t * 5.1 + ph)) * g
+            elif kind == "look":
+                pose = blend(pose, dict(look_x=p.get("x", 0.0), look_y=p.get("y", 0.0)), w)
+            elif kind == "emote":
+                if t0 <= t <= t1:
+                    emote = (p["name"], t - t0)
+            elif kind == "prop":
+                if t0 <= t <= t1:
+                    prop = p["name"]
+                    pose = blend(pose, POSES["hold_up" if p.get("up") else "hold"], w)
+            elif kind == "shake":
+                if t0 <= t <= t1:
+                    a = p.get("amp", 6)
+                    pose["x"] += math.sin(t * 70) * a
+            elif kind == "jump":
+                if t0 <= t <= t1:
+                    h = p.get("height", 120)
+                    pose["y"] -= math.sin(math.pi * u) * h
+                    pose["lk"] = pose["rk"] = -35 * math.sin(math.pi * u)
+                    pose["lh"] = pose["rh"] = 0
+                    pose["lh"] += 20 * math.sin(math.pi * u); pose["rh"] += 25 * math.sin(math.pi * u)
+            elif kind in ("walk", "run", "move"):
+                start = p["from"] if p.get("from") is not None else x
+                y_start = y
+                x1 = p["to"]
+                uu = min(1.0, u)
+                k = uu if kind != "move" else smooth(uu)
+                x = lerp(start, x1, k)
+                if "y" in p:
+                    y = lerp(y_start, p["y"], k)
+                if kind != "move":
+                    facing = 1 if x1 >= start else -1
+                if t <= t1 and kind != "move":
+                    speed = 7.5 if kind == "walk" else 13
+                    sw = 28 if kind == "walk" else 48
+                    c = math.sin(t * speed)
+                    pose["lh"] = c * sw
+                    pose["rh"] = -c * sw
+                    pose["lk"] = -max(0, -math.cos(t * speed)) * (30 if kind == "walk" else 70)
+                    pose["rk"] = -max(0, math.cos(t * speed)) * (30 if kind == "walk" else 70)
+                    pose["ls"] = -c * sw * 0.9
+                    pose["rs"] = c * sw * 0.9
+                    pose["le"] = 20 if kind == "walk" else 70
+                    pose["re"] = 20 if kind == "walk" else 70
+                    pose["y"] -= abs(math.sin(t * speed)) * (8 if kind == "walk" else 22)
+                    pose["lean"] = 4 if kind == "walk" else 16
+                elif "face" in p:
+                    facing = p["face"]
+            elif kind == "turn":
+                facing = p["to"]
+            elif kind == "scale_to":
+                scale = lerp(scale, p["to"], smooth(min(1.0, u)))
+            elif kind == "pop_in":
+                if t <= t1:
+                    scale *= max(0.0, ease_out_back(u))
+
+        # la posición de "walk"/"move" posteriores se encadena: guardamos el último x
+        return dict(pose=pose, x=x, y=y, facing=facing, scale=scale, emote=emote, prop=prop)
+
+    # ---------- dibujo
+    def draw(self, canvas, t, fps=30, light=None):
+        if not (self.visible[0] <= t <= self.visible[1]):
+            return
+        st = self.state(t)
+        P = st["pose"]
+        boil_seed = int(t * 8) + self.seed * 31
+        boil = skia.DiscretePathEffect.Make(9.0, 1.1, boil_seed)
+        facing = st["facing"]
+        s = st["scale"]
+        if s <= 0.001:
+            return
+        canvas.save()
+        canvas.translate(st["x"], st["y"])
+        # sombra de contacto (no se aplasta con la pose)
+        sh = paint_fill(0x55000000)
+        sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 10 * s))
+        lift = max(0.0, -P["y"]) / 200.0
+        canvas.drawOval(skia.Rect.MakeXYWH(-95 * s * (1 - lift * 0.4), -14 * s, 190 * s * (1 - lift * 0.4), 28 * s), sh)
+        canvas.scale(s * (-1 if facing < 0 else 1), s)
+        self._draw_body(canvas, P, boil, front=(facing == 0), st=st, t=t)
+        canvas.restore()
+
+    def _draw_body(self, canvas, P, boil, front, st, t):
+        H = self.height
+        ink = self.body_color
+        limb_w = 15
+        canvas.translate(P["x"], P["y"])
+        sq = P["squash"]
+        hip = (0.0, -235 * H * sq)
+        torso_len = 165 * H * sq
+        nx, ny = rot(0, -torso_len, P["lean"])
+        neck = (hip[0] + nx, hip[1] + ny)
+        shoulder = (lerp(hip[0], neck[0], 0.9), lerp(hip[1], neck[1], 0.9))
+
+        def limb(root, a1, a2, l1, l2, lean=0):
+            ax, ay = rot(0, l1, -(a1 + lean))
+            j = (root[0] - ax * 0 + ax, root[1] + ay)
+            bx, by = rot(0, l2, -(a1 + a2 + lean))
+            e = (j[0] + bx, j[1] + by)
+            return j, e
+
+        def hose(p0, j, p1, w=limb_w):
+            path = skia.Path()
+            path.moveTo(*p0)
+            # control que hace pasar la curva por la articulación
+            cx = 2 * j[0] - 0.5 * (p0[0] + p1[0])
+            cy = 2 * j[1] - 0.5 * (p0[1] + p1[1])
+            path.quadTo(cx, cy, *p1)
+            canvas.drawPath(path, paint_stroke(ink, w, boil))
+
+        # --- piernas (rodilla dobla hacia atrás => signo invertido)
+        leg1, leg2 = 122 * H, 118 * H
+        for side, (a, k, lift) in (("l", (P["lh"], P["lk"], P["lf"])), ("r", (P["rh"], P["rk"], P["rf"]))):
+            hx = hip[0] + (-7 if side == "l" else 7)
+            j, e = limb((hx, hip[1]), a, k, leg1, leg2)
+            e = (e[0], min(e[1] - lift, 0.0 if P["y"] >= -1 else e[1] - lift))
+            hose((hx, hip[1]), j, e)
+            # zapato
+            shoe = skia.Rect.MakeXYWH(e[0] - 16, e[1] - 16, 50, 26)
+            canvas.drawRoundRect(shoe, 13, 13, paint_fill(self.shoe_color))
+            canvas.drawRoundRect(shoe, 13, 13, paint_stroke(INK, 5))
+
+        # --- torso
+        tp = skia.Path()
+        tp.moveTo(*hip)
+        mid = ((hip[0] + neck[0]) / 2 - 6 * math.cos(math.radians(P["lean"])), (hip[1] + neck[1]) / 2)
+        tp.quadTo(mid[0], mid[1], *neck)
+        canvas.drawPath(tp, paint_stroke(ink, limb_w + 3, boil))
+
+        # --- brazo trasero (izquierdo) detrás del cuerpo
+        arm1, arm2 = 92 * H, 88 * H
+        jl, hl = limb(shoulder, P["ls"], P["le"], arm1, arm2, P["lean"] * -1)
+        hose(shoulder, jl, hl)
+        self._hand(canvas, hl)
+
+        # --- corbata / pañuelo
+        if self.neckwear:
+            self._neckwear(canvas, neck, P["lean"])
+
+        # --- cabeza
+        canvas.save()
+        hx, hy = rot(0, -88 * self.head_size, P["lean"] * 0.6)
+        canvas.translate(neck[0] + hx, neck[1] + hy)
+        canvas.rotate(P["head_tilt"] + P["lean"] * 0.4)
+        canvas.scale(self.head_size, self.head_size)
+        self._head(canvas, P, boil, front, t)
+        canvas.restore()
+
+        # --- brazo delantero (derecho)
+        jr, hr = limb(shoulder, P["rs"], P["re"], arm1, arm2, P["lean"] * -1)
+        hose(shoulder, jr, hr)
+        if st["prop"]:
+            from props import draw_held_prop
+            ang = math.degrees(math.atan2(hr[1] - jr[1], hr[0] - jr[0]))
+            draw_held_prop(canvas, st["prop"], hr, ang, t)
+        self._hand(canvas, hr)
+
+        # --- emote
+        if st["emote"]:
+            self._emote(canvas, st["emote"], neck, P)
+
+    def _hand(self, canvas, p):
+        r = 15
+        canvas.drawCircle(p[0], p[1], r, paint_fill(self.color))
+        canvas.drawCircle(p[0], p[1], r, paint_stroke(INK, 5))
+        canvas.drawCircle(p[0] - 4, p[1] - 5, 4.5, paint_fill(argb(WHITE, 0.55)))
+
+    def _neckwear(self, canvas, neck, lean):
+        canvas.save()
+        canvas.translate(*neck)
+        canvas.rotate(lean)
+        kind, col = (self.neckwear + ":rojo").split(":")[:2]
+        col = {"rojo": 0xFFE8384F, "azul": 0xFF2F6BFF, "negro": 0xFF222222, "verde": 0xFF22A35A,
+               "dorado": 0xFFF2B630}.get(col, 0xFFE8384F)
+        if kind == "corbata":
+            pth = skia.Path()
+            pth.moveTo(0, 6); pth.lineTo(-11, 22); pth.lineTo(-6, 85); pth.lineTo(0, 98)
+            pth.lineTo(6, 85); pth.lineTo(11, 22); pth.close()
+            canvas.drawPath(pth, paint_fill(col)); canvas.drawPath(pth, paint_stroke(INK, 4))
+        elif kind == "moño":
+            pth = skia.Path()
+            pth.moveTo(0, 14); pth.lineTo(-26, 0); pth.lineTo(-26, 28); pth.close()
+            pth.moveTo(0, 14); pth.lineTo(26, 0); pth.lineTo(26, 28); pth.close()
+            canvas.drawPath(pth, paint_fill(col)); canvas.drawPath(pth, paint_stroke(INK, 4))
+            canvas.drawCircle(0, 14, 7, paint_fill(col)); canvas.drawCircle(0, 14, 7, paint_stroke(INK, 4))
+        elif kind == "bufanda":
+            r = skia.Rect.MakeXYWH(-34, 0, 68, 22)
+            canvas.drawRoundRect(r, 10, 10, paint_fill(col)); canvas.drawRoundRect(r, 10, 10, paint_stroke(INK, 4))
+            tail = skia.Rect.MakeXYWH(-30, 14, 18, 52)
+            canvas.drawRoundRect(tail, 7, 7, paint_fill(col)); canvas.drawRoundRect(tail, 7, 7, paint_stroke(INK, 4))
+        canvas.restore()
+
+    # ---------- cabeza
+    @staticmethod
+    def head_path(W=104, Hh=94, n=2.7):
+        pts = []
+        N = 96
+        for i in range(N):
+            a = 2 * math.pi * i / N
+            c, s = math.cos(a), math.sin(a)
+            x = W * math.copysign(abs(c) ** (2 / n), c)
+            y = Hh * math.copysign(abs(s) ** (2 / n), s)
+            if y > 0:   # barbilla un poco más angosta
+                x *= 1 - 0.10 * (y / Hh) ** 2
+            else:       # coronilla ligeramente más ancha
+                x *= 1 + 0.03 * (-y / Hh)
+            pts.append((x, y))
+        p = skia.Path()
+        p.moveTo(*pts[0])
+        for q in pts[1:]:
+            p.lineTo(*q)
+        p.close()
+        return p
+
+    def _head(self, canvas, P, boil, front, t):
+        head = self.head_path()
+        col = self.color
+        # relleno + sombreado cel
+        canvas.drawPath(head, paint_fill(col))
+        canvas.save()
+        canvas.clipPath(head, doAntiAlias=True)
+        canvas.drawOval(skia.Rect.MakeXYWH(-40, 20, 200, 140), paint_fill(shade(col, -0.18)))
+        canvas.drawOval(skia.Rect.MakeXYWH(-88, -82, 70, 44), paint_fill(argb(WHITE, 0.45)))
+        canvas.drawOval(skia.Rect.MakeXYWH(-80, -36, 18, 18), paint_fill(argb(WHITE, 0.3)))
+        canvas.restore()
+        canvas.drawPath(head, paint_stroke(INK, 8, boil))
+
+        # sombrero detrás (ala trasera) no necesario; accesorios encima
+        fx = 0 if front else 20          # rasgos desplazados hacia donde mira
+        es = P["eye_scale"]
+        erx, ery = 25 * es, 35 * es
+        ey = -12
+        eyes = [(fx - erx + 1, ey), (fx + erx - 1, ey)]
+        # cejas
+        for i, (ex, _) in enumerate(eyes):
+            sgn = -1 if i == 0 else 1
+            by = ey - ery - 14 - P["brow"] * 14
+            tilt = P["brow_tilt"] * 16 * sgn * -1
+            bp = skia.Path()
+            bp.moveTo(ex - 18, by + tilt * 0.5 * -sgn)
+            bp.lineTo(ex + 18, by - tilt * 0.5 * -sgn)
+            canvas.drawPath(bp, paint_stroke(INK, 10))
+        # ojos
+        lid = max(0.0, min(1.0, P["lid"]))
+        for (ex, eyy) in eyes:
+            r = skia.Rect.MakeXYWH(ex - erx, eyy - ery, 2 * erx, 2 * ery)
+            canvas.drawOval(r, paint_fill(WHITE))
+            canvas.save()
+            canvas.clipRRect(skia.RRect.MakeOval(r), doAntiAlias=True)
+            px = ex + P["look_x"] * erx * 0.42
+            py = eyy + P["look_y"] * ery * 0.42 + 4
+            canvas.drawOval(skia.Rect.MakeXYWH(px - 12, py - 15, 24, 30), paint_fill(INK))
+            canvas.drawCircle(px - 4, py - 7, 4.5, paint_fill(WHITE))
+            if lid > 0:
+                lr = skia.Rect.MakeXYWH(ex - erx - 2, eyy - ery - 2, 2 * erx + 4, (2 * ery + 4) * lid)
+                canvas.drawRect(lr, paint_fill(shade(col, -0.05)))
+                lp = skia.Path(); lp.moveTo(lr.left(), lr.bottom()); lp.lineTo(lr.right(), lr.bottom())
+                canvas.drawPath(lp, paint_stroke(INK, 6))
+            canvas.restore()
+            canvas.drawOval(r, paint_stroke(INK, 6))
+
+        # gafas
+        if self.glasses:
+            gp = paint_stroke(INK, 5)
+            for (ex, eyy) in eyes:
+                if self.glasses == "redondas":
+                    canvas.drawCircle(ex, eyy + 4, 30, gp)
+                elif self.glasses == "oscuras":
+                    rr = skia.Rect.MakeXYWH(ex - 30, eyy - 14, 60, 36)
+                    canvas.drawRoundRect(rr, 10, 10, paint_fill(0xEE15131F)); canvas.drawRoundRect(rr, 10, 10, gp)
+                    canvas.drawLine(ex - 18, eyy - 6, ex - 6, eyy - 6, paint_stroke(argb(WHITE, 0.6), 4))
+
+        # bigote
+        my = 46
+        if self.mustache:
+            mp = skia.Path()
+            mp.moveTo(fx, my - 6)
+            mp.cubicTo(fx - 20, my - 22, fx - 52, my - 6, fx - 50, my + 6)
+            mp.cubicTo(fx - 36, my - 2, fx - 18, my + 4, fx, my - 2)
+            mp.cubicTo(fx + 18, my + 4, fx + 36, my - 2, fx + 50, my + 6)
+            mp.cubicTo(fx + 52, my - 6, fx + 20, my - 22, fx, my - 6)
+            canvas.drawPath(mp, paint_fill(INK))
+
+        # boca
+        self._mouth(canvas, P, fx, 52 if not self.mustache else 62)
+
+        # sombrero
+        if self.hat:
+            from props import draw_hat
+            draw_hat(canvas, self.hat, t)
+
+    def _mouth(self, canvas, P, fx, my):
+        m = P["mouth"]
+        o = max(0.0, min(1.0, P.get("mouth_open", 0)))
+        st = paint_stroke(INK, 6)
+        if m == "talk" or (m == "o"):
+            h = 6 + 26 * o
+            w = 26 - 6 * o if m == "talk" else 22
+            r = skia.Rect.MakeXYWH(fx - w / 2, my - h / 2, w, h)
+            canvas.drawOval(r, paint_fill(0xFF3A1220))
+            canvas.save(); canvas.clipRRect(skia.RRect.MakeOval(r), True)
+            canvas.drawOval(skia.Rect.MakeXYWH(fx - w / 2, my + h * 0.1, w, h * 0.8), paint_fill(0xFFFF6F7D))
+            canvas.restore()
+            canvas.drawOval(r, paint_stroke(INK, 5))
+        elif m == "smile":
+            p = skia.Path(); p.moveTo(fx - 16, my - 4); p.quadTo(fx, my + 12, fx + 16, my - 4)
+            canvas.drawPath(p, st)
+        elif m == "grin":
+            p = skia.Path(); p.moveTo(fx - 26, my - 8); p.lineTo(fx + 26, my - 8); p.quadTo(fx + 22, my + 24, fx, my + 24)
+            p.quadTo(fx - 22, my + 24, fx - 26, my - 8); p.close()
+            canvas.drawPath(p, paint_fill(0xFF3A1220))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            canvas.drawRect(skia.Rect.MakeXYWH(fx - 30, my - 10, 60, 10), paint_fill(WHITE))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(INK, 5))
+        elif m == "frown":
+            p = skia.Path(); p.moveTo(fx - 16, my + 6); p.quadTo(fx, my - 10, fx + 16, my + 6)
+            canvas.drawPath(p, st)
+        elif m == "flat":
+            canvas.drawLine(fx - 13, my, fx + 13, my, st)
+        elif m == "smirk":
+            p = skia.Path(); p.moveTo(fx - 14, my + 2); p.quadTo(fx + 6, my + 6, fx + 18, my - 8)
+            canvas.drawPath(p, st)
+        elif m == "grit":
+            r = skia.Rect.MakeXYWH(fx - 24, my - 9, 48, 20)
+            canvas.drawRoundRect(r, 6, 6, paint_fill(WHITE))
+            for i in range(1, 4):
+                canvas.drawLine(fx - 24 + i * 12, my - 9, fx - 24 + i * 12, my + 11, paint_stroke(INK, 3))
+            canvas.drawLine(fx - 24, my + 1, fx + 24, my + 1, paint_stroke(INK, 3))
+            canvas.drawRoundRect(r, 6, 6, paint_stroke(INK, 5))
+        elif m == "wobble":
+            p = skia.Path(); p.moveTo(fx - 22, my)
+            for i in range(1, 7):
+                p.lineTo(fx - 22 + i * 44 / 6, my + (-6 if i % 2 else 6))
+            canvas.drawPath(p, st)
+
+    def _emote(self, canvas, emote, neck, P):
+        name, age = emote
+        a = min(1.0, age / 0.25)
+        sc = ease_out_back(a)
+        bob = math.sin(age * 6) * 5
+        canvas.save()
+        canvas.translate(neck[0] + 95, neck[1] - 230 + bob)
+        canvas.scale(sc, sc)
+        canvas.rotate(12)
+        if name == "!":
+            canvas.drawRoundRect(skia.Rect.MakeXYWH(-11, -60, 22, 52), 10, 10, paint_fill(0xFFFF3B3B))
+            canvas.drawRoundRect(skia.Rect.MakeXYWH(-11, -60, 22, 52), 10, 10, paint_stroke(INK, 5))
+            canvas.drawCircle(0, 12, 11, paint_fill(0xFFFF3B3B)); canvas.drawCircle(0, 12, 11, paint_stroke(INK, 5))
+        elif name == "?":
+            p = skia.Path(); p.moveTo(-20, -40); p.cubicTo(-20, -72, 26, -72, 24, -42); p.cubicTo(22, -22, 0, -24, 0, 0)
+            canvas.drawPath(p, paint_stroke(INK, 22)); canvas.drawPath(p, paint_stroke(0xFFFFC23A, 12))
+            canvas.drawCircle(0, 22, 11, paint_fill(0xFFFFC23A)); canvas.drawCircle(0, 22, 11, paint_stroke(INK, 5))
+        elif name == "sudor":
+            canvas.rotate(-12)
+            canvas.translate(-30, 80 + age * 30)
+            p = skia.Path(); p.moveTo(0, -26); p.cubicTo(18, 0, 16, 18, 0, 18); p.cubicTo(-16, 18, -18, 0, 0, -26)
+            canvas.drawPath(p, paint_fill(0xFF7FD6FF)); canvas.drawPath(p, paint_stroke(INK, 4))
+        elif name == "corazon":
+            p = skia.Path(); p.moveTo(0, 22); p.cubicTo(-40, -6, -24, -44, 0, -22); p.cubicTo(24, -44, 40, -6, 0, 22)
+            canvas.drawPath(p, paint_fill(0xFFFF4F7B)); canvas.drawPath(p, paint_stroke(INK, 5))
+        elif name == "$":
+            canvas.drawCircle(0, 0, 32, paint_fill(0xFFFFC23A)); canvas.drawCircle(0, 0, 32, paint_stroke(INK, 5))
+            f = skia.Font(skia.Typeface("DejaVu Sans", skia.FontStyle.Bold()), 44)
+            canvas.drawString("$", -13, 15, f, paint_fill(0xFF7A5200))
+        elif name == "enojo":
+            for k in range(4):
+                canvas.save(); canvas.rotate(k * 90)
+                p = skia.Path(); p.moveTo(6, -26); p.quadTo(8, -8, 26, -6)
+                canvas.drawPath(p, paint_stroke(0xFFE8263B, 9)); canvas.restore()
+        elif name == "idea":
+            canvas.drawCircle(0, -8, 26, paint_fill(0xFFFFE45C)); canvas.drawCircle(0, -8, 26, paint_stroke(INK, 5))
+            canvas.drawRect(skia.Rect.MakeXYWH(-12, 16, 24, 14), paint_fill(0xFF9AA0B5))
+            canvas.drawRect(skia.Rect.MakeXYWH(-12, 16, 24, 14), paint_stroke(INK, 4))
+            for k in range(5):
+                canvas.save(); canvas.rotate(-80 + k * 40)
+                canvas.drawLine(0, -44, 0, -60, paint_stroke(0xFFFFC23A, 6)); canvas.restore()
+        elif name == "zzz":
+            f = skia.Font(skia.Typeface("DejaVu Sans", skia.FontStyle.Bold()), 34)
+            for k in range(3):
+                canvas.drawString("z", k * 18, -k * 24 - (age * 10 % 10), f, paint_fill(0xFF6E7BFF))
+        elif name == "chispas":
+            for k in range(3):
+                canvas.save(); canvas.translate((k - 1) * 34, -abs(k - 1) * 18); canvas.scale(0.6 + 0.2 * math.sin(age * 9 + k))
+                p = skia.Path(); p.moveTo(0, -22); p.quadTo(0, 0, 22, 0); p.quadTo(0, 0, 0, 22); p.quadTo(0, 0, -22, 0); p.quadTo(0, 0, 0, -22)
+                canvas.drawPath(p, paint_fill(0xFFFFE45C)); canvas.drawPath(p, paint_stroke(INK, 4)); canvas.restore()
+        canvas.restore()

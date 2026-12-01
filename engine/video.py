@@ -1,0 +1,598 @@
+"""
+Compositor de video vertical 9:16.
+
+Uso típico (en el storyboard de un proyecto):
+
+    from video import Video, Cam
+    v = Video("projects/demo", audio="audio.mp3")
+    v.cast("rita", color="coral", hat="gorra")
+    s = v.shot(0.0, "calle_dia_medio", Cam(zoom=(1.0, 1.08)), transition="cut")
+    r = s.actor("rita", mark="centro", facing=1)
+    r.do(0.2, 2.0, "talk")
+    s.sfx(0.1, "pop")
+    v.render("final.mp4")
+
+Los tiempos de .do()/.sfx()/.text() dentro de un plano son RELATIVOS al inicio del plano.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import multiprocessing as mp
+
+import numpy as np
+import skia
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import sfx as SFX                            # noqa: E402
+import subtitles as SUBS                     # noqa: E402
+from character import Character, INK, PALETTE, smooth, ease_out_back, paint_fill, paint_stroke  # noqa: E402
+from props import draw_prop                  # noqa: E402
+
+W, H = 1080, 1920
+FONT_SUB = os.path.join(HERE, "assets", "fonts", "LilitaOne-Regular.ttf")
+CHAR_PX = 590.0     # altura del personaje a escala 1 (px locales)
+
+_TF = {}
+
+
+def typeface(path=FONT_SUB):
+    if path not in _TF:
+        _TF[path] = skia.Typeface.MakeFromFile(path)
+    return _TF[path]
+
+
+def ease(kind, u):
+    u = max(0.0, min(1.0, u))
+    if kind == "linear":
+        return u
+    if kind == "out":
+        return 1 - (1 - u) ** 3
+    if kind == "in":
+        return u ** 3
+    return smooth(smooth(u)) if kind == "inout2" else u * u * (3 - 2 * u)
+
+
+# ------------------------------------------------------------------ cámara
+class Cam:
+    """zoom: (inicio, fin) 1.0 = encuadre nominal; >1 acerca, <1 aleja (hasta ~0.85 con overscan)
+    center: ((x0,y0),(x1,y1)) normalizado sobre el fondo, o None = centro
+    rot: (grados inicio, fin)   shake: [(t0, t1, amplitud_px)]   punch: [(t, cantidad)]"""
+
+    def __init__(self, zoom=(1.0, 1.0), center=None, rot=(0.0, 0.0), ease="inout", shake=None, punch=None,
+                 follow=None):
+        self.zoom = zoom if isinstance(zoom, (tuple, list)) else (zoom, zoom)
+        if center is None:
+            center = ((0.5, 0.5), (0.5, 0.5))
+        elif isinstance(center[0], (int, float)):
+            center = (tuple(center), tuple(center))
+        self.center = center
+        self.rot = rot if isinstance(rot, (tuple, list)) else (rot, rot)
+        self.ease = ease
+        self.shake = shake or []
+        self.punch = punch or []
+        self.follow = follow
+
+    def at(self, u, t):
+        e = ease(self.ease, u)
+        z = self.zoom[0] + (self.zoom[1] - self.zoom[0]) * e
+        cx = self.center[0][0] + (self.center[1][0] - self.center[0][0]) * e
+        cy = self.center[0][1] + (self.center[1][1] - self.center[0][1]) * e
+        r = self.rot[0] + (self.rot[1] - self.rot[0]) * e
+        sx = sy = 0.0
+        for (a, b, amp) in self.shake:
+            if a <= t <= b:
+                k = amp * (1 - (t - a) / max(1e-3, b - a)) ** 0.5
+                sx += math.sin(t * 61.3) * k + math.sin(t * 37.1) * k * 0.5
+                sy += math.cos(t * 53.7) * k
+        for (pt, amt) in self.punch:
+            if pt <= t <= pt + 0.45:
+                z *= 1 + amt * math.exp(-(t - pt) * 9) * min(1, (t - pt) / 0.04)
+        return z, cx, cy, r, sx, sy
+
+
+# ------------------------------------------------------------------ plano
+class Actor:
+    def __init__(self, ch, size=1.0, mark=None):
+        self.ch = ch
+        self.size = size
+        self.mark = mark
+
+
+class Shot:
+    def __init__(self, video, start, bg, cam, transition, grade, tint, ambient):
+        self.v = video
+        self.start = start
+        self.end = None
+        self.bg = bg
+        self.cam = cam or Cam()
+        self.transition = transition
+        self.grade = grade
+        self.tint = tint
+        self.ambient = ambient
+        self.actors = []
+        self.overlays = []      # (t0, t1, fn(canvas, t_local, u), space)
+        self.events = []        # (t_local, sfx, vol)
+        self._marks = None
+
+    # --- utilidades de coordenadas
+    @property
+    def info(self):
+        if self._marks is None:
+            if self.bg and isinstance(self.bg, str):
+                p = self.v.bg_path(self.bg) + ".json"
+                self._marks = json.load(open(p)) if os.path.exists(p) else {"w": W, "h": H, "overscan": 1.0, "marks": {}}
+            else:
+                self._marks = {"w": W, "h": H, "overscan": 1.0, "marks": {}}
+        return self._marks
+
+    def mark(self, name):
+        return self.info["marks"][name]
+
+    def pt(self, x, y):
+        """Convierte coordenadas normalizadas (0..1) del fondo a píxeles del fondo."""
+        return x * self.info["w"], y * self.info["h"]
+
+    @property
+    def dur(self):
+        return self.end - self.start
+
+    # --- contenido
+    def actor(self, name, mark=None, x=None, y=None, size=1.0, facing=1, **kw):
+        """Coloca a un personaje del reparto. mark: nombre de marca 3D; o x,y normalizados + size (escala)."""
+        base = dict(self.v.cast_defs[name])
+        base.update(kw)
+        seed = base.pop("seed", hash(name) % 97)
+        if mark is not None:
+            m = self.mark(mark)
+            px, py, sc = m["x"], m["y"], m["h"] / CHAR_PX * size
+        else:
+            px, py = self.pt(x if x is not None else 0.5, y if y is not None else 0.8)
+            sc = size * self.info["h"] / H
+        ch = Character(name, x=px, y=py, scale=sc, facing=facing, seed=seed, **base)
+        ch.talk_env = lambda tl, s=self: self.v.voice_env(s.start + tl)
+        self.actors.append(Actor(ch, size, mark))
+        return ch
+
+    def walk_to(self, ch, mark, t0, t1, kind="walk"):
+        """Camina a una marca 3D (ajusta escala según profundidad)."""
+        m = self.mark(mark)
+        ch.do(t0, t1, kind, to=m["x"], y=m["y"])
+        ch.do(t0, t1, "scale_to", to=m["h"] / CHAR_PX)
+        return ch
+
+    def sfx(self, t, name, vol=1.0):
+        self.events.append((t, name, vol))
+        return self
+
+    def overlay(self, t0, t1, fn, space="screen"):
+        self.overlays.append((t0, t1, fn, space))
+        return self
+
+    def text(self, t0, t1, txt, x=0.5, y=0.2, size=96, color=0xFFFFFFFF, stroke=INK, anim="pop", rot=0,
+             box=None, space="screen", font=None, sfx="pop"):
+        tf = typeface(font) if font else typeface()
+
+        def fn(c, t, u, txt=txt):
+            a = t - t0
+            sc = ease_out_back(min(1, a / 0.25)) if anim == "pop" else 1.0
+            alpha = min(1.0, a / 0.15, (t1 - t) / 0.15)
+            if anim == "type":
+                txt = txt[: max(0, int(len(txt) * min(1, a / max(0.3, (t1 - t0) * 0.5))))]
+            f = skia.Font(tf, size)
+            wdt = f.measureText(txt)
+            px, py = (x * W, y * H) if space == "screen" else self.pt(x, y)
+            c.save()
+            c.translate(px, py)
+            c.rotate(rot + (math.sin(a * 3) * 1.5 if anim == "pop" else 0))
+            c.scale(sc, sc)
+            if box:
+                r = skia.Rect.MakeXYWH(-wdt / 2 - 30, -size * 0.95, wdt + 60, size * 1.3)
+                c.drawRoundRect(r, 22, 22, paint_fill((int(255 * alpha) << 24) | (box & 0xFFFFFF)))
+                c.drawRoundRect(r, 22, 22, paint_stroke((int(255 * alpha) << 24) | (INK & 0xFFFFFF), 8))
+            blob = skia.TextBlob.MakeFromString(txt, f)
+            if stroke is not None:
+                c.drawTextBlob(blob, -wdt / 2, size * 0.32, paint_stroke((int(255 * alpha) << 24) | (stroke & 0xFFFFFF), size * 0.16))
+            c.drawTextBlob(blob, -wdt / 2, size * 0.32, paint_fill((int(255 * alpha) << 24) | (color & 0xFFFFFF)))
+            c.restore()
+        if sfx:
+            self.sfx(t0, sfx, 0.6)
+        return self.overlay(t0, t1, fn, space)
+
+    def prop(self, t0, t1, name, x=0.5, y=0.5, scale=1.0, anim="pop", space="world", rot=0, sfx="pop"):
+        """Objeto 2D grande (bolsa de dinero, pepita, etc.). x,y normalizados del fondo (world) o pantalla."""
+        def fn(c, t, u):
+            a = t - t0
+            px, py = (x * W, y * H) if space == "screen" else self.pt(x, y)
+            sc = scale * (self.info["h"] / H if space == "world" else 1)
+            if anim == "pop":
+                sc *= ease_out_back(min(1, a / 0.3))
+            elif anim == "drop":
+                k = min(1, a / 0.4)
+                py -= (1 - ease("in", k)) * 900
+            elif anim == "float":
+                py += math.sin(a * 2.5) * 12
+            c.save()
+            c.translate(px, py)
+            c.rotate(rot + (math.sin(a * 2) * 4 if anim == "float" else 0))
+            draw_prop(c, name, t, scale=sc)
+            c.restore()
+        if sfx:
+            self.sfx(t0, sfx, 0.5)
+        return self.overlay(t0, t1, fn, space)
+
+    def particles(self, t0, t1, kind="sparkle", n=40, space="screen", area=(0, 0, 1, 1), seed=3):
+        """kind: sparkle, money, confetti, dust, rain, coins, smoke"""
+        rnd = np.random.default_rng(seed)
+        P = rnd.random((n, 6))
+
+        def fn(c, t, u):
+            a = t - t0
+            ax, ay, aw, ah = area
+            for i in range(n):
+                px0, py0, sp, ph, sz, rr = P[i]
+                if kind in ("money", "confetti", "coins", "rain"):
+                    fall = (a * (300 + 500 * sp) * (3 if kind == "rain" else 1) + py0 * H) % (H * ah + 200) - 100
+                    x = (ax + px0 * aw) * W + math.sin(a * 2 + ph * 6) * 40
+                    y = ay * H + fall
+                elif kind == "smoke":
+                    x = (ax + px0 * aw) * W + math.sin(a + ph * 6) * 30
+                    y = (ay + ah) * H - ((a * (60 + 80 * sp) + py0 * 300) % (ah * H))
+                else:
+                    x = (ax + px0 * aw) * W
+                    y = (ay + py0 * ah) * H - a * 20 * sp
+                c.save()
+                c.translate(x, y)
+                c.rotate(a * 200 * (rr - 0.5) + ph * 360)
+                if kind == "money":
+                    r = skia.Rect.MakeXYWH(-36, -18, 72, 36)
+                    c.drawRoundRect(r, 4, 4, paint_fill(0xFF7BC96F))
+                    c.drawRoundRect(r, 4, 4, paint_stroke(0xFF2F5E28, 4))
+                    c.drawCircle(0, 0, 9, paint_stroke(0xFF2F5E28, 3))
+                elif kind == "coins":
+                    c.scale(1, 0.4 + 0.6 * abs(math.sin(a * 6 + ph * 5)))
+                    c.drawCircle(0, 0, 22, paint_fill(0xFFFFC23A))
+                    c.drawCircle(0, 0, 22, paint_stroke(INK, 4))
+                elif kind == "confetti":
+                    col = [0xFFFF6B57, 0xFF35D49A, 0xFF9C7BFF, 0xFFFFC23A, 0xFF4FB3FF][i % 5]
+                    c.drawRect(skia.Rect.MakeXYWH(-8, -14, 16, 28), paint_fill(col))
+                elif kind == "rain":
+                    c.rotate(-(a * 200 * (rr - 0.5) + ph * 360) + 10)
+                    c.drawLine(0, 0, 0, 50, paint_stroke(0x99BFD9FF, 3))
+                elif kind == "smoke":
+                    al = int(110 * (1 - ((a * 0.4 + py0) % 1)))
+                    p = paint_fill((al << 24) | 0xC8C8C8)
+                    p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 20))
+                    c.drawCircle(0, 0, 50 + 60 * sz, p)
+                elif kind == "dust":
+                    p = paint_fill(0x66FFF3D6)
+                    p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 2))
+                    c.drawCircle(0, 0, 2 + 3 * sz, p)
+                else:  # sparkle
+                    k = 0.5 + 0.5 * math.sin(a * 8 + ph * 12)
+                    c.scale(0.3 + 0.9 * k * sz, 0.3 + 0.9 * k * sz)
+                    pth = skia.Path()
+                    pth.moveTo(0, -24); pth.quadTo(0, 0, 24, 0); pth.quadTo(0, 0, 0, 24); pth.quadTo(0, 0, -24, 0)
+                    pth.quadTo(0, 0, 0, -24)
+                    c.drawPath(pth, paint_fill(0xEEFFF1A6))
+                c.restore()
+        return self.overlay(t0, t1, fn, space)
+
+    def draw(self, t0, t1, fn, space="world"):
+        """Dibujo libre: fn(canvas, t_local, u)."""
+        return self.overlay(t0, t1, fn, space)
+
+
+# ------------------------------------------------------------------ video
+class Video:
+    def __init__(self, project_dir, audio=None, duration=None, fps=30, lang=None, subtitles=True,
+                 bg_dir="bg", sub_style=None):
+        self.dir = os.path.abspath(project_dir)
+        self.fps = fps
+        self.audio = os.path.join(self.dir, audio) if audio else None
+        self.cast_defs = {}
+        self.shots = []
+        self.subtitles = subtitles
+        self.bg_dir = os.path.join(self.dir, bg_dir)
+        self.sub_style = dict(size=66, y=0.75, color=0xFFFFFFFF, highlight=None, max_words=3, max_chars=18)
+        self.sub_style.update(sub_style or {})
+        self.global_events = []
+        if self.audio:
+            self.duration = SFX.duration(self.audio)
+            self.voice = SFX.load_audio(self.audio)
+            self.env = SFX.envelope(self.voice, fps)
+            if subtitles:
+                self.words = SUBS.transcribe(self.audio, lang)["words"]
+            else:
+                self.words = []
+        else:
+            self.duration = duration
+            self.voice = np.zeros(int(SFX.SR * duration))
+            self.env = np.zeros(int(duration * fps) + 1)
+            self.words = []
+        self._imgs = {}
+
+    # --- audio / texto
+    def voice_env(self, t):
+        i = int(t * self.fps)
+        return float(self.env[i]) if 0 <= i < len(self.env) else 0.0
+
+    def at(self, phrase, after=0.0):
+        """Segundo en que se dice una frase (para sincronizar planos con la narración)."""
+        return SUBS.find(self.words, phrase, after)
+
+    def cast(self, name, **kw):
+        self.cast_defs[name] = kw
+
+    def bg_path(self, name):
+        return os.path.join(self.bg_dir, name)
+
+    def shot(self, start, bg=None, cam=None, transition="cut", grade=None, tint=None, ambient=None):
+        s = Shot(self, start, bg, cam, transition, grade or {}, tint, ambient)
+        self.shots.append(s)
+        return s
+
+    def sfx(self, t, name, vol=1.0):
+        self.global_events.append((t, name, vol))
+
+    # --- preparación
+    def _finalize(self):
+        self.shots.sort(key=lambda s: s.start)
+        self.shots[0].start = 0.0
+        for a, b in zip(self.shots, self.shots[1:]):
+            a.end = b.start
+        self.shots[-1].end = self.duration
+        self.sub_chunks = SUBS.chunks(self.words, self.sub_style["max_words"], self.sub_style["max_chars"]) \
+            if self.subtitles else []
+
+    def _img(self, name):
+        if name not in self._imgs:
+            p = self.bg_path(name) + ".png"
+            self._imgs[name] = skia.Image.open(p) if os.path.exists(p) else None
+            fg = self.bg_path(name) + "_fg.png"
+            self._imgs[name + "#fg"] = skia.Image.open(fg) if os.path.exists(fg) else None
+        return self._imgs[name], self._imgs[name + "#fg"]
+
+    # --- dibujo de un cuadro
+    def _grade_filter(self, g):
+        sat = g.get("sat", 1.2)
+        con = g.get("contrast", 1.06)
+        bri = g.get("bright", 0.0)
+        warm = g.get("warm", 0.02)
+        lr, lg, lb = 0.2126, 0.7152, 0.0722
+        s = sat
+        m = np.array([
+            [lr * (1 - s) + s, lg * (1 - s), lb * (1 - s)],
+            [lr * (1 - s), lg * (1 - s) + s, lb * (1 - s)],
+            [lr * (1 - s), lg * (1 - s), lb * (1 - s) + s]])
+        m = m * con
+        off = (0.5 - 0.5 * con) + bri
+        rows = []
+        for i, w in enumerate((1 + warm, 1.0, 1 - warm)):
+            rows += [*(m[i] * w), 0, off]
+        rows += [0, 0, 0, 1, 0]
+        return skia.ColorFilters.Matrix(rows)
+
+    def _draw_shot(self, c, s, tl, extra_dx=0.0, extra_zoom=1.0):
+        info = s.info
+        bw, bh, ov = info["w"], info["h"], info.get("overscan", 1.0)
+        z, cx, cy, r, sx, sy = s.cam.at(tl / max(1e-3, s.dur), tl)
+        z *= extra_zoom
+        k = W / (bw / ov / z)
+        c.save()
+        c.translate(W / 2 + sx + extra_dx, H / 2 + sy)
+        c.rotate(r)
+        c.scale(k, k)
+        c.translate(-cx * bw, -cy * bh)
+        img, fg = (self._img(s.bg) if isinstance(s.bg, str) else (None, None))
+        gp = skia.Paint(AntiAlias=True)
+        gp.setColorFilter(self._grade_filter(s.grade))
+        if img is not None:
+            c.drawImage(img, 0, 0, skia.SamplingOptions(skia.FilterMode.kLinear), gp)
+        elif isinstance(s.bg, (int,)) or s.bg is None:
+            col = s.bg if isinstance(s.bg, int) else 0xFF2A2638
+            c.drawRect(skia.Rect.MakeXYWH(-bw, -bh, 3 * bw, 3 * bh), paint_fill(col))
+        elif callable(s.bg):
+            s.bg(c, tl)
+        # overlays en espacio "world" detrás de personajes (layer='back')
+        for (t0, t1, fn, space) in s.overlays:
+            if space == "world_back" and t0 <= tl <= t1:
+                fn(c, tl, (tl - t0) / max(1e-3, t1 - t0))
+        # personajes por profundidad
+        tint = s.tint
+        for a in sorted(s.actors, key=lambda a: a.ch.state(tl)["y"]):
+            if tint:
+                lp = skia.Paint()
+                lp.setColorFilter(skia.ColorFilters.Lerp(tint[1], skia.ColorFilters.Matrix(
+                    [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]),
+                    skia.ColorFilters.Blend(tint[0], skia.BlendMode.kModulate)))
+                c.saveLayer(None, lp)
+                a.ch.draw(c, tl)
+                c.restore()
+            else:
+                a.ch.draw(c, tl)
+        for (t0, t1, fn, space) in s.overlays:
+            if space == "world" and t0 <= tl <= t1:
+                fn(c, tl, (tl - t0) / max(1e-3, t1 - t0))
+        if fg is not None:
+            c.drawImage(fg, 0, 0, skia.SamplingOptions(skia.FilterMode.kLinear), gp)
+        c.restore()
+        for (t0, t1, fn, space) in s.overlays:
+            if space == "screen" and t0 <= tl <= t1:
+                fn(c, tl, (tl - t0) / max(1e-3, t1 - t0))
+
+    def _shot_index(self, t):
+        for i, s in enumerate(self.shots):
+            if s.start <= t < s.end:
+                return i
+        return len(self.shots) - 1
+
+    def render_frame(self, t, surface):
+        c = surface.getCanvas()
+        c.clear(0xFF000000)
+        i = self._shot_index(t)
+        s = self.shots[i]
+        tl = t - s.start
+        TW = 0.13   # medio-tiempo de transición
+        nxt = self.shots[i + 1] if i + 1 < len(self.shots) else None
+        blur = 0.0
+        dx, zz = 0.0, 1.0
+        flash = 0.0
+        fade = 0.0
+        # salida hacia el siguiente plano
+        if nxt is not None and s.end - t < TW:
+            u = 1 - (s.end - t) / TW
+            if nxt.transition == "whip":
+                dx, blur = -ease("in", u) * W * 0.9, 40 * u
+            elif nxt.transition == "zoom":
+                zz, blur = 1 + 0.35 * ease("in", u), 8 * u
+            elif nxt.transition == "fade":
+                fade = u
+        # entrada de este plano
+        if i > 0 and tl < TW:
+            u = 1 - tl / TW
+            if s.transition == "whip":
+                dx, blur = ease("in", u) * W * 0.9, 40 * u
+            elif s.transition == "zoom":
+                zz, blur = 1 - 0.25 * ease("in", u), 8 * u
+            elif s.transition == "flash":
+                flash = u
+            elif s.transition == "fade":
+                fade = u
+        if s.transition == "flash" and i > 0 and tl < 0.3:
+            flash = 1 - tl / 0.3
+        if blur > 0.5:
+            tmp = skia.Surface(W, H)
+            self._draw_shot(tmp.getCanvas(), s, tl, dx, zz)
+            p = skia.Paint()
+            p.setImageFilter(skia.ImageFilters.Blur(blur if (s.transition == "whip" or (nxt and nxt.transition == "whip")) else blur, 0.1 if dx else blur))
+            c.drawImage(tmp.makeImageSnapshot(), 0, 0, skia.SamplingOptions(), p)
+        else:
+            self._draw_shot(c, s, tl, dx, zz)
+        # viñeta
+        c.drawRect(skia.Rect.MakeWH(W, H), self._vignette)
+        if flash > 0:
+            c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, flash) * 0.9) << 24) | 0xFFFFFF))
+        if fade > 0:
+            c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, fade)) << 24)))
+        self._draw_subs(c, t)
+
+    def _draw_subs(self, c, t):
+        st = self.sub_style
+        for ch in self.sub_chunks:
+            if ch["start"] <= t < ch["end"]:
+                a = t - ch["start"]
+                sc = 0.88 + 0.12 * ease_out_back(min(1, a / 0.14))
+                f = skia.Font(typeface(), st["size"])
+                txt = ch["text"]
+                wdt = f.measureText(txt)
+                if wdt > W * 0.86:
+                    f = skia.Font(typeface(), st["size"] * W * 0.86 / wdt)
+                    wdt = f.measureText(txt)
+                c.save()
+                c.translate(W / 2, st["y"] * H)
+                c.scale(sc, sc)
+                x0 = -wdt / 2
+                blob = skia.TextBlob.MakeFromString(txt, f)
+                sh = paint_fill(0x88000000)
+                sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8))
+                c.drawTextBlob(blob, x0 + 3, 7, sh)
+                c.drawTextBlob(blob, x0, 0, paint_stroke(INK, f.getSize() * 0.2))
+                if st["highlight"]:
+                    # palabra activa resaltada
+                    xx = x0
+                    for wd in ch["words"]:
+                        wtxt = wd["w"] + " "
+                        col = st["highlight"] if wd["start"] <= t < max(wd["end"], wd["start"] + 0.1) else st["color"]
+                        c.drawString(wtxt, xx, 0, f, paint_fill(col))
+                        xx += f.measureText(wtxt)
+                else:
+                    c.drawTextBlob(blob, x0, 0, paint_fill(st["color"]))
+                c.restore()
+                break
+
+    # --- render
+    def _render_range(self, args):
+        f0, f1, path = args
+        self._imgs = {}
+        vg = skia.Paint()
+        vg.setShader(skia.GradientShader.MakeRadial(
+            (W / 2, H * 0.48), H * 0.72, [0x00000000, 0x00000000, 0x77000000], [0.0, 0.55, 1.0]))
+        self._vignette = vg
+        surf = skia.Surface(W, H)
+        ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
+                               "-s", f"{W}x{H}", "-r", str(self.fps), "-i", "-", "-c:v", "libx264",
+                               "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", path],
+                              stdin=subprocess.PIPE)
+        for f in range(f0, f1):
+            self.render_frame(f / self.fps, surf)
+            arr = surf.toarray(colorType=skia.kRGBA_8888_ColorType)
+            ff.stdin.write(arr.tobytes())
+        ff.stdin.close()
+        ff.wait()
+        return path
+
+    def _auto_sfx(self):
+        ev = []
+        for s in self.shots[1:]:
+            if s.transition == "whip":
+                ev.append((s.start - 0.2, "whoosh", 0.7))
+            elif s.transition == "zoom":
+                ev.append((s.start - 0.1, "swish", 0.6))
+            elif s.transition == "flash":
+                ev.append((s.start, "impact", 0.6))
+        for s in self.shots:
+            for (t, n, vol) in s.events:
+                ev.append((s.start + t, n, vol))
+        return ev + self.global_events
+
+    def render(self, out="final.mp4", workers=4, preview_sec=None, start_sec=0.0, frames=None):
+        self._finalize()
+        tmpd = os.path.join(self.dir, ".tmp")
+        os.makedirs(tmpd, exist_ok=True)
+        end = self.duration if preview_sec is None else min(self.duration, start_sec + preview_sec)
+        f_start = int(start_sec * self.fps)
+        f_end = int(math.ceil(end * self.fps))
+        n = f_end - f_start
+        t0 = time.time()
+        chunk = math.ceil(n / workers)
+        jobs = [(f_start + i * chunk, min(f_end, f_start + (i + 1) * chunk), os.path.join(tmpd, f"seg{i:02d}.mp4"))
+                for i in range(workers) if f_start + i * chunk < f_end]
+        ctx = mp.get_context("fork")
+        with ctx.Pool(len(jobs)) as pool:
+            parts = pool.map(self._render_range, jobs)
+        lst = os.path.join(tmpd, "list.txt")
+        with open(lst, "w") as f:
+            for p in parts:
+                f.write(f"file '{p}'\n")
+        silent = os.path.join(tmpd, "video.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent],
+                       check=True)
+        # audio: voz + efectos + ambiente
+        amb = [(s.start, s.end, s.ambient) for s in self.shots if s.ambient]
+        mixed = SFX.mix(self.voice, self._auto_sfx(), self.duration, amb)
+        a0, a1 = int(start_sec * SFX.SR), int(end * SFX.SR)
+        wav = os.path.join(tmpd, "mix.wav")
+        SFX.write_wav(wav, mixed[a0:a1])
+        out_path = out if os.path.isabs(out) else os.path.join(self.dir, out)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", wav, "-c:v", "copy", "-c:a", "aac",
+                        "-b:a", "192k", "-t", f"{end - start_sec:.3f}", "-movflags", "+faststart", out_path],
+                       check=True)
+        print(f"[video] {out_path}  {n} cuadros en {time.time() - t0:.1f}s")
+        return out_path
+
+    def still(self, t, path):
+        """Exporta un cuadro PNG (para revisar)."""
+        self._finalize()
+        vg = skia.Paint()
+        vg.setShader(skia.GradientShader.MakeRadial(
+            (W / 2, H * 0.48), H * 0.72, [0x00000000, 0x00000000, 0x77000000], [0.0, 0.55, 1.0]))
+        self._vignette = vg
+        surf = skia.Surface(W, H)
+        self.render_frame(t, surf)
+        surf.makeImageSnapshot().save(path, skia.kPNG)
+        return path

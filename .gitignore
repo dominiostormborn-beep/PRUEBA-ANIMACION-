@@ -1,0 +1,5 @@
+out/
+projects/*/.tmp/
+projects/*/still_*.png
+__pycache__/
+*.pyc
