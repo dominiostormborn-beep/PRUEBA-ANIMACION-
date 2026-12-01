@@ -117,18 +117,18 @@ def blend(p, q, w):
 POSES = {
     "neutral": {},
     "point":     dict(rs=118, re=-6, look_x=0.9, brow=0.3, mouth="smile"),
-    "point_up":  dict(rs=100, re=62, look_y=-0.8, brow=0.4),
+    "point_up":  dict(rs=104, re=40, look_y=-0.8, brow=0.4),
     "shrug":     dict(ls=-52, le=-95, rs=52, re=95, brow=0.7, brow_tilt=0.6, mouth="flat", head_tilt=-6),
-    "arms_up":   dict(ls=-98, le=-70, rs=98, re=70, brow=0.8, mouth="grin", lean=-4),
+    "arms_up":   dict(ls=-106, le=-34, rs=106, re=34, brow=0.8, mouth="grin", lean=-4),
     "think":     dict(rs=40, re=-150, look_x=0.5, look_y=-0.7, brow=0.2, brow_tilt=-0.3, mouth="flat", head_tilt=5),
     "surprise":  dict(ls=-55, le=-20, rs=55, re=20, brow=1.0, mouth="o", mouth_open=0.9, eye_scale=1.18, lean=-6),
     "sad":       dict(ls=-4, le=0, rs=4, re=0, brow=-0.2, brow_tilt=0.9, mouth="frown", lid=0.35, lean=8, head_tilt=8, look_y=0.6),
     "angry":     dict(ls=-30, le=-70, rs=30, re=70, brow=-0.6, brow_tilt=-1.0, mouth="grit", lean=8),
     "smug":      dict(lid=0.45, brow=0.2, brow_tilt=-0.4, mouth="smirk", ls=-35, le=-120, rs=35, re=120),
     "hold":      dict(rs=60, re=-60, look_x=0.6, look_y=0.4),
-    "hold_up":   dict(rs=100, re=55, look_x=0.6, look_y=-0.6, brow=0.6, mouth="grin"),
+    "hold_up":   dict(rs=106, re=30, look_x=0.6, look_y=-0.6, brow=0.6, mouth="grin"),
     "scared":    dict(ls=-70, le=-110, rs=70, re=110, brow=0.9, brow_tilt=0.9, mouth="wobble", eye_scale=1.1, lean=-10),
-    "wave":      dict(rs=98, re=65, mouth="grin", brow=0.4),
+    "wave":      dict(rs=106, re=34, mouth="grin", brow=0.4),
     "facepalm":  dict(rs=20, re=-160, lid=0.8, mouth="flat", head_tilt=10, lean=6),
     "count":     dict(rs=70, re=-50, ls=-60, le=-50, look_x=0.4, look_y=0.3),
 }
@@ -197,7 +197,7 @@ class Character:
                 q = dict(POSES.get(p.get("name", "neutral"), {}))
                 q.update(p.get("extra", {}))
                 if p.get("name") == "wave":
-                    q["re"] = 65 + math.sin(t * 14) * 28
+                    q["re"] = 34 + math.sin(t * 14) * 22
                 pose = blend(pose, q, w)
                 if "emote" in p:
                     emote = (p["emote"], t - t0)
@@ -596,7 +596,7 @@ class Character:
                 canvas.drawString("z", k * 18, -k * 24 - (age * 10 % 10), f, paint_fill(0xFF6E7BFF))
         elif name == "chispas":
             for k in range(3):
-                canvas.save(); canvas.translate((k - 1) * 34, -abs(k - 1) * 18); canvas.scale(0.6 + 0.2 * math.sin(age * 9 + k))
+                canvas.save(); canvas.translate((k - 1) * 34, -abs(k - 1) * 18); sk = 0.6 + 0.2 * math.sin(age * 9 + k); canvas.scale(sk, sk)
                 p = skia.Path(); p.moveTo(0, -22); p.quadTo(0, 0, 22, 0); p.quadTo(0, 0, 0, 22); p.quadTo(0, 0, -22, 0); p.quadTo(0, 0, 0, -22)
                 canvas.drawPath(p, paint_fill(0xFFFFE45C)); canvas.drawPath(p, paint_stroke(INK, 4)); canvas.restore()
         canvas.restore()

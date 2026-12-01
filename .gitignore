@@ -3,3 +3,4 @@ projects/*/.tmp/
 projects/*/still_*.png
 __pycache__/
 *.pyc
+projects/*/render_bg.log
