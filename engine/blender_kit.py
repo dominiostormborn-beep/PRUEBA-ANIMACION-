@@ -31,7 +31,7 @@ def reset():
     return sc
 
 
-def setup_render(samples=48, overscan=OVERSCAN, w=OUT_W, h=OUT_H, preview=False):
+def setup_render(samples=40, overscan=OVERSCAN, w=OUT_W, h=OUT_H, preview=False, time_limit=100):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -43,9 +43,10 @@ def setup_render(samples=48, overscan=OVERSCAN, w=OUT_W, h=OUT_H, preview=False)
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception:
         pass
-    sc.cycles.max_bounces = 6
-    sc.cycles.diffuse_bounces = 3
-    sc.cycles.glossy_bounces = 3
+    sc.cycles.time_limit = 0 if preview else time_limit   # tope de segundos por imagen
+    sc.cycles.max_bounces = 5
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 2
     sc.cycles.transmission_bounces = 6
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
