@@ -43,6 +43,7 @@ def chunks(words, max_words=3, max_chars=18, max_gap=0.35):
         nxt = words[i + 1] if i + 1 < len(words) else None
         brk = (len(cur) >= max_words or len(text) >= max_chars or re.search(r"[.,!?;:…]$", w["w"])
                or nxt is None or nxt["start"] - w["end"] > max_gap
+               or nxt["start"] - w["start"] > 0.85          # whisper estira el final de la palabra en pausas
                or (nxt and len(text) + 1 + len(nxt["w"]) > max_chars + 4))
         if brk:
             out.append({"text": text, "start": cur[0]["start"], "end": cur[-1]["end"], "words": list(cur)})

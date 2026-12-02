@@ -60,6 +60,9 @@ def build(variant="noche"):
     area_light("luz_tubo", (0.1, 0.0, 2.4), (0.1, 0.2, 0), 32, 0.7, (0.78, 1.0, 0.72))
     area_light("relleno_azul", (-0.3, -1.4, 1.8), (0.3, 0.6, 0.9), 10, 1.5, (0.45, 0.55, 0.95))
     return {
+        # marcas "_e": 10 cm al lado (escala real en px/m para el agua 2D)
+        "regadera_e": (-0.56, 0.9, 1.9), "grifo_e": (0.995, 0.45, 0.993), "desague_e": (0.98, 0.45, 0.886),
+        "vaso_e": (1.0, 0.16, 0.99),
         "regadera": (-0.66, 0.9, 1.9),
         "grifo": (0.995, 0.35, 0.993),       # boca del grifo
         "desague": (0.98, 0.35, 0.886),

@@ -80,7 +80,7 @@ def splash(c, x, y, t, size, slow=1.0, color=TURBIA, seed=1):
     ripples(c, x, y, tt, size * 1.3, size * 0.35, period=0.6, n=3, color=0xFF8F9A6E)
 
 
-def shower(c, x0, y0, spread, length, t, n=46, slow=1.0, color=0xFF6E7650, seed=2):
+def shower(c, x0, y0, spread, length, t, n=46, slow=1.0, color=0xFF6E7650, seed=2, width=3.0):
     """Regadera: hilos de agua que salen de la cabeza en abanico."""
     tt = t * slow
     rnd = np.random.default_rng(seed)
@@ -95,9 +95,9 @@ def shower(c, x0, y0, spread, length, t, n=46, slow=1.0, color=0xFF6E7650, seed=
             dl = 0.07 + 0.05 * rnd.random()
             u2 = min(1.0, u + dl)
             tx, ty = x0 + (ex - x0) * u2, y0 + (ey - y0) * u2
-            p = _p(color, 0.55 * (1 - u * 0.4))
+            p = _p(color, 0.85 * (1 - u * 0.3))
             p.setStyle(skia.Paint.kStroke_Style)
-            p.setStrokeWidth(2.2 + 2.2 * u)
+            p.setStrokeWidth(width * (0.7 + 0.8 * u))
             p.setStrokeCap(skia.Paint.kRound_Cap)
             c.drawLine(sx, sy, tx, ty, p)
 
@@ -163,3 +163,16 @@ def murk(c, rect, t, color=TURBIA, alpha=0.5, seed=4):
         p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, w * 0.12))
         c.drawCircle(cx, cy, w * (0.15 + 0.15 * rnd.random()), p)
     c.restore()
+
+
+def sediment(c, rect, t, n=40, color=0xFF3B2F18, seed=5):
+    """Partículas de sedimento flotando lentamente (agua sucia)."""
+    x, y, w, h = rect
+    rnd = np.random.default_rng(seed)
+    for k in range(n):
+        px0, py0, sp, ph, sz = rnd.random(5)
+        px = x + w * px0 + math.sin(t * (0.6 + sp) + ph * 6) * w * 0.03
+        py = y + h * ((py0 - t * 0.02 * (sp - 0.3)) % 1.0)
+        p = _p(color if k % 4 else 0xFF6A5A33, 0.5 + 0.4 * sz)
+        p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 1.5))
+        c.drawCircle(px, py, 2 + 5 * sz, p)

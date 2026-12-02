@@ -46,8 +46,11 @@ def titulo(s, t0, t1, txt, y, size=118, colors=None, anim="slam", sfx=None, fade
 
 
 def marca(s, name):
+    """px, py y píxeles por metro (con la marca auxiliar <name>_e a 10 cm, si existe)."""
     m = s.mark(name)
-    return m["x"], m["y"], m["h"] / 1.7       # px, py, píxeles por metro
+    e = s.info["marks"].get(name + "_e")
+    ppm = ((m["x"] - e["x"]) ** 2 + (m["y"] - e["y"]) ** 2) ** 0.5 / 0.1 if e else m["h"] / 1.7
+    return m["x"], m["y"], ppm
 
 
 # =================================================================== 1. HOOK
@@ -92,7 +95,7 @@ s = v.shot(T_BANO, "bano_noche_ducha", Cam(zoom=(1.05, 1.2), center=((0.5, 0.5),
 
 def regadera(c, tl, u, s=s):
     x, y, ppm = marca(s, "regadera")
-    WT.shower(c, x, y + 0.03 * ppm, 34, 2.2 * ppm, tl, n=56, color=0xFF5A6340)
+    WT.shower(c, x, y + 0.02 * ppm, 30, 1.6 * ppm, tl, n=70, color=0xFF4A4426, width=0.0035 * ppm)
 s.draw(0, 2, regadera)
 s.sfx(0.0, "water", 0.8)
 
@@ -105,8 +108,9 @@ s = v.shot(t, "bano_noche_lavabo", Cam(zoom=(1.1, 1.25), center=((0.62, 0.5), (0
 def lavabo(c, tl, u, s=s):
     x, y, ppm = marca(s, "grifo")
     _, yb, _ = marca(s, "desague")
-    WT.stream(c, x, y, yb - y, 0.022 * ppm, tl, slow=1.0)
-    WT.splash(c, x, yb, tl, 0.06 * ppm)
+    WT.stream(c, x, y, yb - y, 0.014 * ppm, tl, slow=1.0, color=0xFF20240F, hi=0xFF525A32)
+    WT.splash(c, x, yb, tl, 0.05 * ppm, color=0xFF20240F)
+    WT.ripples(c, x, yb, tl, 0.08 * ppm, 0.025 * ppm, period=0.9, n=3, color=0xFF7E8860)
 s.draw(0, 2, lavabo)
 s.sfx(0.0, "water", 0.8)
 
@@ -118,9 +122,8 @@ s = v.shot(t, "bano_noche_vaso", Cam(zoom=(1.0, 1.15), center=((0.5, 0.52), (0.5
 
 def vaso(c, tl, u, s=s):
     x, y, ppm = marca(s, "vaso")
-    WT.murk(c, (x - 0.03 * ppm, y, 0.06 * ppm, 0.07 * ppm), tl, alpha=0.55)
-    WT.drip(c, x, y - 0.12 * ppm, tl, period=1.0, fall=0.11 * ppm, size=0.006 * ppm)
-    WT.ripples(c, x, y + 0.002 * ppm, tl, 0.03 * ppm, 0.008 * ppm, period=1.0, n=2)
+    WT.sediment(c, (x - 0.045 * ppm, y + 0.01 * ppm, 0.09 * ppm, 0.12 * ppm), tl, n=70)
+    WT.ripples(c, x, y, tl, 0.027 * ppm, 0.006 * ppm, period=1.1, n=2, color=0xFF7E8860)
 s.draw(0, 2, vaso)
 s.sfx(0.55, "drop", 0.9)
 
@@ -133,7 +136,7 @@ s = v.shot(t, "bano_noche_grifo", Cam(zoom=(1.0, 1.12), center=((0.5, 0.45), (0.
 
 def grifo(c, tl, u, s=s):
     x, y, ppm = marca(s, "grifo")
-    WT.stream(c, x, y, 0.5 * ppm, 0.026 * ppm, tl, slow=0.22, alpha=0.96)
+    WT.stream(c, x, y, 0.2 * ppm, 0.016 * ppm, tl, slow=0.22, alpha=0.97, color=0xFF161A0B, hi=0xFF434B2A)
 s.draw(0, 3, grifo, space="world")
 titulo(s, 0.1, t_donde - t, "BEBIERON EL AGUA", 0.27, colors={"AGUA": AMARILLO}, sfx="thud")
 s.sfx(0.0, "water_slow", 1.0)
@@ -145,8 +148,8 @@ s = v.shot(t_donde, "bano_noche_desague", Cam(zoom=(1.15, 1.45), center=((0.5, 0
 
 def desague(c, tl, u, s=s):
     x, y, ppm = marca(s, "desague")
-    WT.swirl(c, x, y, 0.14 * ppm, tl, ry=0.8)
-    WT.ripples(c, x, y, tl, 0.16 * ppm, 0.12 * ppm, period=1.6, n=3)
+    WT.swirl(c, x, y, 0.09 * ppm, tl, ry=0.85, hi=0xFF8E9A68)
+    WT.ripples(c, x, y, tl, 0.13 * ppm, 0.11 * ppm, period=1.6, n=3, color=0xFF7E8860)
 s.draw(0, 3, desague)
 titulo(s, 0.0, 1.6, "BEBIERON EL AGUA", 0.27, colors={"AGUA": AMARILLO}, anim="none")
 titulo(s, 0.05, 1.6, "DONDE ESTABA ELLA", 0.35, colors={"ELLA": ROJO}, sfx="impact")
