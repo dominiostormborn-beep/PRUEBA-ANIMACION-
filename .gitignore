@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 projects/*/render_bg.log
 projects/*/bg/
+projects/*/render*.log
