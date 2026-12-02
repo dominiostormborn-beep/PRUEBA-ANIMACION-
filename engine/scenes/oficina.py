@@ -116,12 +116,15 @@ def build(variant="dia"):
     }
 
 
+DESK = ("esc_", "jalador", "lamp_", "papel", "libro_esc", "tintero", "moneda")
+
 SHOTS = {
     "general":    ((2.8, -5.0, 1.9), (-0.2, 2.0, 1.1), 22, (0.3, 1.5, 1), 5.6, False),
-    "medio":      ((0.5, -2.6, 1.35), (0.5, 2.6, 1.25), 30, (0.5, 1.6, 1), 2.8, False),
+    # el 7º elemento: prefijos de objetos que van DELANTE de los personajes (capa _fg)
+    "medio":      ((0.5, -2.6, 1.35), (0.5, 2.6, 1.25), 30, (0.5, 1.6, 1), 2.8, False, DESK),
     "escritorio": ((0.6, 1.2, 1.55), (0.6, 2.6, 0.82), 38, (0.75, 2.45, 0.83), 2.0, False),
     "cenital":    ((0.6, 2.45, 2.4), (0.6, 2.5, 0.8), 32, (0.6, 2.5, 0.83), 4.0, False),
     "caja":       ((1.9, -1.0, 1.0), (3.4, 2.8, 0.9), 30, (3.0, 2.4, 0.8), 2.8, False),
-    "contrapicado": ((-0.6, -1.0, 0.3), (0.3, 2.0, 1.6), 20, (0, 0.6, 1), 4.0, False),
+    "contrapicado": ((-0.6, -1.0, 0.3), (0.3, 2.0, 1.6), 20, (0, 0.6, 1), 4.0, False, DESK),
     "perchero":   ((-2.9, -5.2, 1.5), (0.0, 1.5, 1.2), 26, (0, 0.6, 1), 4.0, True),
 }

@@ -472,7 +472,7 @@ def project(cam, point, overscan=OVERSCAN):
     return co.x * W, (1 - co.y) * H, co.z
 
 
-def render_shot(path, cam, marks=None, fg=False, char_h=1.7):
+def render_shot(path, cam, marks=None, fg=False, char_h=1.7, fg_objects=()):
     """Renderiza el plano y guarda las marcas proyectadas.
     marks: {nombre: (x,y,z)} en el suelo. Se guarda px y escala (px de un personaje de char_h m)."""
     sc = bpy.context.scene
@@ -491,26 +491,23 @@ def render_shot(path, cam, marks=None, fg=False, char_h=1.7):
     sc.render.filepath = path + ".png"
     bpy.ops.render.render(write_still=True)
 
-    if fg and fgc and len(fgc.objects):
-        # pase de primer plano: sólo FG, el resto como "holdout"
-        vl = sc.view_layers[0]
+    fg_set = set()
+    if fg and fgc:
+        fg_set |= {o.name for o in fgc.objects}
+    for o in sc.objects:
+        if any(o.name.startswith(p) for p in fg_objects):
+            fg_set.add(o.name)
+    if fg_set:
+        # pase de primer plano: sólo objetos FG, el resto como "holdout" (recorta lo que tapa)
         sc.render.film_transparent = True
-        holdouts = []
-        for lc in vl.layer_collection.children:
-            if lc.name != "FG":
-                lc.holdout = True
-                holdouts.append(lc)
-        # objetos sueltos en la colección raíz
-        roots = [o for o in sc.collection.objects if o.type == "MESH" or o.type == "FONT"]
-        hold_mat = []
-        for o in roots:
-            o.is_holdout = True
-            hold_mat.append(o)
+        held = []
+        for o in sc.objects:
+            if o.type in ("MESH", "FONT", "CURVE") and o.name not in fg_set:
+                o.is_holdout = True
+                held.append(o)
         sc.render.filepath = path + "_fg.png"
         bpy.ops.render.render(write_still=True)
-        for lc in holdouts:
-            lc.holdout = False
-        for o in hold_mat:
+        for o in held:
             o.is_holdout = False
         sc.render.film_transparent = False
         info["fg"] = True

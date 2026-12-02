@@ -39,10 +39,12 @@ def main():
         K._MATS.clear()
         K.setup_render(samples=a.samples, preview=a.preview)
         marks = mod.build(a.variant, **kw)
-        loc, tgt, lens, dof, fstop, use_fg = mod.SHOTS[shot]
+        spec = mod.SHOTS[shot]
+        loc, tgt, lens, dof, fstop, use_fg = spec[:6]
+        fg_objects = spec[6] if len(spec) > 6 else ()
         cam = K.camera(loc, tgt, lens, dof, fstop)
         path = os.path.join(a.out, f"{a.scene}_{a.variant}_{shot}")
-        K.render_shot(path, cam, marks, fg=use_fg)
+        K.render_shot(path, cam, marks, fg=use_fg, fg_objects=fg_objects)
         print(f"[render_bg] {path}.png  {time.time() - t0:.1f}s", flush=True)
 
 

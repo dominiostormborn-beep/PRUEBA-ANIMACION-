@@ -53,7 +53,7 @@ s.sfx(0.1, "ding", 0.8)
 t = v.at("Su dueño")
 s = v.shot(t, "oficina_dia_contrapicado", Cam(zoom=(1.0, 1.1), center=((0.5, 0.55), (0.5, 0.5))), transition="whip",
            ambient="room")
-p = s.actor("plata", mark="centro", size=1.0, facing=0)
+p = s.actor("plata", mark="tras_escritorio", size=1.25, facing=0)
 p.do(0.0, 0.6, "pop_in")
 p.do(0.2, 2.0, "pose", name="smug", emote="$")
 s.text(0.9, 2.0, "DON PLATA", y=0.16, size=110, color=0xFFFFFFFF, box=0xFFE8384F, rot=-3)
