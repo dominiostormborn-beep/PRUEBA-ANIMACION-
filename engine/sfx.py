@@ -327,14 +327,154 @@ def static(d=0.6):
     return _norm(_hp_fast(y, 800), 0.5)
 
 
+
+# ------------------------------------------------------------------ documental / agua / metal
+def subboom():
+    """Golpe grave de impacto (sub-boom) para abrir el video."""
+    t = _t(2.2)
+    f = 62 * np.exp(-t * 1.3) + 26
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), 0.004, 1.6, 3)
+    y += 0.35 * _lp_fast(_noise(2.2), 180) * _env(len(t), 0.002, 0.5, 4)
+    return _norm(np.tanh(y * 1.6), 0.97)
+
+
+def glitch(d=0.35):
+    """Ráfaga digital: ruido recortado + tonos de bits."""
+    n = int(SR * d)
+    y = np.zeros(n)
+    i = 0
+    r = np.random.default_rng(9)
+    while i < n:
+        L = int(SR * r.uniform(0.008, 0.04))
+        kind = r.integers(0, 3)
+        seg = np.arange(min(L, n - i)) / SR
+        if kind == 0:
+            y[i:i + len(seg)] = np.sign(np.sin(2 * np.pi * r.uniform(200, 2400) * seg)) * 0.6
+        elif kind == 1:
+            y[i:i + len(seg)] = np.round(r.standard_normal(len(seg)) * 2) / 2
+        i += L
+    return _norm(_hp_fast(y, 120) * _env(n, 0.001, d * 0.9, 1.5), 0.75)
+
+
+def hum(d=6.0):
+    """Zumbido eléctrico de fluorescente (60 Hz + armónicos, con chisporroteo)."""
+    t = _t(d)
+    y = sum(np.sin(2 * np.pi * 60 * k * t) / k for k in (1, 2, 3, 5)) * 0.5
+    y += 0.15 * _bp(_noise(d), 3000, 8000) * (np.random.default_rng(4).random(len(t)) > 0.995)
+    return _norm(y, 0.5)
+
+
+def metal(f=180):
+    """Golpe metálico (tanque / tapa)."""
+    t = _t(2.0)
+    y = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (2 + k)) / k for k in (1, 2.41, 3.73, 5.2, 6.9))
+    y += 0.6 * _bp(_noise(2.0), 800, 6000) * _env(len(t), 0.001, 0.08, 5)
+    return _norm(y * _env(len(t), 0.001, 1.6, 3), 0.9)
+
+
+def metal_scrape(d=1.2):
+    t = _t(d)
+    f = 520 + 140 * np.sin(2 * np.pi * 1.3 * t)
+    y = _bp(_noise(d), 700, 4000) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f) / SR))
+    return _norm(y * np.sin(np.pi * t / d) ** 0.5, 0.6)
+
+
+def elevator_ding():
+    a = ding(1046)[: int(SR * 1.2)]
+    b = ding(830)[: int(SR * 1.4)]
+    out = np.zeros(int(SR * 1.8))
+    out[: len(a)] += a
+    out[int(SR * 0.35): int(SR * 0.35) + len(b)] += b
+    return _norm(out, 0.6)
+
+
+def water(d=3.0):
+    """Chorro de agua (grifo / regadera)."""
+    y = _bp(_noise(d), 500, 6000)
+    t = _t(d)
+    y *= 0.8 + 0.2 * np.sin(2 * np.pi * 7 * t) * np.sin(2 * np.pi * 0.5 * t)
+    for i in range(int(d * 10)):
+        p = pop(_rng.uniform(1500, 3500))[: int(SR * 0.03)] * 0.2
+        o = int(SR * _rng.uniform(0, d - 0.05))
+        y[o: o + len(p)] += p
+    return _norm(y * np.minimum(1, t / 0.1) * np.minimum(1, (d - t) / 0.2), 0.55)
+
+
+def water_slow(d=3.5):
+    """Agua en cámara lenta: grave y espesa."""
+    y = _lp_fast(_noise(d), 700)
+    t = _t(d)
+    y *= 0.7 + 0.3 * np.sin(2 * np.pi * 2.1 * t)
+    y += 0.3 * np.sin(2 * np.pi * 55 * t) * np.sin(2 * np.pi * 0.8 * t)
+    return _norm(y * np.minimum(1, t / 0.3) * np.minimum(1, (d - t) / 0.4), 0.6)
+
+
+def drop(f=900):
+    """Gota sola (más grave = cámara lenta)."""
+    t = _t(0.35)
+    freq = f * (1 + 1.2 * np.exp(-t * 40))
+    y = np.sin(2 * np.pi * np.cumsum(freq) / SR) * _env(len(t), 0.001, 0.12, 5)
+    return _norm(y, 0.7)
+
+
+def neon(d=2.0):
+    """Neón que chisporrotea."""
+    t = _t(d)
+    on = (np.random.default_rng(6).random(int(d * 30)) > 0.25).repeat(int(SR / 30) + 1)[: len(t)]
+    y = (np.sin(2 * np.pi * 120 * t) * 0.5 + _bp(_noise(d), 2000, 7000) * 0.3) * on
+    return _norm(y, 0.5)
+
+
+def thunder_low(d=3.0):
+    return _norm(_lp_fast(_noise(d), 90) * _env(int(SR * d), 0.3, 2.5, 2), 0.8)
+
+
+def rain(d=6.0):
+    y = _bp(_noise(d), 1200, 9000) * 0.5 + _lp_fast(_noise(d), 400) * 0.3
+    return _norm(y, 0.45)
+
+
+def piano(d=16.0, bpm=52):
+    """Piano melancólico (síntesis aditiva): Am - F - C - E, notas lentas."""
+    t_all = np.zeros(int(SR * (d + 12)))
+    chords = [(57, 60, 64), (53, 57, 60), (48, 55, 60), (52, 56, 59)]
+    mel = [76, 74, 72, 71, 72, 69, 71, 68]
+    beat = 60 / bpm
+    def note(m, dur, amp):
+        f = 440 * 2 ** ((m - 69) / 12)
+        tt = _t(dur)
+        y = sum(np.sin(2 * np.pi * f * k * tt) * np.exp(-tt * (1.5 + k * 0.9)) / k ** 1.4 for k in range(1, 7))
+        return y * _env(len(tt), 0.004, dur, 2.5) * amp
+    pos = 0.0
+    i = 0
+    while pos < d - 0.5:
+        ch = chords[i % len(chords)]
+        for k, m in enumerate(ch):
+            n = note(m - 12 if k == 0 else m, beat * 4, 0.3)
+            o = int(SR * (pos + k * 0.04))
+            t_all[o: o + len(n)] += n[: len(t_all) - o]
+        for j in range(2):
+            n = note(mel[(2 * i + j) % len(mel)], beat * 2.2, 0.35)
+            o = int(SR * (pos + j * beat * 2))
+            t_all[o: o + len(n)] += n[: len(t_all) - o]
+        pos += beat * 4
+        i += 1
+    t_all = t_all[: int(SR * d)]
+    t_all *= np.minimum(1, (len(t_all) - np.arange(len(t_all))) / (SR * 1.0))
+    return _norm(t_all, 0.6)
+
+
 LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
            cash=cash, coins=coins, click=click, step=step, footsteps=footsteps, rumble=rumble,
            explosion=explosion, sparkle=sparkle, riser=riser, scratch=scratch, typing=typing,
            bell=bell, tick=tick, wind=wind, room=room, city=city, drip=drip, tension=tension,
-           whoosh_rev=lambda: whoosh(0.5, 2500, 300, rev=True))
-AMBIENT = {"wind", "room", "city", "drip", "tension", "drone"}
+           whoosh_rev=lambda: whoosh(0.5, 2500, 300, rev=True),
+           subboom=subboom, glitch=glitch, hum=hum, metal=metal, metal_scrape=metal_scrape,
+           elevator_ding=elevator_ding, water=water, water_slow=water_slow, drop=drop,
+           drop_slow=lambda: drop(380), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano)
+AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano"}
 _cache = {}
 
 
@@ -366,11 +506,55 @@ def envelope(voice, fps=30):
     return np.clip(rms / ref, 0, 1)
 
 
-def mix(voice, events, total_dur, ambient=None, sfx_gain=0.35, amb_gain=0.08):
-    """events: lista de (tiempo, nombre, volumen). ambient: lista de (t0, t1, nombre)."""
+def _db(x):
+    return 10 ** (x / 20)
+
+
+def voice_activity(voice, n, attack=0.06, release=0.45):
+    """0..1 por muestra: 1 mientras se habla (suavizado), 0 en las pausas."""
+    hop = SR // 100
+    m = int(math.ceil(n / hop))
+    v = np.zeros(m * hop)
+    v[: min(len(voice), m * hop)] = voice[: m * hop]
+    rms = np.sqrt(np.mean(v.reshape(m, hop) ** 2, axis=1))
+    act = (rms > np.percentile(rms[rms > 1e-5], 60) * 0.25).astype(float) if np.any(rms > 1e-5) else np.zeros(m)
+    out = np.zeros(m)
+    acc = 0.0
+    for i in range(m):
+        k = 1 / (attack * 100) if act[i] > acc else 1 / (release * 100)
+        acc += (act[i] - acc) * min(1, k)
+        out[i] = acc
+    return np.repeat(out, hop)[:n]
+
+
+def mix(voice, events, total_dur, ambient=None, sfx_gain=0.35, amb_gain=0.08, music=None, duck=(-22, -16),
+        master=-14):
+    """events: lista de (tiempo, nombre, volumen). ambient: lista de (t0, t1, nombre).
+    music: lista de (t0, t1, nombre[, vol]) — cama musical que se AGACHA bajo la voz:
+    duck=(dB bajo la voz, dB en pausas) relativos al master (-14 LUFS ~ nivel de la voz)."""
     n = int(SR * total_dur)
     out = np.zeros(n)
     out[: min(n, len(voice))] += voice[:n]
+    if music:
+        act = voice_activity(voice, n)
+        vv = voice[: min(n, len(voice))]
+        loud = vv[np.abs(vv) > 0.02]
+        v_rms = np.sqrt(np.mean(loud ** 2)) if len(loud) else 0.1
+        g_lo = v_rms * _db(duck[0] - master)
+        g_hi = v_rms * _db(duck[1] - master)
+        gain = g_hi + (g_lo - g_hi) * act
+        for item in music:
+            t0, t1, name = item[:3]
+            vol = item[3] if len(item) > 3 else 1.0
+            bed = get(name)
+            bed = bed / (np.sqrt(np.mean(bed ** 2)) + 1e-9)
+            o0, o1 = int(SR * t0), min(n, int(SR * t1))
+            L = o1 - o0
+            if L <= 0:
+                continue
+            reps = np.tile(bed, L // len(bed) + 1)[:L]
+            fade = np.minimum(1, np.minimum(np.arange(L) / (SR * 0.25), (L - np.arange(L)) / (SR * 0.15)))
+            out[o0:o1] += reps * fade * gain[o0:o1] * vol
     for (t, name, vol) in events:
         s = get(name) * vol * sfx_gain
         o = int(SR * max(0, t))

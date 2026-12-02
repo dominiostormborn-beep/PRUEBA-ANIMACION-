@@ -9,3 +9,6 @@ projects/*/render*.log
 
 projects/*/*.mp4
 !projects/*/voz*.mp3
+projects/*/.clips/
+projects/*/prev/
+projects/*/ref/

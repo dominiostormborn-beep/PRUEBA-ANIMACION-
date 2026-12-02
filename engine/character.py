@@ -166,13 +166,16 @@ class Character:
                  hat=None, glasses=None, mustache=None, neckwear=None,
                  body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
                  seed=0, style="normal", eyes="normal", silhouette=False, ojeras=None, light="arriba",
-                 cast_shadow=None, arms=1.0, fear=None, rim=None):
+                 cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False):
         self.name = name
         self.color = PALETTE.get(color, color) if isinstance(color, str) else color
         self.x, self.y, self.scale = x, y, scale
         self.facing = facing      # 1 derecha, -1 izquierda, 0 de frente
         self.hat, self.glasses, self.mustache, self.neckwear = hat, glasses, mustache, neckwear
         self.body_color = body_color
+        self.legs_color = legs_color      # pantalón/short distinto a la blusa
+        self.hair = hair                  # "largo:#RRGGBB" | "largo" (negro)
+        self.espalda = espalda            # visto de espaldas: sin cara, todo cabello
         self.shoe_color = shoe_color or shade(self.color, -0.55)
         self.height = height      # alarga piernas/torso
         self.head_size = head_size
@@ -192,6 +195,7 @@ class Character:
             self.color = PALETTE["sombra"]
             self.body_color = PALETTE["sombra"]
             self.shoe_color = PALETTE["sombra"]
+            self.legs_color = None
             if eyes == "normal":
                 self.eyes = "brillo"
         self.actions = []         # (t0, t1, kind, params)
@@ -384,7 +388,7 @@ class Character:
             e = (j[0] + bx, j[1] + by)
             return j, e
 
-        def hose(p0, j, p1, w=limb_w):
+        def hose(p0, j, p1, w=limb_w, col=None):
             path = skia.Path()
             path.moveTo(*p0)
             # control que hace pasar la curva por la articulación
@@ -393,7 +397,17 @@ class Character:
             path.quadTo(cx, cy, *p1)
             if self.rim:
                 canvas.drawPath(path, paint_stroke(self.rim, w + 7, boil))
-            canvas.drawPath(path, paint_stroke(ink, w, boil))
+            canvas.drawPath(path, paint_stroke(col or ink, w, boil))
+
+        # --- cabello largo (detrás del cuerpo)
+        if self.hair and not self.espalda:
+            canvas.save()
+            hx0, hy0 = rot(0, -88 * self.head_size, P["lean"] * 0.6)
+            canvas.translate(neck[0] + hx0, neck[1] + hy0)
+            canvas.rotate(P["head_tilt"] + P["lean"] * 0.4)
+            canvas.scale(self.head_size, self.head_size)
+            self._hair(canvas, "back", front, boil, t)
+            canvas.restore()
 
         # --- piernas (rodilla dobla hacia atrás => signo invertido)
         leg1, leg2 = 122 * H, 118 * H
@@ -401,7 +415,7 @@ class Character:
             hx = hip[0] + (-7 if side == "l" else 7)
             j, e = limb((hx, hip[1]), a, k, leg1, leg2)
             e = (e[0], min(e[1] - lift, 0.0 if P["y"] >= -1 else e[1] - lift))
-            hose((hx, hip[1]), j, e)
+            hose((hx, hip[1]), j, e, col=self.legs_color)
             # zapato
             shoe = skia.Rect.MakeXYWH(e[0] - 16, e[1] - 16, 50, 26)
             canvas.drawRoundRect(shoe, 13, 13, paint_fill(self.shoe_color))
@@ -433,6 +447,8 @@ class Character:
         canvas.rotate(P["head_tilt"] + P["lean"] * 0.4)
         canvas.scale(self.head_size, self.head_size)
         self._head(canvas, P, boil, front, t)
+        if self.hair:
+            self._hair(canvas, "espalda" if self.espalda else "front", front, boil, t)
         canvas.restore()
 
         # --- brazo delantero (derecho)
@@ -447,6 +463,72 @@ class Character:
         # --- emote
         if st["emote"]:
             self._emote(canvas, st["emote"], neck, P)
+
+    def _hair(self, canvas, layer, front, boil, t):
+        """Cabello largo y lacio. layer: back (detrás del cuerpo), front (flequillo y mechones), espalda."""
+        kind, _, col = (self.hair + ":").partition(":")
+        col = int(col.strip("#:") or "16131A", 16) | 0xFF000000 if col.strip(":") else 0xFF16131A
+        if self.silhouette:
+            col = PALETTE["sombra"]
+        hl = argb(shade(col, 0.6), 0.35)
+        sway = math.sin(t * 1.3 + self.seed) * 4
+        off = 0 if front else -26            # de perfil el cabello cae hacia la nuca
+        if layer in ("back", "espalda"):
+            L = 185 if layer == "back" else 200
+            p = skia.Path()
+            p.moveTo(-118 + off, -20)
+            p.cubicTo(-130 + off, -120, 130 + off, -120, 118 + off, -20)
+            p.cubicTo(126 + off, 80, 120 + off + sway, 170, 104 + off + sway, L)
+            # puntas desiguales
+            n = 7
+            for i in range(n + 1):
+                x = 104 + off + sway - (208 * i / n)
+                y = L + (14 if i % 2 else -6)
+                p.lineTo(x, y)
+            p.cubicTo(-122 + off + sway, 170, -128 + off, 80, -118 + off, -20)
+            p.close()
+            if self.rim:
+                canvas.drawPath(p, paint_stroke(self.rim, 14, boil))
+            canvas.drawPath(p, paint_fill(col))
+            canvas.drawPath(p, paint_stroke(self._ink(), 7, boil))
+            if layer == "espalda":
+                # brillo y mechones vistos desde atrás
+                for k in (-60, -18, 26, 66):
+                    q = skia.Path()
+                    q.moveTo(k * 0.6 + off, -88)
+                    q.quadTo(k * 1.05 + off, 60, k + off + sway, L - 30)
+                    canvas.drawPath(q, paint_stroke(argb(shade(col, -0.4), 0.8), 4))
+                canvas.drawOval(skia.Rect.MakeXYWH(-70 + off, -92, 90, 30), paint_fill(hl))
+            return
+        # front: flequillo recto + dos mechones que enmarcan la cara
+        p = skia.Path()
+        p.moveTo(-112, -6)
+        p.cubicTo(-122, -112, 122, -112, 112, -6)
+        if front:
+            p.lineTo(98, -40)
+            for i in range(9):
+                x = 98 - 196 * (i + 1) / 9
+                p.lineTo(x + 8, -58 + (6 if i % 2 else 0))
+                p.lineTo(x, -64 + (8 if i % 2 else 0))
+            p.lineTo(-98, -40)
+        else:
+            p.lineTo(110, -52)
+            p.quadTo(30, -70, -40, -40)
+            p.lineTo(-104, 10)
+        p.close()
+        canvas.drawPath(p, paint_fill(col))
+        canvas.drawPath(p, paint_stroke(self._ink(), 7, boil))
+        canvas.drawOval(skia.Rect.MakeXYWH(-64, -92, 80, 22), paint_fill(hl))
+        if front:
+            for sgn in (-1, 1):
+                q = skia.Path()
+                q.moveTo(sgn * 112, -40)
+                q.cubicTo(sgn * 126, 30, sgn * (118 + sway), 90, sgn * (100 + sway), 150)
+                q.lineTo(sgn * (78 + sway), 146)
+                q.cubicTo(sgn * 96, 80, sgn * 98, 20, sgn * 86, -38)
+                q.close()
+                canvas.drawPath(q, paint_fill(col))
+                canvas.drawPath(q, paint_stroke(self._ink(), 6, boil))
 
     def _ink(self):
         return PALETTE["sombra"] if self.silhouette else INK

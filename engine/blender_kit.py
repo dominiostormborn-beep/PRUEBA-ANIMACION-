@@ -274,6 +274,18 @@ def mat(name, color=(0.8, 0.8, 0.8), kind="plain", rough=0.6, metal=0.0,
         bsdf.inputs["Transmission Weight"].default_value = 1.0
         bsdf.inputs["Roughness"].default_value = 0.02
         bsdf.inputs["IOR"].default_value = 1.45
+    elif kind == "liquid":
+        # agua turbia: oscura, brillante, algo translúcida
+        bsdf.inputs["Base Color"].default_value = (*color, 1)
+        bsdf.inputs["Transmission Weight"].default_value = 0.35
+        bsdf.inputs["Roughness"].default_value = 0.04
+        bsdf.inputs["IOR"].default_value = 1.33
+        v = _coords(nt, scale)
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 6
+        n.inputs["Detail"].default_value = 6
+        nt.links.new(v, n.inputs["Vector"])
+        _bump(nt, bsdf, n.outputs["Fac"], 0.15)
     elif kind == "emit":
         bsdf.inputs["Base Color"].default_value = (*color, 1)
         bsdf.inputs["Emission Color"].default_value = (*color, 1)
