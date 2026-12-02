@@ -7,7 +7,9 @@ def build(variant="dia", sign="BANCO"):
     rnd = random.Random(7)
     if variant == "noche":
         world((0.01, 0.02, 0.08), (0.08, 0.07, 0.16), 1.0, ambient=0.25)
-        sun("luna", (55, 0, -40), 0.35, (0.6, 0.7, 1.0))
+        sun("luna", (55, 0, -40), 0.6, (0.6, 0.7, 1.0))
+        area_light("luz_letrero", (0.0, 1.5, 6.0), (0.0, 4.2, 4.0), 260, 1.5, (1.0, 0.8, 0.55))
+        area_light("relleno_noche", (0.0, -8.0, 4.0), (0.0, 3.0, 2.0), 400, 6.0, (0.45, 0.55, 1.0))
     elif variant == "tarde":
         world((0.3, 0.3, 0.7), (1.0, 0.55, 0.3), 1.0, ambient=0.3)
         sun("sol", (76, 0, -60), 5.0, (1.0, 0.65, 0.38), 2)

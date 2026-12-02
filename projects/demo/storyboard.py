@@ -28,16 +28,17 @@ TINTE_NOCHE = (0xFF8FA0FF, 0.3)
 # 1. "En 1899,"
 s = v.shot(0.0, "calle_tarde_general", Cam(zoom=(0.9, 1.05), center=((0.5, 0.52), (0.5, 0.5))), ambient="city",
            grade=dict(sat=1.25, warm=0.05))
-s.text(0.3, 2.3, "1899", y=0.30, size=190, color=0xFFFFC23A, sfx="impact")
+s.text(0.3, 2.3, "1899", y=0.17, size=190, color=0xFFFFC23A, sfx="impact")
 s.particles(0.0, 2.6, "dust", n=50)
 
 # 2. "un pueblo entero confiaba en un solo banco"
 t = v.at("un pueblo entero")
 s = v.shot(t, "calle_dia_general", Cam(zoom=(1.0, 1.08)), transition="whip", ambient="city")
 a = s.actor("p1", mark="lejos_izq", facing=1)
-s.walk_to(a, "izq", 0.0, 2.0)
+a.do(0.0, 1.6, "walk", to=s.pt(0.28, 0)[0])          # entra caminando desde la izquierda
 b = s.actor("p2", mark="lejos_der", facing=-1)
-s.walk_to(b, "der", 0.0, 2.2)
+b.do(0.0, 1.8, "walk", to=s.pt(0.74, 0)[0])          # entra desde la derecha
+b.do(1.8, 2.3, "pose", name="wave")
 c = s.actor("p3", mark="centro", facing=1)
 c.do(0.4, 2.2, "pose", name="wave")
 d = s.actor("p4", mark="puerta", size=0.95, facing=-1)
@@ -62,7 +63,7 @@ s.text(0.9, 2.0, "DON PLATA", y=0.16, size=110, color=0xFFFFFFFF, box=0xFFE8384F
 t = v.at("presumía")
 s = v.shot(t, "oficina_dia_caja", Cam(zoom=(1.05, 1.0), center=((0.45, 0.5), (0.55, 0.5))), transition="cut",
            ambient="room")
-p = s.actor("plata", x=0.2, y=0.92, size=1.15, facing=1)
+p = s.actor("plata", x=0.32, y=0.92, size=1.15, facing=1)
 p.do(0.0, 3.4, "talk")
 p.do(0.3, 2.0, "pose", name="point")
 p.do(2.2, 3.4, "pose", name="arms_up")

@@ -288,6 +288,14 @@ class Shot:
 
 
 # ------------------------------------------------------------------ video
+_CURRENT = None
+
+
+def _worker(args):
+    """Se ejecuta en procesos hijos (fork): hereda el video en memoria."""
+    return _CURRENT._render_range(args)
+
+
 class Video:
     def __init__(self, project_dir, audio=None, duration=None, fps=30, lang=None, subtitles=True,
                  bg_dir="bg", sub_style=None):
@@ -562,9 +570,11 @@ class Video:
         chunk = math.ceil(n / workers)
         jobs = [(f_start + i * chunk, min(f_end, f_start + (i + 1) * chunk), os.path.join(tmpd, f"seg{i:02d}.mp4"))
                 for i in range(workers) if f_start + i * chunk < f_end]
+        global _CURRENT
+        _CURRENT = self
         ctx = mp.get_context("fork")
         with ctx.Pool(len(jobs)) as pool:
-            parts = pool.map(self._render_range, jobs)
+            parts = pool.map(_worker, jobs)
         lst = os.path.join(tmpd, "list.txt")
         with open(lst, "w") as f:
             for p in parts:
@@ -579,7 +589,9 @@ class Video:
         wav = os.path.join(tmpd, "mix.wav")
         SFX.write_wav(wav, mixed[a0:a1])
         out_path = out if os.path.isabs(out) else os.path.join(self.dir, out)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", wav, "-c:v", "copy", "-c:a", "aac",
+        # normalización de volumen a -14 LUFS (estándar de TikTok / Reels / Shorts)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", wav, "-c:v", "copy",
+                        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac",
                         "-b:a", "192k", "-t", f"{end - start_sec:.3f}", "-movflags", "+faststart", out_path],
                        check=True)
         print(f"[video] {out_path}  {n} cuadros en {time.time() - t0:.1f}s")
