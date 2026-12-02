@@ -473,7 +473,7 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            whoosh_rev=lambda: whoosh(0.5, 2500, 300, rev=True),
            subboom=subboom, glitch=glitch, hum=hum, metal=metal, metal_scrape=metal_scrape,
            elevator_ding=elevator_ding, water=water, water_slow=water_slow, drop=drop,
-           drop_slow=lambda: drop(380), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano)
+           drop_slow=lambda: drop(380), riser_largo=lambda: riser(2.4), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano)
 AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano"}
 _cache = {}
 

@@ -609,6 +609,12 @@ class Character:
                     canvas.drawOval(skia.Rect.MakeXYWH(-80, -36, 18, 18), paint_fill(argb(WHITE, 0.3)))
             canvas.restore()
         canvas.drawPath(head, paint_stroke(self._ink(), 8, boil))
+        if self.espalda and not self.hair:      # de espaldas sin cabello largo: sólo nuca (y sombrero)
+            canvas.drawOval(skia.Rect.MakeXYWH(-70, -90, 140, 70), paint_fill(argb(shade(col, -0.5), 0.9)))
+            if self.hat:
+                from props import draw_hat
+                draw_hat(canvas, self.hat, t)
+            return
 
         # sombrero detrás (ala trasera) no necesario; accesorios encima
         fx = 0 if front else 20          # rasgos desplazados hacia donde mira

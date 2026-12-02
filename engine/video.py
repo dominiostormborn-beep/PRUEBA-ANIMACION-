@@ -108,6 +108,7 @@ class Shot:
     def __init__(self, video, start, bg, cam, transition, grade, tint, ambient, fx=None, raw=False):
         self.v = video
         self.raw = raw          # metraje real: sin grade, sin fx, sin viñeta
+        self.alt_bg = None      # (nombre_fondo_alterno, fn(tl) -> bool): p.ej. neón que parpadea
         self.start = start
         self.end = None
         self.bg = bg
@@ -532,6 +533,8 @@ class Video:
         img, fg = (self._img(s.bg) if isinstance(s.bg, str) else (None, None))
         if isinstance(s.bg, ClipBG):
             img = s.bg.frame(int(round(tl * self.fps)))
+        elif s.alt_bg and s.alt_bg[1](tl):
+            img = self._img(s.alt_bg[0])[0] or img
         gp = skia.Paint(AntiAlias=True)
         if not s.raw:
             gp.setColorFilter(self._grade_filter(s.grade))
@@ -632,6 +635,9 @@ class Video:
             gk = max(gk, 1 - (s.end - t) / 0.12)
         if gk > 0.02:
             self._glitch(surface, gk, int(t * self.fps))
+        wp = s.fx.get("warp") if s.fx else None
+        if wp:
+            self._warp(surface, wp(tl) if callable(wp) else wp, t)
         if flash > 0:
             c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, flash) * 0.9) << 24) | 0xFFFFFF))
         if fade > 0:
@@ -668,6 +674,19 @@ class Video:
         lp = paint_fill(0x22000000)
         for yy in range(0, H, 6):
             c.drawRect(skia.Rect.MakeXYWH(0, yy, W, 2), lp)
+        c.restore()
+
+    def _warp(self, surface, amp, t):
+        """Distorsión ondulante (pasillo 'que no vemos'): franjas horizontales desplazadas con senos."""
+        img = surface.makeImageSnapshot()
+        c = surface.getCanvas()
+        c.save()
+        c.clear(0xFF000000)
+        band = 8
+        for y0 in range(0, H, band):
+            dx = math.sin(y0 * 0.011 + t * 3.1) * amp + math.sin(y0 * 0.037 - t * 5.3) * amp * 0.35
+            c.drawImageRect(img, skia.Rect.MakeXYWH(0, y0, W, band), skia.Rect.MakeXYWH(dx, y0, W, band),
+                            skia.SamplingOptions(skia.FilterMode.kLinear))
         c.restore()
 
     def _apply_fx(self, c, s, tl, t):

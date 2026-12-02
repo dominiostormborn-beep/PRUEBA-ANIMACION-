@@ -423,6 +423,10 @@ def area_light(name, loc, target, power=300, size=2.0, color=(1, 0.95, 0.88)):
     ob = _link(bpy.data.objects.new(name, ld))
     ob.location = loc
     _aim(ob, target)
+    try:
+        ob.visible_camera = False      # el panel de luz no debe verse en cámara (ni a través de vidrios)
+    except Exception:
+        pass
     return ob
 
 

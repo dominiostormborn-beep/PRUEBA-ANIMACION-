@@ -176,3 +176,27 @@ def sediment(c, rect, t, n=40, color=0xFF3B2F18, seed=5):
         p = _p(color if k % 4 else 0xFF6A5A33, 0.5 + 0.4 * sz)
         p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 1.5))
         c.drawCircle(px, py, 2 + 5 * sz, p)
+
+
+def rain_glass(c, rect, t, n=70, seed=11, color=0xFFB8C8E0):
+    """Lluvia sobre un vidrio: gotas fijas + gotas que resbalan con estela."""
+    x, y, w, h = rect
+    rnd = np.random.default_rng(seed)
+    c.save()
+    c.clipRect(skia.Rect.MakeXYWH(x, y, w, h))
+    for k in range(n):
+        px, py, sz, sp, ph = rnd.random(5)
+        r = 2 + 5 * sz
+        if sp < 0.35:                       # resbala
+            yy = y + h * ((py + t * (0.08 + 0.25 * sp)) % 1.1) - h * 0.05
+            xx = x + w * px + math.sin(t * 2 + ph * 6) * 2
+            tr = _p(color, 0.18)
+            tr.setStyle(skia.Paint.kStroke_Style)
+            tr.setStrokeWidth(r * 0.8)
+            c.drawLine(xx, yy - h * 0.12, xx, yy, tr)
+        else:
+            yy, xx = y + h * py, x + w * px
+        g = _p(color, 0.35 + 0.3 * sz)
+        c.drawOval(skia.Rect.MakeXYWH(xx - r, yy - r * 1.2, 2 * r, 2.4 * r), g)
+        c.drawCircle(xx - r * 0.3, yy - r * 0.4, r * 0.35, _p(0xFFFFFFFF, 0.5))
+    c.restore()
