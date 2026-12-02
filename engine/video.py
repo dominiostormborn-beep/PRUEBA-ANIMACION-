@@ -573,12 +573,19 @@ class Video:
                 sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8))
                 c.drawTextBlob(blob, x0 + 3, 7, sh)
                 c.drawTextBlob(blob, x0, 0, paint_stroke(INK, f.getSize() * 0.2))
-                if st["highlight"]:
-                    # palabra activa resaltada
+                kw = st.get("keywords") or {}
+                if st["highlight"] or kw:
+                    # palabra activa resaltada y/o palabras clave en color
+                    import re as _re
                     xx = x0
                     for wd in ch["words"]:
                         wtxt = wd["w"] + " "
-                        col = st["highlight"] if wd["start"] <= t < max(wd["end"], wd["start"] + 0.1) else st["color"]
+                        key = _re.sub(r"[^\wáéíóúñü]", "", wd["w"].lower())
+                        col = st["color"]
+                        if key in kw:
+                            col = kw[key]
+                        elif st["highlight"] and wd["start"] <= t < max(wd["end"], wd["start"] + 0.1):
+                            col = st["highlight"]
                         c.drawString(wtxt, xx, 0, f, paint_fill(col))
                         xx += f.measureText(wtxt)
                 else:
