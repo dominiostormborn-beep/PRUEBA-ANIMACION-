@@ -96,6 +96,7 @@ def build(variant="noche"):
         "hueco": (TX, hy + 0.23, TOP + 0.05),
         "hueco_e": (TX + 0.1, hy + 0.23, TOP + 0.05),
         "escalon_bajo": (sx, 0.0, 0.18),
+        "escalon_medio": (sx, 1.5, 0.9),
         "escalon_alto": (sx, 3.3, 2.16),
         "tanque": (TX, TY - 1.4, 0.0),
     }

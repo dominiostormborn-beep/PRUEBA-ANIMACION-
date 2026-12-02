@@ -266,7 +266,7 @@ def foro(s, cards, seed):
         c.drawRect(skia.Rect.MakeXYWH(-200, -200, 1480, 2320), g)
         for i, (user, txt, col, x, y) in enumerate(cards):
             k = min(1.0, max(0.0, (tl - i * 0.12) / 0.18))
-            tarjeta(c, x + (1 - k) * 600 * (1 if i % 2 else -1), y, 760, user, txt, col, 1.0)
+            tarjeta(c, x + (1 - k) * 600 * (1 if i % 2 else -1), y, 760, user, txt, col, 1.1)
     s.draw(0, 5, fn, space="world_back")
 
 
@@ -371,7 +371,7 @@ s.draw(0, 3, lavabo2)
 s.sfx(0.0, "water", 0.9)
 
 t = v.at("un sabor")
-s = v.shot(t, "bano_noche_vaso", Cam(zoom=(1.15, 1.35), center=((0.5, 0.56), (0.5, 0.6)), ease="linear"),
+s = v.shot(t, "bano_noche_vaso", Cam(zoom=(0.98, 1.1), center=((0.5, 0.5), (0.5, 0.52)), ease="linear"),
            transition="cut", grade=VERDE, fx=dict(v.default_fx, flicker=0.15))
 
 
@@ -386,25 +386,25 @@ s.sfx(0.2, "drop_slow", 0.8)
 t = v.at("Un empleado")
 s = v.shot(t, "azotea_noche_escalera", Cam(zoom=(1.0, 1.14), center=((0.5, 0.5), (0.5, 0.45)), ease="linear"),
            transition="cut", grade=FRIO, tint=TINTE, fx=dict(v.default_fx, flicker=0.25))
-emp = s.actor("empleado", mark="escalon_bajo", facing=0)
+emp = s.actor("empleado", mark="escalon_medio", facing=0)
 s.walk_to(emp, "escalon_alto", 0.0, 1.0)
 s.sfx(0.0, "footsteps", 0.6)
 
 t = v.at("azotea")
 s = v.shot(t, "azotea_noche_tanques", Cam(zoom=(1.0, 1.1), center=((0.5, 0.52), (0.52, 0.5)), ease="linear"),
-           transition="cut", grade=FRIO, ambient="wind")
+           transition="cut", grade=dict(FRIO, bright=0.1), ambient="wind", fx=dict(v.default_fx, vignette=0.55))
 s.sfx(0.0, "creak", 0.5)
 
 # "abrió el tanque" — la mano levanta la tapa
 t = v.at("abrió el tanque")
 t_tq = v.at("tanque", after=t)
 s = v.shot(t, "azotea_noche_tapa", Cam(zoom=(1.0, 1.08), center=((0.5, 0.5), (0.5, 0.48))), transition="cut",
-           grade=FRIO, ambient="wind")
+           grade=dict(FRIO, bright=0.22, contrast=1.1), ambient="wind", fx=dict(v.default_fx, vignette=0.5))
 brazo(s, "tapa_jaladera", 0.0, 2.0, reach=(0.0, 0.3))
 s.sfx(0.1, "metal_scrape", 0.9)
-s = v.shot(t_tq, "azotea_abierta_tapa", Cam(zoom=(1.0, 1.25), center=((0.5, 0.48), (0.5, 0.5)), ease="in",
-           shake=[(0, 0.4, 7)]), transition="cut", grade=FRIO, ambient="wind")
-brazo(s, "tapa_borde", 0.0, 2.0)
+s = v.shot(t_tq, "azotea_abierta_tapa", Cam(zoom=(1.0, 1.3), center=((0.52, 0.47), (0.56, 0.5)), ease="in",
+           shake=[(0, 0.4, 7)]), transition="cut", grade=dict(FRIO, bright=0.22, contrast=1.1), ambient="wind",
+           fx=dict(v.default_fx, vignette=0.5))
 s.sfx(0.0, "metal", 1.0)
 
 # "...y encontró a Elisa Lam, de 21 años" — negro con sonido metálico
@@ -442,7 +442,7 @@ for k in range(3):
     s.sfx(0.15 + k * 0.32, "click", 0.9)
 
 t = v.at("se esconde")
-s = v.shot(t, "elevador_noche_cctv", Cam(zoom=(1.25, 1.35), center=((0.62, 0.6), (0.63, 0.62)), ease="linear"),
+s = v.shot(t, "elevador_noche_cctv", Cam(zoom=(1.25, 1.35), center=((0.6, 0.42), (0.61, 0.43)), ease="linear"),
            transition="cut", grade=BN, ambient="hum", fx=dict(grain=0.16, vignette=0.6))
 cctv(s, t - v.at("Su último video"))
 el = s.actor("elisa", mark="esquina", facing=0, size=0.95)
@@ -490,7 +490,7 @@ for i, (tc, word) in enumerate(cuts):
                shake=[(0, 0.3, 6)]), transition="glitch", grade=dict(sat=1.0, contrast=1.1),
                fx=dict(grain=0.14, vignette=0.7, flicker=0.2))
     cards = [(COM[(2 * i + k) % len(COM)][0], COM[(2 * i + k) % len(COM)][1], COM[(2 * i + k) % len(COM)][2],
-              90 + (k % 2) * 60, 330 + k * 330) for k in range(3)]
+              50 + (k % 2) * 30, 300 + k * 340) for k in range(3)]
     foro(s, cards, i)
     if word:
         palabra(s, 0.0, 1.0, word)
@@ -520,8 +520,8 @@ s.draw(0, 5, lluvia(s))
 t = v.at("Elisa vivía")
 s = v.shot(t, "habitacion_noche_ventana", Cam(zoom=(1.0, 1.08), center=((0.5, 0.52), (0.5, 0.5)), ease="linear"),
            transition="cut", grade=FRIO, tint=(0xFF8FA3C8, 0.35), ambient="rain", fx=dict(grain=0.09, vignette=0.6))
-s.draw(0, 5, lluvia(s))
-el = s.actor("elisa_espalda", mark="ventana_pie", facing=0)
+s.draw(0, 5, lluvia(s), space="world_back")
+el = s.actor("elisa_espalda", x=0.44, y=1.1, facing=0, size=1.75)
 el.do(0.0, 2.0, "pose", name="neutral", extra={"head_tilt": -6})
 
 t = v.at("y todo indica")
@@ -580,12 +580,12 @@ documento(s, focus="tb")
 s.sfx(0.0, "thud", 0.6)
 t = v.at("la prueba para")
 t_lam = v.at("LAM-ELISA")
-s = v.shot(t, 0xFF040506, Cam(zoom=(1.3, 1.7), center=((0.42, 0.55), (0.42, 0.6)), ease="in",
+s = v.shot(t, 0xFF040506, Cam(zoom=(1.15, 1.42), center=((0.46, 0.52), (0.47, 0.57)), ease="in",
            shake=[(1.6, 2.4, 4)]), transition="cut", grade=dict(sat=0.75, contrast=1.15, warm=-0.04),
            fx=dict(v.default_fx, flicker=0.12))
 documento(s)
 s.sfx(0.0, "riser_largo", 1.0)
-s = v.shot(t_lam, 0xFF040506, Cam(zoom=(1.75, 1.95), center=((0.42, 0.6), (0.42, 0.61)), shake=[(0, 0.8, 16)],
+s = v.shot(t_lam, 0xFF040506, Cam(zoom=(1.42, 1.5), center=((0.47, 0.57), (0.47, 0.57)), shake=[(0, 0.8, 16)],
            punch=[(0.0, 0.12)]), transition="flash", grade=dict(sat=1.0, contrast=1.2),
            fx=dict(v.default_fx, flicker=0.2, glitch=lambda tl: max(0.0, 0.9 - tl * 1.6)))
 documento(s, reveal_at=0.0)

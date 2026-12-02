@@ -32,7 +32,9 @@ def build(variant="noche"):
     for i in range(60):
         box(f"ciudad{i}", (0.25, 0.1, 0.18), (rnd.uniform(-6, 8), rnd.uniform(8, 18), rnd.uniform(-2, 4)),
             luces[0 if rnd.random() < 0.6 else (1 if rnd.random() < 0.7 else 2)], bevel=0)
-    area_light("luna_ventana", (0.6, 2.38, 2.1), (-0.6, 0.4, 0.3), 220, 1.0, (0.5, 0.62, 1.0))
+    lv = area_light("luna_ventana", (0.6, 2.38, 2.1), (-0.6, 0.4, 0.3), 220, 1.0, (0.5, 0.62, 1.0))
+    lv.visible_glossy = False          # que no se refleje como panel blanco en el vidrio
+    lv.visible_transmission = False
     area_light("relleno_h", (2.5, -2.5, 2.4), (0, 1.5, 0.6), 35, 2.0, (0.45, 0.55, 0.9))
     spot_light("luz_buro", (0.2, 2.3, 1.4), (-0.6, 2.2, 0.6), 60, 40, (0.55, 0.65, 1.0), 0.6, 0.2)
     # cama individual (muro izquierdo)
