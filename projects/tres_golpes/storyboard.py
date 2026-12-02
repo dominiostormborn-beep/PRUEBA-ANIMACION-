@@ -96,7 +96,7 @@ s.sfx(1.0, "heartbeat", 0.8)
 t = v.at("y una voz")
 s = v.shot(t, "cuarto_noche_desde_armario", Cam(zoom=(1.0, 1.1), shake=[(0, 2.0, 2)]), transition="cut",
            grade=NOCHE, tint=TINTE, ambient="drone", fx=dict(v.default_fx, dark=0.1))
-l = s.actor("lucas", mark="cama", facing=-1)
+l = s.actor("lucas", x=0.34, y=1.07, size=2.1, facing=-1)
 l.do(0.0, 2.2, "pose", name="paralizado", extra={"look_x": 1.0})
 s.sfx(0.2, "whisper", 0.9)
 
