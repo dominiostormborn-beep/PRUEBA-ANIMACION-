@@ -104,7 +104,7 @@ class Actor:
 
 
 class Shot:
-    def __init__(self, video, start, bg, cam, transition, grade, tint, ambient):
+    def __init__(self, video, start, bg, cam, transition, grade, tint, ambient, fx=None):
         self.v = video
         self.start = start
         self.end = None
@@ -114,6 +114,9 @@ class Shot:
         self.grade = grade
         self.tint = tint
         self.ambient = ambient
+        # efectos de terror: dark (0..1), linterna ((x,y,r) o fn(t)->(x,y,r)), flicker (0..1), grain (0..1),
+        # vignette (0..1), red (0..1 tinte rojo)
+        self.fx = fx or {}
         self.actors = []
         self.overlays = []      # (t0, t1, fn(canvas, t_local, u), space)
         self.events = []        # (t_local, sfx, vol)
@@ -309,6 +312,7 @@ class Video:
         self.sub_style = dict(size=66, y=0.75, color=0xFFFFFFFF, highlight=None, max_words=3, max_chars=18)
         self.sub_style.update(sub_style or {})
         self.global_events = []
+        self.default_fx = None
         if self.audio:
             self.duration = SFX.duration(self.audio)
             self.voice = SFX.load_audio(self.audio)
@@ -339,8 +343,8 @@ class Video:
     def bg_path(self, name):
         return os.path.join(self.bg_dir, name)
 
-    def shot(self, start, bg=None, cam=None, transition="cut", grade=None, tint=None, ambient=None):
-        s = Shot(self, start, bg, cam, transition, grade or {}, tint, ambient)
+    def shot(self, start, bg=None, cam=None, transition="cut", grade=None, tint=None, ambient=None, fx=None):
+        s = Shot(self, start, bg, cam, transition, grade or {}, tint, ambient, fx if fx is not None else self.default_fx)
         self.shots.append(s)
         return s
 
@@ -481,6 +485,7 @@ class Video:
             c.drawImage(tmp.makeImageSnapshot(), 0, 0, skia.SamplingOptions(), p)
         else:
             self._draw_shot(c, s, tl, dx, zz)
+        self._apply_fx(c, s, tl, t)
         # viñeta
         c.drawRect(skia.Rect.MakeWH(W, H), self._vignette)
         if flash > 0:
@@ -488,6 +493,64 @@ class Video:
         if fade > 0:
             c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, fade)) << 24)))
         self._draw_subs(c, t)
+
+    def _apply_fx(self, c, s, tl, t):
+        fx = s.fx
+        if not fx:
+            return
+        rnd = np.random.default_rng(int(t * self.fps) * 7919 + 13)
+        dark = fx.get("dark", 0.0)
+        lin = fx.get("linterna")
+        if lin is not None:
+            lx, ly, lr = lin(tl) if callable(lin) else lin
+            jitter = fx.get("linterna_temblor", 6)
+            lx = lx * W + math.sin(tl * 9.1) * jitter + math.sin(tl * 23.7) * jitter * 0.4
+            ly = ly * H + math.cos(tl * 7.3) * jitter
+            a = int(255 * max(dark, 0.88))
+            p = skia.Paint()
+            p.setShader(skia.GradientShader.MakeRadial((lx, ly), lr * W,
+                        [0x00000000, (int(a * 0.35) << 24), (a << 24)], [0.0, 0.62, 1.0]))
+            c.drawRect(skia.Rect.MakeWH(W, H), p)
+            # círculo cálido de la linterna
+            g = skia.Paint()
+            g.setShader(skia.GradientShader.MakeRadial((lx, ly), lr * W * 0.7, [0x22FFE9B0, 0x00FFE9B0], [0.0, 1.0]))
+            g.setBlendMode(skia.BlendMode.kScreen)
+            c.drawRect(skia.Rect.MakeWH(W, H), g)
+        elif dark > 0:
+            c.drawRect(skia.Rect.MakeWH(W, H), paint_fill(int(255 * dark) << 24))
+        fl = fx.get("flicker", 0.0)
+        if fl > 0:
+            r = rnd.random()
+            k = (0.75 if r > 0.93 else (0.25 * rnd.random())) * fl
+            if r > 0.985:
+                k = 0.95 * fl          # apagón momentáneo
+            c.drawRect(skia.Rect.MakeWH(W, H), paint_fill(int(255 * min(1, k)) << 24))
+        red = fx.get("red", 0.0)
+        if red > 0:
+            p = paint_fill((int(255 * red) << 24) | 0x8A0F14)
+            p.setBlendMode(skia.BlendMode.kMultiply)
+            c.drawRect(skia.Rect.MakeWH(W, H), p)
+        vg = fx.get("vignette", 0.0)
+        if vg > 0:
+            p = skia.Paint()
+            p.setShader(skia.GradientShader.MakeRadial((W / 2, H * 0.48), H * 0.62,
+                        [0x00000000, (int(255 * vg) << 24)], [0.35, 1.0]))
+            c.drawRect(skia.Rect.MakeWH(W, H), p)
+        gr = fx.get("grain", 0.0)
+        if gr > 0:
+            if not hasattr(self, "_grain"):
+                g = np.random.default_rng(5).integers(0, 255, (H // 2, W // 2), dtype=np.uint8)
+                rgba = np.dstack([g, g, g, np.full_like(g, 255)])
+                self._grain = skia.Image.fromarray(rgba)
+            p = skia.Paint()
+            p.setAlphaf(gr)
+            p.setBlendMode(skia.BlendMode.kOverlay)
+            ox, oy = rnd.integers(0, 200), rnd.integers(0, 200)
+            c.save()
+            c.translate(-ox, -oy)
+            c.scale(2.2, 2.2)
+            c.drawImage(self._grain, 0, 0, skia.SamplingOptions(), p)
+            c.restore()
 
     def _draw_subs(self, c, t):
         st = self.sub_style

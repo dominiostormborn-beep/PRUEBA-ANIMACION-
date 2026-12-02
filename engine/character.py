@@ -27,6 +27,16 @@ PALETTE = {
     "naranja": 0xFFFF9636,
     "gris":    0xFFB9BFCC,
     "verde":   0xFF8BD346,
+    # --- paleta de terror (desaturada, enfermiza)
+    "hueso":   0xFFD8D2C2,
+    "ceniza":  0xFF9EA3A8,
+    "musgo":   0xFF8E9B7A,
+    "cera":    0xFFE6DDBF,
+    "lila_palido": 0xFFA99CB8,
+    "azul_frio": 0xFF7F98AC,
+    "oxido":   0xFFA8695B,
+    "palido":  0xFFC9CFC4,
+    "sombra":  0xFF0D0C14,
 }
 
 
@@ -98,6 +108,7 @@ BASE_POSE = dict(
     brow_tilt=0.0,         # + preocupado, - enojado
     mouth="smile", mouth_open=0.0,
     eye_scale=1.0,
+    fear=0.0,              # 0..1: pupilas pequeñas, temblor, sudor
 )
 
 
@@ -131,6 +142,21 @@ POSES = {
     "wave":      dict(rs=106, re=34, mouth="grin", brow=0.4),
     "facepalm":  dict(rs=20, re=-160, lid=0.8, mouth="flat", head_tilt=10, lean=6),
     "count":     dict(rs=70, re=-50, ls=-60, le=-50, look_x=0.4, look_y=0.3),
+    # --- poses de terror
+    "terror":    dict(ls=-60, le=-115, rs=60, re=115, brow=0.9, brow_tilt=1.0, mouth="scream", mouth_open=1.0,
+                      eye_scale=1.22, fear=1.0, lean=-12, head_tilt=-4),
+    "paralizado": dict(ls=-6, le=0, rs=6, re=0, brow=0.8, brow_tilt=0.9, mouth="wobble", eye_scale=1.15, fear=1.0,
+                       lean=-3),
+    "asomarse":  dict(lean=22, head_tilt=18, ls=-20, le=-60, rs=40, re=-90, look_x=1.0, look_y=0.1, brow=0.5,
+                      brow_tilt=0.8, mouth="flat", fear=0.6),
+    "cubrirse":  dict(ls=-40, le=-150, rs=40, re=150, lid=0.0, brow=0.6, brow_tilt=1.0, mouth="wobble", fear=1.0,
+                      lean=10, head_tilt=6),
+    "escuchar":  dict(rs=60, re=-150, look_x=-0.9, look_y=0.0, brow=0.4, brow_tilt=0.7, mouth="flat", fear=0.5,
+                      head_tilt=-10),
+    "acechar":   dict(lean=18, head_tilt=28, ls=-8, le=8, rs=8, re=-8, look_x=0.0, look_y=0.2, mouth="none",
+                      brow=0.0, brow_tilt=0.0),
+    "linterna":  dict(rs=88, re=-8, look_x=0.9, look_y=0.0, brow=0.5, brow_tilt=0.7, mouth="flat", fear=0.55,
+                      lean=6),
 }
 
 
@@ -139,7 +165,8 @@ class Character:
     def __init__(self, name, color="coral", x=540, y=1500, scale=1.0, facing=1,
                  hat=None, glasses=None, mustache=None, neckwear=None,
                  body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
-                 seed=0):
+                 seed=0, style="normal", eyes="normal", silhouette=False, ojeras=None, light="arriba",
+                 cast_shadow=None, arms=1.0, fear=None, rim=None):
         self.name = name
         self.color = PALETTE.get(color, color) if isinstance(color, str) else color
         self.x, self.y, self.scale = x, y, scale
@@ -150,6 +177,23 @@ class Character:
         self.height = height      # alarga piernas/torso
         self.head_size = head_size
         self.seed = seed
+        # --- estilo terror
+        self.style = style            # "normal" | "terror"
+        self.eyes = eyes              # "normal" | "vacios" (cuencas negras) | "brillo" (sólo ojos que brillan)
+        self.silhouette = silhouette  # todo negro, sólo los ojos brillan
+        self.ojeras = (style == "terror") if ojeras is None else ojeras
+        self.light = light            # "arriba" | "abajo" (luz de linterna desde abajo)
+        self.cast_shadow = cast_shadow  # dict(skew, sy, alpha, blur, dx)  sombra proyectada en pared/piso
+        self.arms = arms              # largo de brazos (criaturas: 1.4)
+        # luz de contorno: hace legible el cuerpo sobre fondos oscuros
+        self.rim = rim if rim is not None else (argb(0xFFB8C4DA, 0.32) if (style == "terror" or silhouette) else 0)
+        self.base_fear = (0.3 if style == "terror" else 0.0) if fear is None else fear
+        if silhouette:
+            self.color = PALETTE["sombra"]
+            self.body_color = PALETTE["sombra"]
+            self.shoe_color = PALETTE["sombra"]
+            if eyes == "normal":
+                self.eyes = "brillo"
         self.actions = []         # (t0, t1, kind, params)
         self.visible = (-1e9, 1e9)
         self.talk_env = None      # función t -> amplitud 0..1 (lip sync)
@@ -175,6 +219,9 @@ class Character:
         pose["squash"] = 1 + math.sin(t * 2.4 + ph) * 0.012
         pose["ls"] += math.sin(t * 2.4 + ph + 1) * 3
         pose["rs"] -= math.sin(t * 2.4 + ph + 1) * 3
+        if self.style == "terror":
+            pose.update(mouth="flat", brow_tilt=0.45, brow=0.25, look_x=0.15)
+        pose["fear"] = self.base_fear
         # parpadeo
         bt = (t + self.seed * 0.73) % 3.7
         if bt < 0.12:
@@ -269,6 +316,11 @@ class Character:
                 if t <= t1:
                     scale *= max(0.0, ease_out_back(u))
 
+        # temblor por miedo
+        f = pose.get("fear", 0.0)
+        if f > 0.05:
+            pose["x"] += (math.sin(t * 57 + ph) + 0.5 * math.sin(t * 91)) * 2.6 * f
+            pose["head_tilt"] += math.sin(t * 43 + ph) * 1.5 * f
         # la posición de "walk"/"move" posteriores se encadena: guardamos el último x
         return dict(pose=pose, x=x, y=y, facing=facing, scale=scale, emote=emote, prop=prop)
 
@@ -284,6 +336,24 @@ class Character:
         s = st["scale"]
         if s <= 0.001:
             return
+        flip = -1 if facing < 0 else 1
+        if self.cast_shadow:
+            cs = self.cast_shadow
+            canvas.save()
+            canvas.translate(st["x"] + cs.get("dx", 0) * s, st["y"] + cs.get("dy", 0) * s)
+            m = skia.Matrix()
+            m.setSkew(cs.get("skew", -0.5), 0)
+            canvas.concat(m)
+            canvas.scale(s * flip, s * cs.get("sy", 1.0))
+            p = skia.Paint()
+            p.setColorFilter(skia.ColorFilters.Blend(cs.get("color", 0xFF000000), skia.BlendMode.kSrcIn))
+            b = cs.get("blur", 5)
+            p.setImageFilter(skia.ImageFilters.Blur(b, b))
+            p.setAlphaf(cs.get("alpha", 0.55))
+            canvas.saveLayer(None, p)
+            self._draw_body(canvas, P, boil, front=(facing == 0), st=dict(st, emote=None), t=t)
+            canvas.restore()
+            canvas.restore()
         canvas.save()
         canvas.translate(st["x"], st["y"])
         # sombra de contacto (no se aplasta con la pose)
@@ -321,6 +391,8 @@ class Character:
             cx = 2 * j[0] - 0.5 * (p0[0] + p1[0])
             cy = 2 * j[1] - 0.5 * (p0[1] + p1[1])
             path.quadTo(cx, cy, *p1)
+            if self.rim:
+                canvas.drawPath(path, paint_stroke(self.rim, w + 7, boil))
             canvas.drawPath(path, paint_stroke(ink, w, boil))
 
         # --- piernas (rodilla dobla hacia atrás => signo invertido)
@@ -333,17 +405,19 @@ class Character:
             # zapato
             shoe = skia.Rect.MakeXYWH(e[0] - 16, e[1] - 16, 50, 26)
             canvas.drawRoundRect(shoe, 13, 13, paint_fill(self.shoe_color))
-            canvas.drawRoundRect(shoe, 13, 13, paint_stroke(INK, 5))
+            canvas.drawRoundRect(shoe, 13, 13, paint_stroke(self._ink(), 5))
 
         # --- torso
         tp = skia.Path()
         tp.moveTo(*hip)
         mid = ((hip[0] + neck[0]) / 2 - 6 * math.cos(math.radians(P["lean"])), (hip[1] + neck[1]) / 2)
         tp.quadTo(mid[0], mid[1], *neck)
+        if self.rim:
+            canvas.drawPath(tp, paint_stroke(self.rim, limb_w + 10, boil))
         canvas.drawPath(tp, paint_stroke(ink, limb_w + 3, boil))
 
         # --- brazo trasero (izquierdo) detrás del cuerpo
-        arm1, arm2 = 92 * H, 88 * H
+        arm1, arm2 = 92 * H * self.arms, 88 * H * self.arms
         jl, hl = limb(shoulder, P["ls"], P["le"], arm1, arm2, P["lean"] * -1)
         hose(shoulder, jl, hl)
         self._hand(canvas, hl)
@@ -374,11 +448,17 @@ class Character:
         if st["emote"]:
             self._emote(canvas, st["emote"], neck, P)
 
+    def _ink(self):
+        return PALETTE["sombra"] if self.silhouette else INK
+
     def _hand(self, canvas, p):
         r = 15
+        if self.rim:
+            canvas.drawCircle(p[0], p[1], r + 4, paint_fill(self.rim))
         canvas.drawCircle(p[0], p[1], r, paint_fill(self.color))
-        canvas.drawCircle(p[0], p[1], r, paint_stroke(INK, 5))
-        canvas.drawCircle(p[0] - 4, p[1] - 5, 4.5, paint_fill(argb(WHITE, 0.55)))
+        canvas.drawCircle(p[0], p[1], r, paint_stroke(self._ink(), 5))
+        if not self.silhouette:
+            canvas.drawCircle(p[0] - 4, p[1] - 5, 4.5, paint_fill(argb(WHITE, 0.55 if self.style != "terror" else 0.25)))
 
     def _neckwear(self, canvas, neck, lean):
         canvas.save()
@@ -430,15 +510,23 @@ class Character:
     def _head(self, canvas, P, boil, front, t):
         head = self.head_path()
         col = self.color
+        if self.rim:
+            canvas.drawPath(head, paint_stroke(self.rim, 16, boil))
         # relleno + sombreado cel
         canvas.drawPath(head, paint_fill(col))
-        canvas.save()
-        canvas.clipPath(head, doAntiAlias=True)
-        canvas.drawOval(skia.Rect.MakeXYWH(-40, 20, 200, 140), paint_fill(shade(col, -0.18)))
-        canvas.drawOval(skia.Rect.MakeXYWH(-88, -82, 70, 44), paint_fill(argb(WHITE, 0.45)))
-        canvas.drawOval(skia.Rect.MakeXYWH(-80, -36, 18, 18), paint_fill(argb(WHITE, 0.3)))
-        canvas.restore()
-        canvas.drawPath(head, paint_stroke(INK, 8, boil))
+        if not self.silhouette:
+            canvas.save()
+            canvas.clipPath(head, doAntiAlias=True)
+            if self.light == "abajo":      # iluminado desde abajo (linterna / fogata)
+                canvas.drawOval(skia.Rect.MakeXYWH(-140, -170, 280, 190), paint_fill(shade(col, -0.45)))
+                canvas.drawOval(skia.Rect.MakeXYWH(-70, 40, 140, 70), paint_fill(argb(0xFFFFF1C9, 0.35)))
+            else:
+                canvas.drawOval(skia.Rect.MakeXYWH(-40, 20, 200, 140), paint_fill(shade(col, -0.18 if self.style != "terror" else -0.3)))
+                canvas.drawOval(skia.Rect.MakeXYWH(-88, -82, 70, 44), paint_fill(argb(WHITE, 0.45 if self.style != "terror" else 0.22)))
+                if self.style != "terror":
+                    canvas.drawOval(skia.Rect.MakeXYWH(-80, -36, 18, 18), paint_fill(argb(WHITE, 0.3)))
+            canvas.restore()
+        canvas.drawPath(head, paint_stroke(self._ink(), 8, boil))
 
         # sombrero detrás (ala trasera) no necesario; accesorios encima
         fx = 0 if front else 20          # rasgos desplazados hacia donde mira
@@ -446,6 +534,26 @@ class Character:
         erx, ery = 25 * es, 35 * es
         ey = -12
         eyes = [(fx - erx + 1, ey), (fx + erx - 1, ey)]
+        fear = max(0.0, min(1.0, P.get("fear", 0.0)))
+        if self.eyes == "brillo":
+            # sólo dos ojos que brillan en la oscuridad
+            for (ex, eyy) in eyes:
+                g = paint_fill(argb(0xFFFFF6D8, 0.55))
+                g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 14))
+                canvas.drawOval(skia.Rect.MakeXYWH(ex - 16, eyy - 8, 32, 22), g)
+                canvas.drawOval(skia.Rect.MakeXYWH(ex - 13, eyy - 5, 26, 14), paint_fill(0xFFFFFBEA))
+            self._mouth(canvas, P, fx, 52) if P["mouth"] in ("scream", "grin_evil") else None
+            if self.hat:
+                from props import draw_hat
+                draw_hat(canvas, self.hat, t)
+            return
+        # ojeras
+        if self.ojeras:
+            for (ex, eyy) in eyes:
+                op = skia.Path()
+                op.moveTo(ex - erx * 0.8, eyy + ery * 0.95)
+                op.quadTo(ex, eyy + ery * 1.45, ex + erx * 0.8, eyy + ery * 0.95)
+                canvas.drawPath(op, paint_stroke(argb(shade(col, -0.55), 0.55), 7))
         # cejas
         for i, (ex, _) in enumerate(eyes):
             sgn = -1 if i == 0 else 1
@@ -457,15 +565,36 @@ class Character:
             canvas.drawPath(bp, paint_stroke(INK, 10))
         # ojos
         lid = max(0.0, min(1.0, P["lid"]))
+        ps = 1.0 - 0.62 * fear                       # pupilas se encogen con el miedo
+        jx = math.sin(t * 61 + self.seed) * 2.2 * fear  # tiemblan
+        jy = math.cos(t * 53 + self.seed) * 1.6 * fear
         for (ex, eyy) in eyes:
             r = skia.Rect.MakeXYWH(ex - erx, eyy - ery, 2 * erx, 2 * ery)
-            canvas.drawOval(r, paint_fill(WHITE))
+            if self.eyes == "vacios":
+                # cuencas negras con un punto de luz
+                canvas.drawOval(r, paint_fill(0xFF07060B))
+                px = ex + P["look_x"] * erx * 0.3
+                py = eyy + P["look_y"] * ery * 0.3 + 6
+                g = paint_fill(argb(0xFFFFFFFF, 0.5))
+                g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 6))
+                canvas.drawCircle(px, py, 9, g)
+                canvas.drawCircle(px, py, 4.5, paint_fill(0xFFFFFFFF))
+                canvas.drawOval(r, paint_stroke(INK, 6))
+                continue
+            canvas.drawOval(r, paint_fill(WHITE if self.style != "terror" else 0xFFF4F1E8))
             canvas.save()
             canvas.clipRRect(skia.RRect.MakeOval(r), doAntiAlias=True)
-            px = ex + P["look_x"] * erx * 0.42
-            py = eyy + P["look_y"] * ery * 0.42 + 4
-            canvas.drawOval(skia.Rect.MakeXYWH(px - 12, py - 15, 24, 30), paint_fill(INK))
-            canvas.drawCircle(px - 4, py - 7, 4.5, paint_fill(WHITE))
+            px = ex + P["look_x"] * erx * 0.42 + jx
+            py = eyy + P["look_y"] * ery * 0.42 + 4 + jy
+            pw, ph_ = 24 * ps, 30 * ps
+            canvas.drawOval(skia.Rect.MakeXYWH(px - pw / 2, py - ph_ / 2, pw, ph_), paint_fill(INK))
+            if fear < 0.6:
+                canvas.drawCircle(px - 4 * ps, py - 7 * ps, 4.5 * ps, paint_fill(WHITE))
+            if self.style == "terror":
+                # venitas / borde sombreado del ojo
+                vg = paint_stroke(argb(0xFF9A3B3B, 0.25 + 0.35 * fear), 2.5)
+                canvas.drawLine(ex - erx, eyy + 4, ex - erx * 0.45, eyy + 1, vg)
+                canvas.drawLine(ex + erx, eyy + 8, ex + erx * 0.5, eyy + 5, vg)
             if lid > 0:
                 lr = skia.Rect.MakeXYWH(ex - erx - 2, eyy - ery - 2, 2 * erx + 4, (2 * ery + 4) * lid)
                 canvas.drawRect(lr, paint_fill(shade(col, -0.05)))
@@ -508,6 +637,27 @@ class Character:
         m = P["mouth"]
         o = max(0.0, min(1.0, P.get("mouth_open", 0)))
         st = paint_stroke(INK, 6)
+        if m == "none":
+            return
+        if m == "scream":
+            h = 40 + 30 * o
+            p = skia.Path()
+            p.moveTo(fx - 20, my - 8)
+            p.cubicTo(fx - 30, my + h * 0.5, fx - 12, my + h, fx, my + h)
+            p.cubicTo(fx + 12, my + h, fx + 30, my + h * 0.5, fx + 20, my - 8)
+            p.quadTo(fx, my - 16, fx - 20, my - 8)
+            canvas.drawPath(p, paint_fill(0xFF14070C))
+            canvas.drawPath(p, paint_stroke(INK, 5))
+            return
+        if m == "grin_evil":
+            p = skia.Path(); p.moveTo(fx - 44, my - 14); p.quadTo(fx, my + 34, fx + 44, my - 14); p.quadTo(fx, my + 8, fx - 44, my - 14)
+            canvas.drawPath(p, paint_fill(0xFF14070C))
+            for k in range(-3, 4):
+                tp = skia.Path(); xx = fx + k * 11; yy = my + 6 - abs(k) * 3
+                tp.moveTo(xx - 5, yy - 4); tp.lineTo(xx, yy + 9); tp.lineTo(xx + 5, yy - 4)
+                canvas.drawPath(tp, paint_fill(0xFFF4F1E8))
+            canvas.drawPath(p, paint_stroke(INK, 5))
+            return
         if m == "talk" or (m == "o"):
             h = 6 + 26 * o
             w = 26 - 6 * o if m == "talk" else 22

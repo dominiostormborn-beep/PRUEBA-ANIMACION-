@@ -6,4 +6,6 @@ __pycache__/
 projects/*/render_bg.log
 projects/*/bg/
 projects/*/render*.log
-projects/*/final*.mp4
+
+projects/*/*.mp4
+!projects/*/voz*.mp3

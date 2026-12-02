@@ -266,12 +266,75 @@ def tension(d=4.0):
     return _norm(y * np.minimum(1, t / 0.8), 0.5)
 
 
-LIB = dict(whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
+# ------------------------------------------------------------------ terror
+def heartbeat(n=4, bpm=72):
+    gap = 60 / bpm
+    out = np.zeros(int(SR * (n * gap + 0.4)))
+    for i in range(n):
+        for k, (off, amp) in enumerate(((0, 1.0), (0.18, 0.7))):
+            b = thud(48)[: int(SR * 0.3)] * amp
+            o = int(SR * (i * gap + off))
+            out[o: o + len(b)] += b
+    return _norm(_lp_fast(out, 180), 0.95)
+
+
+def creak(d=1.4):
+    t = _t(d)
+    f = 140 + 60 * np.sin(2 * np.pi * 0.7 * t) + 30 * _lp_fast(_noise(d), 3)
+    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    y = _bp(saw * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 11 * t))), 300, 2500)
+    return _norm(y * np.sin(np.pi * t / d) ** 0.6, 0.7)
+
+
+def stinger():
+    t = _t(2.5)
+    y = sum(np.sin(2 * np.pi * f * t) for f in (311, 329.6, 466, 493.9, 155.6))
+    y += 0.6 * _bp(_noise(2.5), 2000, 9000)
+    y *= _env(len(t), 0.003, 1.6, 3)
+    imp = impact()
+    y[: len(imp)] += imp * 0.8
+    return _norm(np.tanh(y * 1.5), 0.95)
+
+
+def whisper(d=2.0):
+    n = _noise(d)
+    y = _bp(n, 2500, 7000)
+    t = _t(d)
+    syll = (0.5 + 0.5 * np.sin(2 * np.pi * 5.5 * t + 3 * np.sin(2 * np.pi * 0.9 * t))) ** 3
+    return _norm(y * syll * np.sin(np.pi * t / d), 0.5)
+
+
+def drone(d=8.0):
+    t = _t(d)
+    y = sum(np.sin(2 * np.pi * f * t + np.sin(2 * np.pi * 0.07 * t * (i + 1)) * 2) for i, f in enumerate((41.2, 43.65, 61.7, 82.4)))
+    y += 0.25 * _lp_fast(_noise(d), 250)
+    return _norm(y * (0.7 + 0.3 * np.sin(2 * np.pi * 0.11 * t)), 0.55)
+
+
+def knock():
+    out = np.zeros(int(SR * 1.1))
+    for i in range(3):
+        k = thud(120)[: int(SR * 0.2)].copy()
+        c = click()
+        k[: len(c)] += 0.3 * c[: len(k)]
+        o = int(SR * i * 0.28)
+        out[o: o + len(k)] += k
+    return _norm(out, 0.9)
+
+
+def static(d=0.6):
+    y = _noise(d) * (0.5 + 0.5 * (np.random.default_rng(2).random(int(SR * d)) > 0.7))
+    return _norm(_hp_fast(y, 800), 0.5)
+
+
+LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
+           static=static,
+whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
            cash=cash, coins=coins, click=click, step=step, footsteps=footsteps, rumble=rumble,
            explosion=explosion, sparkle=sparkle, riser=riser, scratch=scratch, typing=typing,
            bell=bell, tick=tick, wind=wind, room=room, city=city, drip=drip, tension=tension,
            whoosh_rev=lambda: whoosh(0.5, 2500, 300, rev=True))
-AMBIENT = {"wind", "room", "city", "drip", "tension"}
+AMBIENT = {"wind", "room", "city", "drip", "tension", "drone"}
 _cache = {}
 
 

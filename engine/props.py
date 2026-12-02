@@ -166,6 +166,24 @@ def draw_prop(canvas, name, t=0.0, held=False, scale=1.0):
         canvas.drawCircle(26, -36, 12, paint_stroke(INK, 6))
         for k in range(2):
             canvas.drawLine(-8 + k * 14, -70, -4 + k * 14, -90 - 4 * math.sin(t * 5 + k), paint_stroke(argb(0xFFFFFFFF, 0.7), 4))
+    elif name == "linterna":
+        # haz de luz hacia delante (+x)
+        cone = skia.Path(); cone.moveTo(30, -12); cone.lineTo(520, -130); cone.lineTo(520, 110); cone.lineTo(30, 12); cone.close()
+        lp = skia.Paint(AntiAlias=True)
+        lp.setShader(skia.GradientShader.MakeLinear([(30, 0), (520, 0)], [0x88FFF3C4, 0x00FFF3C4]))
+        lp.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 14))
+        canvas.drawPath(cone, lp)
+        _rrect(canvas, -28, -13, 60, 26, 6, 0xFF3A3D45, 5)
+        _rrect(canvas, 26, -17, 14, 34, 4, 0xFF7C8290, 4)
+        g = paint_fill(0xCCFFF6D0); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8))
+        canvas.drawCircle(42, 0, 16, g)
+    elif name == "vela":
+        _rrect(canvas, -12, -70, 24, 64, 5, 0xFFEDE6CF, 4)
+        fl = 1 + 0.15 * math.sin(t * 17) + 0.08 * math.sin(t * 31)
+        g = paint_fill(0x66FFB347); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 22))
+        canvas.drawCircle(0, -92, 46 * fl, g)
+        p = skia.Path(); p.moveTo(0, -112 * fl + 10); p.quadTo(14, -86, 0, -74); p.quadTo(-14, -86, 0, -112 * fl + 10)
+        canvas.drawPath(p, paint_fill(0xFFFFC34D))
     elif name == "cartel":
         canvas.drawLine(0, 20, 0, -160, paint_stroke(INK, 14)); canvas.drawLine(0, 20, 0, -160, paint_stroke(0xFFB57A45, 7))
         _rrect(canvas, -80, -260, 160, 100, 8, WHITE)
