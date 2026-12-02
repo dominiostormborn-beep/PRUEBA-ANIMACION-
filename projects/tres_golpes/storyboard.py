@@ -53,7 +53,7 @@ l.do(0.5, 1.4, "look", x=0.9, y=-0.2)
 # 4. "golpes en su puerta." — la puerta, tres golpes
 t = v.at("golpes en su")
 s = v.shot(t, "cuarto_noche_puerta", Cam(zoom=(1.0, 1.06), shake=[(0.05, 0.25, 9), (0.33, 0.53, 9), (0.61, 0.81, 9)]),
-           transition="cut", grade=NOCHE, ambient="drone", fx=dict(v.default_fx, flicker=0.35))
+           transition="cut", grade=dict(NOCHE, bright=0.06), ambient="drone", fx=dict(v.default_fx, flicker=0.2))
 s.sfx(0.05, "knock", 1.0)
 
 # 5. "Nunca abría." — se tapa con la cobija, temblando
@@ -83,9 +83,9 @@ s.sfx(0.05, "knock", 0.5)
 
 # 8. "venían de dentro de su armario," — punto de vista: la rendija... unos ojos
 t = v.at("venían de dentro")
-s = v.shot(t, "cuarto_noche_armario", Cam(zoom=(1.0, 1.3), center=((0.5, 0.5), (0.52, 0.45)), ease="linear"),
+s = v.shot(t, "cuarto_noche_armario", Cam(zoom=(1.0, 1.3), center=((0.55, 0.5), (0.58, 0.45)), ease="linear"),
            transition="cut", grade=NOCHE, tint=TINTE, ambient="drone", fx=dict(v.default_fx, dark=0.2))
-o = s.actor("ojos", mark="armario", facing=0)
+o = s.actor("ojos", x=0.6, y=1.0, size=2.0, facing=0)
 o.show(0.95)
 o.do(0.95, 2.5, "pose", name="neutral")
 s.sfx(0.05, "knock", 0.7)
@@ -112,18 +112,18 @@ s.sfx(0.9, "whisper", 1.0)
 
 # 11. "Ya puedes dejar de fingir que estás dormido." — el doble se asoma del armario
 t = v.at("Ya puedes")
-s = v.shot(t, "cuarto_noche_armario", Cam(zoom=(1.15, 1.6), center=((0.52, 0.47), (0.52, 0.42)), ease="in"),
+s = v.shot(t, "cuarto_noche_armario", Cam(zoom=(1.15, 1.6), center=((0.53, 0.5), (0.54, 0.5)), ease="in"),
            transition="cut", grade=NOCHE, tint=TINTE, ambient="drone", fx=dict(v.default_fx, dark=0.15, flicker=0.25))
-d = s.actor("doble", mark="armario", facing=1)
+d = s.actor("doble", x=0.52, y=1.05, size=2.0, facing=0)
 d.do(0.0, 3.0, "pose", name="acechar", extra={"mouth": "grin_evil", "head_tilt": 24})
 s.sfx(0.0, "whisper", 0.6)
 
 # 12. ¡Susto! en "dormido"
 t = v.at("dormido")
-s = v.shot(t + 0.35, "cuarto_noche_armario", Cam(zoom=(2.3, 2.6), center=((0.5, 0.36), (0.5, 0.35)),
+s = v.shot(t + 0.35, "cuarto_noche_armario", Cam(zoom=(2.3, 2.6), center=((0.545, 0.53), (0.545, 0.52)),
            shake=[(0, 1.2, 24)], punch=[(0, 0.2)]), transition="flash", grade=NOCHE,
            fx=dict(v.default_fx, red=0.35, flicker=0.2))
-d = s.actor("doble", mark="armario", facing=0)
+d = s.actor("doble", x=0.52, y=1.05, size=2.0, facing=0)
 d.do(0.0, 2.0, "pose", name="acechar", extra={"mouth": "grin_evil", "head_tilt": 16})
 s.sfx(0.0, "stinger", 1.0)
 s.sfx(0.6, "static", 0.6)
