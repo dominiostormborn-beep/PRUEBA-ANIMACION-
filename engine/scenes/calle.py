@@ -28,9 +28,9 @@ def build(variant="dia", sign="BANCO"):
     x = -30
     idx = 0
     trim = mat("moldura", (0.95, 0.93, 0.88), "plain", 0.5)
-    glass_c = (1.0, 0.8, 0.45) if variant == "noche" else (0.18, 0.3, 0.4)
+    glass_c = (1.0, 0.55, 0.2) if variant == "noche" else (0.18, 0.3, 0.4)
     win = mat("ventana_noche" if variant == "noche" else "ventana", glass_c, "emit" if variant == "noche" else "plain",
-              rough=0.08, emission=3.0 if variant == "noche" else 0)
+              rough=0.08, emission=0.7 if variant == "noche" else 0)
     door_m = mat("puerta", (0.45, 0.22, 0.12), "planks", 0.5, scale=1.0, axis="y")
     while x < 30:
         w = rnd.choice([5.0, 6.0, 7.0])
