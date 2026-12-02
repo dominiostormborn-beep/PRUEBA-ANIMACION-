@@ -21,8 +21,8 @@ v.cast("p2", color="lila", hat="vaquero")
 v.cast("p3", color="cielo", hat="gorro:4FB3FF")
 v.cast("p4", color="rosa", glasses="redondas")
 
-NOCHE = dict(sat=1.1, contrast=1.1, warm=-0.04, bright=-0.02)
-TINTE_NOCHE = (0xFF8FA0FF, 0.25)
+NOCHE = dict(sat=1.05, contrast=1.15, warm=-0.09, bright=-0.09)
+TINTE_NOCHE = (0xFF8FA0FF, 0.3)
 
 # ---------------------------------------------------------------- planos
 # 1. "En 1899,"
@@ -113,7 +113,8 @@ s = v.shot(t, "oficina_noche_perchero", Cam(zoom=(1.0, 1.12), center=((0.55, 0.5
            grade=NOCHE, tint=TINTE_NOCHE, ambient="room")
 r = s.actor("rita", mark="der", facing=-1)
 s.walk_to(r, "centro", 0.3, 1.6, kind="walk")
-s.walk_to(r, "librero", 1.6, 3.0, kind="walk")
+px, py = s.pt(0.37, 0.72)          # justo detrás del poste del perchero (capa FG)
+r.do(1.6, 3.0, "walk", to=px, y=py)
 r.do(3.0, 5.0, "pose", name="scared", emote="sudor")
 r.do(3.0, 5.0, "look", x=1.0, y=0.0)
 s.sfx(0.3, "footsteps", 0.4)
