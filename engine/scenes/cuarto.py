@@ -101,7 +101,7 @@ def build(variant="noche", hora="3:00"):
     sphere("pelota", 0.11, (1.6, -0.4, 0.11), mat("pelota", (0.6, 0.15, 0.12), "plain", 0.6))
 
     return {
-        "cama": (bx, 2.32, 0.35),            # Lucas sentado en la cama (cobija delante)
+        "cama": (bx, 2.4, -0.12),            # Lucas sentado en la cama: cadera al nivel del colchón
         "armario": (-2.72, 1.55, 0.06),      # dentro del armario, detrás de la rendija
         "armario_frente": (-1.9, 1.4, 0.0),
         "puerta": (dxp, 2.4, 0.0),
@@ -109,7 +109,7 @@ def build(variant="noche", hora="3:00"):
     }
 
 
-COBIJA = ("cobija",)
+COBIJA = ("cobija", "colchon", "cama_base", "piecera")
 ARMARIO = ("arm_puerta", "arm_lado", "arm_techo", "jaladera")
 SHOTS = {
     "general":    ((2.6, -3.6, 1.55), (-0.9, 1.9, 0.9), 20, (-0.4, 2.0, 0.8), 5.6, False, COBIJA + ARMARIO),
@@ -117,5 +117,5 @@ SHOTS = {
     "puerta":     ((1.5, 0.6, 1.0), (2.2, 2.9, 0.75), 30, (2.2, 2.9, 0.8), 2.0, False),
     "reloj":      ((0.85, 1.85, 0.82), (0.85, 2.7, 0.68), 45, (0.85, 2.65, 0.68), 1.4, False),
     "armario":    ((-0.7, 2.75, 1.25), (-2.45, 1.65, 1.1), 30, (-2.45, 1.65, 1.1), 2.2, False, ARMARIO),
-    "desde_armario": ((-2.55, 1.62, 1.25), (-0.4, 2.85, 0.95), 22, (-0.4, 2.3, 1.0), 11.0, False, ARMARIO),
+    "desde_armario": ((-2.55, 1.62, 1.25), (-0.4, 2.85, 0.95), 22, (-0.4, 2.3, 1.0), 11.0, False, ARMARIO + COBIJA),
 }
