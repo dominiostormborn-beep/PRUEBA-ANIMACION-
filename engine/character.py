@@ -166,7 +166,7 @@ class Character:
                  hat=None, glasses=None, mustache=None, neckwear=None,
                  body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
                  seed=0, style="normal", eyes="normal", silhouette=False, ojeras=None, light="arriba",
-                 cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False):
+                 cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False, beard=None, garment=None):
         self.name = name
         self.color = PALETTE.get(color, color) if isinstance(color, str) else color
         self.x, self.y, self.scale = x, y, scale
@@ -175,6 +175,8 @@ class Character:
         self.body_color = body_color
         self.legs_color = legs_color      # pantalón/short distinto a la blusa
         self.hair = hair                  # "largo:#RRGGBB" | "largo" (negro)
+        self.garment = garment            # "acsu:RRGGBB" | "uncu:RRGGBB" | "parka:RRGGBB"
+        self.beard = beard                # "#RRGGBB" -> barba corta + bigote (sólo personajes adultos que la tengan)
         self.espalda = espalda            # visto de espaldas: sin cara, todo cabello
         self.shoe_color = shoe_color or shade(self.color, -0.55)
         self.height = height      # alarga piernas/torso
@@ -429,6 +431,8 @@ class Character:
         if self.rim:
             canvas.drawPath(tp, paint_stroke(self.rim, limb_w + 10, boil))
         canvas.drawPath(tp, paint_stroke(ink, limb_w + 3, boil))
+        if self.garment and not self.silhouette:
+            self._garment(canvas, hip, neck, boil)
 
         # --- brazo trasero (izquierdo) detrás del cuerpo
         arm1, arm2 = 92 * H * self.arms, 88 * H * self.arms
@@ -463,6 +467,75 @@ class Character:
         # --- emote
         if st["emote"]:
             self._emote(canvas, st["emote"], neck, P)
+
+    def _garment(self, canvas, hip, neck, boil):
+        """Ropa sobre el torso: acsu (vestido andino con lliclla y tupu), uncu (túnica), parka (chamarra)."""
+        kind, _, col = self.garment.partition(":")
+        c = (int(col, 16) | 0xFF000000) if col else 0xFF8E2A22
+        nx, ny = neck
+        hx, hy = hip
+        ink = self._ink()
+        ORO, OSC, CREMA = 0xFFE5A92C, 0xFF1A0F0C, 0xFFE9D9B5
+
+        def band(y, x0, x1, h=18):
+            canvas.drawRect(skia.Rect.MakeLTRB(x0, y, x1, y + h), paint_fill(OSC))
+            k = 0
+            x = x0 + 4
+            while x < x1 - 14:
+                canvas.drawRect(skia.Rect.MakeXYWH(x, y + 4, 10, h - 8), paint_fill(ORO if k % 2 else CREMA))
+                x += 16
+                k += 1
+        if kind == "acsu":
+            low = hy + 150 * self.height
+            p = skia.Path()
+            p.moveTo(nx - 40, ny + 4)
+            p.cubicTo(nx - 62, ny + 60, hx - 76, low - 60, hx - 82, low)
+            p.lineTo(hx + 82, low)
+            p.cubicTo(hx + 76, low - 60, nx + 62, ny + 60, nx + 40, ny + 4)
+            p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            band(hy - 14, hx - 120, hx + 120)
+            band(low - 30, hx - 120, hx + 120, 16)
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
+            # lliclla (manta sobre los hombros) y tupu (alfiler) dorado
+            q = skia.Path()
+            q.moveTo(nx - 56, ny + 8); q.quadTo(nx, ny - 6, nx + 56, ny + 8); q.lineTo(nx + 46, ny + 70)
+            q.quadTo(nx, ny + 92, nx - 46, ny + 70); q.close()
+            canvas.drawPath(q, paint_fill(shade(c, -0.35)))
+            canvas.save(); canvas.clipPath(q, doAntiAlias=True)
+            for k in range(3):
+                canvas.drawLine(nx - 70, ny + 34 + k * 14, nx + 70, ny + 34 + k * 14, paint_stroke(ORO if k % 2 else CREMA, 4))
+            canvas.restore()
+            canvas.drawPath(q, paint_stroke(ink, 5, boil))
+            canvas.drawCircle(nx, ny + 58, 11, paint_fill(ORO)); canvas.drawCircle(nx, ny + 58, 11, paint_stroke(ink, 4))
+        elif kind == "uncu":
+            low = hy + 80 * self.height
+            p = skia.Path()
+            p.moveTo(nx - 60, ny + 6); p.lineTo(nx + 60, ny + 6); p.lineTo(hx + 66, low); p.lineTo(hx - 66, low); p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            band(hy - 40, hx - 120, hx + 120, 22)
+            v = skia.Path(); v.moveTo(nx - 26, ny + 6); v.lineTo(nx, ny + 46); v.lineTo(nx + 26, ny + 6); v.close()
+            canvas.drawPath(v, paint_fill(OSC))
+            for k in range(-2, 3):
+                canvas.drawRect(skia.Rect.MakeXYWH(hx + k * 26 - 9, low - 26, 18, 18), paint_fill(ORO if k % 2 else CREMA))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
+        elif kind == "parka":
+            low = hy + 18
+            p = skia.Path()
+            p.moveTo(nx - 58, ny + 2); p.cubicTo(nx - 76, ny + 60, hx - 74, low - 40, hx - 66, low)
+            p.lineTo(hx + 66, low); p.cubicTo(hx + 74, low - 40, nx + 76, ny + 60, nx + 58, ny + 2); p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            for k in range(1, 5):
+                y = ny + (hy - ny) * k / 5
+                canvas.drawLine(hx - 90, y, hx + 90, y + 6, paint_stroke(shade(c, -0.25), 4))
+            canvas.drawLine(nx, ny + 4, hx, low, paint_stroke(shade(c, -0.4), 5))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
 
     def _hair(self, canvas, layer, front, boil, t):
         """Cabello largo y lacio. layer: back (detrás del cuerpo), front (flequillo y mechones), espalda."""
@@ -702,6 +775,29 @@ class Character:
                     canvas.drawRoundRect(rr, 10, 10, paint_fill(0xEE15131F)); canvas.drawRoundRect(rr, 10, 10, gp)
                     canvas.drawLine(ex - 18, eyy - 6, ex - 6, eyy - 6, paint_stroke(argb(WHITE, 0.6), 4))
 
+        # barba (con bigote del mismo color)
+        if self.beard and not self.silhouette:
+            bc = (int(str(self.beard).strip("#"), 16) | 0xFF000000) if isinstance(self.beard, str) else 0xFF5A4636
+            bp = skia.Path()
+            bp.moveTo(fx - 100, -4)
+            bp.cubicTo(fx - 104, 72, fx - 52, 132, fx, 134)
+            bp.cubicTo(fx + 52, 132, fx + 104, 72, fx + 100, -4)
+            bp.cubicTo(fx + 84, 34, fx + 58, 70, fx, 76)
+            bp.cubicTo(fx - 58, 70, fx - 84, 34, fx - 100, -4)
+            bp.close()
+            canvas.drawPath(bp, paint_fill(bc))
+            canvas.drawPath(bp, paint_stroke(self._ink(), 6, boil))
+            for k in (-40, -14, 14, 40):
+                canvas.drawLine(fx + k, 92, fx + k * 1.1, 118, paint_stroke(shade(bc, -0.35), 4))
+            mp = skia.Path()
+            mp.moveTo(fx, 34)
+            mp.cubicTo(fx - 22, 24, fx - 50, 34, fx - 52, 50)
+            mp.cubicTo(fx - 34, 44, fx - 16, 46, fx, 42)
+            mp.cubicTo(fx + 16, 46, fx + 34, 44, fx + 52, 50)
+            mp.cubicTo(fx + 50, 34, fx + 22, 24, fx, 34)
+            canvas.drawPath(mp, paint_fill(bc))
+            canvas.drawPath(mp, paint_stroke(self._ink(), 4, boil))
+
         # bigote
         my = 46
         if self.mustache:
@@ -714,7 +810,7 @@ class Character:
             canvas.drawPath(mp, paint_fill(INK))
 
         # boca
-        self._mouth(canvas, P, fx, 52 if not self.mustache else 62)
+        self._mouth(canvas, P, fx, 62 if (self.mustache or self.beard) else 52)
 
         # sombrero
         if self.hat:

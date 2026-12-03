@@ -62,6 +62,37 @@ def draw_hat(canvas, kind, t=0.0):
             canvas.drawLine(k * 26, -70, k * 22, -130 + abs(k) * 8, paint_stroke(shade(c, -0.2), 5))
         _rrect(canvas, -108, -80, 216, 30, 14, shade(c, 0.15))
         canvas.drawCircle(0, -160, 22, paint_fill(WHITE)); canvas.drawCircle(0, -160, 22, paint_stroke(INK, 5))
+    elif kind == "plumas":      # tocado inca de plumas blancas con banda tejida
+        c = int(col, 16) | 0xFF000000 if col else 0xFFF4F1E6
+        for k in range(-4, 5):
+            ang = math.radians(k * 13)
+            canvas.save()
+            canvas.translate(0, -78)
+            canvas.rotate(math.degrees(ang) + math.sin(t * 2 + k) * 2)
+            fp = skia.Path(); fp.moveTo(0, 0); fp.cubicTo(-22, -40, -18, -120, 0, -150); fp.cubicTo(18, -120, 22, -40, 0, 0)
+            fp.close()
+            _shape(canvas, fp, c if k % 2 else shade(c, -0.08), 4)
+            canvas.drawLine(0, -8, 0, -138, paint_stroke(shade(c, -0.3), 3))
+            canvas.restore()
+        _rrect(canvas, -106, -92, 212, 30, 12, 0xFFB3241C)
+        for k in range(-3, 4):
+            canvas.drawRect(skia.Rect.MakeXYWH(k * 28 - 8, -84, 16, 14), paint_fill(0xFFE5A92C))
+    elif kind == "tocado":      # banda con disco dorado y dos plumas pequeñas
+        c = int(col, 16) | 0xFF000000 if col else 0xFFE5A92C
+        for dx in (-26, 26):
+            canvas.save(); canvas.translate(dx, -108); canvas.rotate(dx * 0.5)
+            fp = skia.Path(); fp.moveTo(0, 0); fp.cubicTo(-14, -30, -10, -80, 0, -96); fp.cubicTo(10, -80, 14, -30, 0, 0)
+            fp.close()
+            _shape(canvas, fp, 0xFFF2EEE2, 4)
+            canvas.restore()
+        _rrect(canvas, -106, -104, 212, 24, 10, 0xFF6E1A3A)
+        canvas.drawCircle(0, -100, 24, paint_fill(c)); canvas.drawCircle(0, -100, 24, paint_stroke(INK, 4))
+        canvas.drawCircle(-6, -106, 7, paint_fill(argb(WHITE, 0.5)))
+    elif kind == "cinta":       # cinta tejida en la frente
+        c = int(col, 16) | 0xFF000000 if col else 0xFF2E5B4A
+        _rrect(canvas, -108, -100, 216, 22, 10, c)
+        for k in range(-3, 4):
+            canvas.drawCircle(k * 28, -89, 5, paint_fill(0xFFE5A92C))
     elif kind == "corona":
         p = skia.Path(); p.moveTo(-80, -74); p.lineTo(-90, -160); p.lineTo(-45, -118); p.lineTo(0, -175)
         p.lineTo(45, -118); p.lineTo(90, -160); p.lineTo(80, -74); p.close()
