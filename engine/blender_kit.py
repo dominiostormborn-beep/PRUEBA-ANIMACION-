@@ -64,7 +64,7 @@ def setup_render(samples=40, overscan=OVERSCAN, w=OUT_W, h=OUT_H, preview=False,
     return sc
 
 
-def world(top=(0.25, 0.5, 0.95), bottom=(0.75, 0.85, 0.95), strength=1.0, ambient=0.35, exposure=0.0):
+def world(top=(0.25, 0.5, 0.95), bottom=(0.75, 0.85, 0.95), strength=1.0, ambient=0.35, exposure=0.0, stars=0.0):
     """Cielo degradado. `strength` = brillo visible del cielo, `ambient` = luz que aporta a la escena."""
     w = bpy.data.worlds.new("World")
     sc = bpy.context.scene
@@ -96,7 +96,82 @@ def world(top=(0.25, 0.5, 0.95), bottom=(0.75, 0.85, 0.95), strength=1.0, ambien
     mix = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
     nt.links.new(amb_bg.outputs[0], mix.inputs[1])
-    nt.links.new(cam_bg.outputs[0], mix.inputs[2])
+    cam_out = cam_bg.outputs[0]
+    if stars:
+        # estrellas: puntos de Voronoi de varios tamaños + banda tenue de Vía Láctea (sólo para la cámara)
+        add_sh = None
+        for scale_s, size_s, bright in ((260, 0.035, 1.0), (700, 0.05, 0.55)):
+            vo = nt.nodes.new("ShaderNodeTexVoronoi")
+            vo.inputs["Scale"].default_value = scale_s
+            nt.links.new(tc.outputs["Generated"], vo.inputs["Vector"])
+            cr = nt.nodes.new("ShaderNodeValToRGB")
+            cr.color_ramp.elements[0].position = 0.0
+            cr.color_ramp.elements[0].color = (1, 1, 1, 1)
+            cr.color_ramp.elements[1].position = size_s
+            cr.color_ramp.elements[1].color = (0, 0, 0, 1)
+            nt.links.new(vo.outputs["Distance"], cr.inputs[0])
+            # brillo aleatorio por estrella (color de la celda)
+            sep2 = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(vo.outputs["Color"], sep2.inputs[0])
+            pw = nt.nodes.new("ShaderNodeMath")
+            pw.operation = "POWER"
+            pw.inputs[1].default_value = 3.0
+            nt.links.new(sep2.outputs[0], pw.inputs[0])
+            m1 = nt.nodes.new("ShaderNodeMath")
+            m1.operation = "MULTIPLY"
+            nt.links.new(cr.outputs["Color"], m1.inputs[0])
+            nt.links.new(pw.outputs[0], m1.inputs[1])
+            m2 = nt.nodes.new("ShaderNodeMath")
+            m2.operation = "MULTIPLY"
+            m2.inputs[1].default_value = stars * bright * 6
+            nt.links.new(m1.outputs[0], m2.inputs[0])
+            em = nt.nodes.new("ShaderNodeEmission")
+            em.inputs["Color"].default_value = (0.85, 0.9, 1.0, 1)
+            nt.links.new(m2.outputs[0], em.inputs["Strength"])
+            if add_sh is None:
+                add_sh = em.outputs[0]
+            else:
+                a2 = nt.nodes.new("ShaderNodeAddShader")
+                nt.links.new(add_sh, a2.inputs[0])
+                nt.links.new(em.outputs[0], a2.inputs[1])
+                add_sh = a2.outputs[0]
+        # vía láctea: ruido suave en una banda diagonal
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 6
+        n.inputs["Detail"].default_value = 8
+        nt.links.new(tc.outputs["Generated"], n.inputs["Vector"])
+        dp = nt.nodes.new("ShaderNodeVectorMath")
+        dp.operation = "DOT_PRODUCT"
+        dp.inputs[1].default_value = (0.55, 0.35, 0.76)
+        nt.links.new(tc.outputs["Generated"], dp.inputs[0])
+        band = nt.nodes.new("ShaderNodeValToRGB")
+        band.color_ramp.elements[0].position = 0.0
+        band.color_ramp.elements[0].color = (1, 1, 1, 1)
+        band.color_ramp.elements[1].position = 0.22
+        band.color_ramp.elements[1].color = (0, 0, 0, 1)
+        ab = nt.nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        nt.links.new(dp.outputs["Value"], ab.inputs[0])
+        nt.links.new(ab.outputs[0], band.inputs[0])
+        mm = nt.nodes.new("ShaderNodeMath")
+        mm.operation = "MULTIPLY"
+        nt.links.new(band.outputs["Color"], mm.inputs[0])
+        nt.links.new(n.outputs["Fac"], mm.inputs[1])
+        mm2 = nt.nodes.new("ShaderNodeMath")
+        mm2.operation = "MULTIPLY"
+        mm2.inputs[1].default_value = stars * 0.25
+        nt.links.new(mm.outputs[0], mm2.inputs[0])
+        em2 = nt.nodes.new("ShaderNodeEmission")
+        em2.inputs["Color"].default_value = (0.6, 0.68, 0.95, 1)
+        nt.links.new(mm2.outputs[0], em2.inputs["Strength"])
+        a3 = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(add_sh, a3.inputs[0])
+        nt.links.new(em2.outputs[0], a3.inputs[1])
+        a4 = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(cam_out, a4.inputs[0])
+        nt.links.new(a3.outputs[0], a4.inputs[1])
+        cam_out = a4.outputs[0]
+    nt.links.new(cam_out, mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs[0])
     return w
 
@@ -286,6 +361,52 @@ def mat(name, color=(0.8, 0.8, 0.8), kind="plain", rough=0.6, metal=0.0,
         n.inputs["Detail"].default_value = 6
         nt.links.new(v, n.inputs["Vector"])
         _bump(nt, bsdf, n.outputs["Fac"], 0.15)
+    elif kind == "snow":
+        v = _coords(nt, scale)
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 7
+        n.inputs["Detail"].default_value = 8
+        nt.links.new(v, n.inputs["Vector"])
+        col = _ramp(nt, n.outputs["Fac"], color2 or (0.62, 0.7, 0.86), color, 0.3, 0.75)
+        nt.links.new(col, bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.8
+        _bump(nt, bsdf, n.outputs["Fac"], 0.35, 0.03)
+    elif kind == "ice":
+        bsdf.inputs["Base Color"].default_value = (*color, 1)
+        bsdf.inputs["Transmission Weight"].default_value = 0.85
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["IOR"].default_value = 1.31
+        v = _coords(nt, scale)
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 9
+        n.inputs["Detail"].default_value = 10
+        nt.links.new(v, n.inputs["Vector"])
+        _bump(nt, bsdf, n.outputs["Fac"], 0.4, 0.02)
+    elif kind == "textil":
+        # tejido andino: bloques (tocapus) rojo/oscuro con bordes dorados y textura de trama
+        v = _coords(nt, scale)
+        br = nt.nodes.new("ShaderNodeTexBrick")
+        br.offset = 0.5
+        br.inputs["Scale"].default_value = 7.0
+        br.inputs["Mortar Size"].default_value = 0.035
+        br.inputs["Brick Width"].default_value = 0.5
+        br.inputs["Row Height"].default_value = 0.25
+        br.inputs["Color1"].default_value = (*color, 1)
+        br.inputs["Color2"].default_value = (*c2, 1)
+        br.inputs["Mortar"].default_value = (0.78, 0.52, 0.12, 1)
+        nt.links.new(v, br.inputs["Vector"])
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.inputs["Scale"].default_value = 140
+        nt.links.new(v, w.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 0.25
+        nt.links.new(br.outputs["Color"], mix.inputs[6])
+        nt.links.new(w.outputs["Color"], mix.inputs[7])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.95
+        _bump(nt, bsdf, w.outputs["Fac"], 0.15, 0.005)
     elif kind == "emit":
         bsdf.inputs["Base Color"].default_value = (*color, 1)
         bsdf.inputs["Emission Color"].default_value = (*color, 1)

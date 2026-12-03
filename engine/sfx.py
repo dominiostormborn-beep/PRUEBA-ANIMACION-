@@ -464,6 +464,134 @@ def piano(d=16.0, bpm=52):
     return _norm(t_all, 0.6)
 
 
+# ------------------------------------------------------------------ Andes: viento, quena, tambor, hielo, trueno
+def reverb(x, decay=2.2, wet=0.35, seed=3, pre=0.02):
+    """Reverb/eco simple por convolución con ruido de decaimiento exponencial."""
+    n = int(SR * decay)
+    r = np.random.default_rng(seed)
+    ir = r.standard_normal(n) * np.exp(-np.arange(n) / (SR * decay / 6.5))
+    ir = _lp_fast(ir, 3500)
+    ir[: int(SR * pre)] = 0
+    ir /= np.sqrt(np.sum(ir ** 2)) + 1e-9
+    L = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)
+    dry = np.zeros(L)
+    dry[: len(x)] = x
+    y = y / (np.max(np.abs(y)) + 1e-9) * np.max(np.abs(x))
+    return dry * (1 - wet) + y * wet
+
+
+def viento_alto(d=10.0):
+    """Viento de alta montaña: soplo grave con ráfagas + silbido resonante que sube y baja."""
+    t = _t(d)
+    base = _lp_fast(_noise(d), 500)
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * 0.13 * t + 1) * np.sin(2 * np.pi * 0.05 * t + 2)
+    f = 700 + 350 * np.sin(2 * np.pi * 0.09 * t) + 160 * np.sin(2 * np.pi * 0.31 * t)
+    whistle = _sweep_filter(_noise(d), 600, 1100) * 0.4
+    hiss = _bp(_noise(d), 2500, 6000) * 0.12
+    y = base * gust + whistle * gust ** 2 + hiss * gust
+    y *= np.minimum(1, np.minimum(t / 0.8, (d - t) / 0.8))
+    return _norm(y, 0.55)
+
+
+def _quena_note(f, dur, amp=1.0):
+    tt = _t(dur)
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * tt) * np.clip((tt - 0.25) / 0.4, 0, 1)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    y = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.07 * np.sin(3 * ph)
+    breath = _bp(_rng.standard_normal(len(tt)), f * 0.8, f * 3.5) * 0.12
+    env = np.clip(tt / 0.09, 0, 1) * np.clip((dur - tt) / 0.35, 0, 1)
+    return (y + breath) * env * amp
+
+
+def quena(d=12.0, notes=None, start=0.6):
+    """Frase de quena (pentatónica menor de La), lejana y con eco."""
+    A = 440 * 2 ** (-12 / 12)          # La3 -> quena en registro medio (La4 = 440)
+    scale = {"A": 0, "C": 3, "D": 5, "E": 7, "G": 10, "a": 12, "c": 15, "d": 17, "e": 19}
+    notes = notes or [("E", 1.2), ("G", 0.6), ("a", 1.6), ("G", 0.5), ("E", 0.5), ("D", 1.8),
+                      ("C", 0.6), ("D", 0.6), ("E", 2.4)]
+    out = np.zeros(int(SR * (d + 3)))
+    pos = start
+    for nm, du in notes:
+        f = A * 2 * 2 ** (scale[nm] / 12)
+        n = _quena_note(f, du + 0.15, 0.5)
+        o = int(SR * pos)
+        out[o: o + len(n)] += n[: len(out) - o]
+        pos += du
+    out = reverb(out, 3.0, 0.55)[: int(SR * d)]
+    return _norm(out, 0.5)
+
+
+def tambor(f0=95):
+    """Golpe de tambor ceremonial (bombo andino): membrana grave + chasquido, con eco."""
+    t = _t(1.6)
+    f = f0 * (0.62 + 0.38 * np.exp(-t * 18))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), 0.002, 0.9, 3)
+    y += 0.25 * _bp(_noise(1.6), 150, 1200) * _env(len(t), 0.001, 0.06, 5)
+    return _norm(reverb(y, 2.0, 0.3), 0.9)
+
+
+def tambor_eco():
+    return _norm(reverb(tambor(80), 3.5, 0.6, pre=0.12), 0.9)
+
+
+def andes(d=24.0, drum=True, quena_on=True, bpm=48, seed=0):
+    """Cama musical: ambiente andino oscuro (viento + bordón grave + quena lejana + tambor lento)."""
+    t = _t(d)
+    pad = sum(np.sin(2 * np.pi * f * t + 0.6 * np.sin(2 * np.pi * 0.05 * (i + 1) * t)) * a
+              for i, (f, a) in enumerate(((55.0, 1.0), (82.4, 0.6), (110.0, 0.35), (164.8, 0.12))))
+    pad *= 0.55 + 0.45 * np.sin(2 * np.pi * 0.04 * t - 1.2)
+    y = 0.5 * pad + 0.9 * viento_alto(d)
+    if quena_on:
+        q = quena(d * 0.5, start=1.5)
+        q2 = quena(d * 0.5, notes=[("D", 1.4), ("E", 0.7), ("G", 1.8), ("E", 0.6), ("D", 0.6), ("C", 2.0),
+                                     ("A", 2.6)], start=1.0)
+        lane = np.concatenate([q, q2])[: len(t)]
+        y[: len(lane)] += _lp_fast(lane, 2600) * 0.55
+    if drum:
+        beat = 60 / bpm * 2
+        k = 0
+        pos = 0.4
+        while pos < d - 1.7:
+            h = tambor(95 if k % 4 else 75) * (1.0 if k % 4 == 0 else 0.6)
+            o = int(SR * pos)
+            y[o: o + len(h)] += h[: len(y) - o] * 0.55
+            pos += beat
+            k += 1
+    y *= np.minimum(1, np.minimum(t / 1.0, (d - t) / 1.0))
+    return _norm(y, 0.6)
+
+
+def hielo(d=1.2):
+    """Crujido de hielo: chasquidos agudos encadenados + quejido resonante + golpe sordo."""
+    n = int(SR * d)
+    y = np.zeros(n)
+    r = np.random.default_rng(12)
+    pos = 0
+    for k in range(r.integers(7, 12)):
+        pos += int(SR * r.uniform(0.01, 0.09))
+        if pos >= n - 2000:
+            break
+        L = int(SR * r.uniform(0.004, 0.02))
+        c = _hp_fast(r.standard_normal(L), 1800) * np.exp(-np.arange(L) / (L / 4)) * r.uniform(0.4, 1)
+        y[pos: pos + L] += c
+    tt = _t(d)
+    groan = np.sin(2 * np.pi * (180 + 90 * np.sin(2 * np.pi * 2.3 * tt)) * tt) * _env(n, 0.05, d * 0.6, 3) * 0.25
+    y += _bp(groan + 0.3 * _noise(d), 120, 900) * 0.6
+    y += 0.5 * thud(55)[:n] if len(thud(55)) >= n else 0
+    return _norm(reverb(y, 1.2, 0.25), 0.85)
+
+
+def trueno(d=4.0):
+    """Trueno cercano: chasquido brillante + retumbo grave largo."""
+    n = int(SR * d)
+    crack = _hp_fast(_noise(d), 900) * _env(n, 0.001, 0.25, 6)
+    rumble = _lp_fast(_noise(d), 160) * _env(n, 0.05, d * 0.8, 2.2)
+    roll = _lp_fast(_noise(d), 500) * _env(n, 0.15, d * 0.5, 3) * (0.6 + 0.4 * np.sin(2 * np.pi * 3.1 * _t(d)))
+    y = 1.1 * crack + 1.6 * rumble + 0.8 * roll
+    return _norm(np.tanh(y * 1.5), 0.97)
+
+
 LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
@@ -473,8 +601,12 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            whoosh_rev=lambda: whoosh(0.5, 2500, 300, rev=True),
            subboom=subboom, glitch=glitch, hum=hum, metal=metal, metal_scrape=metal_scrape,
            elevator_ding=elevator_ding, water=water, water_slow=water_slow, drop=drop,
-           drop_slow=lambda: drop(380), riser_largo=lambda: riser(2.4), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano)
-AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano"}
+           drop_slow=lambda: drop(380), riser_largo=lambda: riser(2.4), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano,
+           viento_alto=viento_alto, quena=quena, tambor=tambor, tambor_eco=tambor_eco, hielo=hielo, trueno=trueno,
+           andes=andes, andes_suave=lambda: andes(24.0, drum=False, quena_on=False),
+           andes_ceremonia=lambda: andes(24.0, bpm=66, seed=1))
+AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
+           "andes_suave", "andes_ceremonia"}
 _cache = {}
 
 

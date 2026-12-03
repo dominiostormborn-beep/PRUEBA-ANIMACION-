@@ -621,6 +621,9 @@ class Video:
         else:
             self._draw_shot(c, s, tl, dx, zz)
         self._apply_fx(c, s, tl, t)
+        for (t0, t1, fn, space) in s.overlays:          # textos por encima de la oscuridad/linterna
+            if space == "top" and t0 <= tl <= t1:
+                fn(c, tl, (tl - t0) / max(1e-3, t1 - t0))
         # viñeta
         if not s.raw:
             c.drawRect(skia.Rect.MakeWH(W, H), self._vignette)
@@ -689,6 +692,24 @@ class Video:
                             skia.SamplingOptions(skia.FilterMode.kLinear))
         c.restore()
 
+    def _snow(self, c, t, amount, wind=1.0):
+        """Nieve que cae con viento (continúa entre cortes: usa el tiempo absoluto). 3 capas de profundidad."""
+        if not hasattr(self, "_snowP"):
+            self._snowP = np.random.default_rng(77).random((600, 5))
+        n = int(600 * min(1.0, amount))
+        for i in range(n):
+            px0, py0, z, ph, sz = self._snowP[i]
+            depth = 0.25 + 0.75 * z                     # 1 = cerca (grande, rápida, borrosa)
+            vy = 70 + 230 * depth
+            vx = wind * (110 + 260 * depth)
+            y = (py0 * (H + 200) + t * vy) % (H + 200) - 100
+            x = (px0 * (W + 600) + t * vx + math.sin(t * (1.1 + ph) + ph * 6) * 28 * depth) % (W + 600) - 300
+            r = (1.0 + 2.6 * sz) * (0.5 + 1.2 * depth)
+            p = paint_fill((int(255 * (0.35 + 0.5 * depth)) << 24) | 0xEEF4FF)
+            if depth > 0.75:
+                p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 2.2))
+            c.drawCircle(x, y, r, p)
+
     def _apply_fx(self, c, s, tl, t):
         fx = s.fx
         if not fx:
@@ -725,6 +746,9 @@ class Video:
             p = paint_fill((int(255 * red) << 24) | 0x8A0F14)
             p.setBlendMode(skia.BlendMode.kMultiply)
             c.drawRect(skia.Rect.MakeWH(W, H), p)
+        sn = fx.get("snow", 0.0)
+        if sn:
+            self._snow(c, t, sn(tl) if callable(sn) else sn, fx.get("wind", 1.0))
         vg = fx.get("vignette", 0.0)
         if vg > 0:
             p = skia.Paint()
@@ -774,7 +798,7 @@ class Video:
                 spk.setStrokeJoin(skia.Paint.kRound_Join)
                 c.drawTextBlob(blob, x0, 0, spk)
                 kw = st.get("keywords") or {}
-                if st["highlight"] or kw:
+                if st["highlight"] or kw or st.get("phrases"):
                     # palabra activa resaltada y/o palabras clave en color
                     import re as _re
                     xx = x0
@@ -782,7 +806,10 @@ class Video:
                         wtxt = (wd["w"].upper() if st.get("upper") else wd["w"]) + " "
                         key = _re.sub(r"[^\wáéíóúñü]", "", wd["w"].lower())
                         col = st["color"]
-                        if key in kw:
+                        ph = self._phrase_hl(st).get(round(wd["start"], 3))
+                        if ph:
+                            col = ph
+                        elif key in kw:
                             col = kw[key]
                         elif st["highlight"] and wd["start"] <= t < max(wd["end"], wd["start"] + 0.1):
                             col = st["highlight"]
@@ -792,6 +819,20 @@ class Video:
                     c.drawTextBlob(blob, x0, 0, paint_fill(st["color"]))
                 c.restore()
                 break
+
+    def _phrase_hl(self, st):
+        """phrases: [("500 años", color), ...] -> {inicio_de_palabra: color} para cada aparición de la frase."""
+        if getattr(self, "_phl", None) is None:
+            import re as _re
+            norm = [_re.sub(r"[^\wáéíóúñü]", "", w["w"].lower()) for w in self.words]
+            self._phl = {}
+            for phrase, col in st.get("phrases") or []:
+                toks = [_re.sub(r"[^\wáéíóúñü]", "", x) for x in phrase.lower().split()]
+                for i in range(len(norm) - len(toks) + 1):
+                    if norm[i:i + len(toks)] == toks:
+                        for k in range(len(toks)):
+                            self._phl[round(self.words[i + k]["start"], 3)] = col
+        return self._phl
 
     # --- render
     def _render_range(self, args):
