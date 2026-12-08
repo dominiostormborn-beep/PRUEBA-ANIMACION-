@@ -1,0 +1,60 @@
+LA MUJER DE ISDAL — Horror2D · lista de tomas
+Duración: 86.58 s · 57 tomas · 1080x1920 · 30 fps · sin música
+
+01    0.00 -   1.92 s  (1.92 s)  Hook · 8 pasaportes falsos caen sobre la mesa (nombres distintos, foto tapada)
+02    1.92 -   3.08 s  (1.16 s)  Hook · pelucas en soportes bajo una bombilla que parpadea
+03    3.08 -   4.92 s  (1.84 s)  Hook · libreta con notas en código que brillan (glitch)
+04    4.92 -   6.70 s  (1.78 s)  Hook · valle noruego oscuro con niebla
+05    6.70 -   8.12 s  (1.42 s)  Hook · cruz de piedra en el valle — texto EL VALLE DE LA MUERTE + golpe grave
+06    8.12 -   9.54 s  (1.42 s)  Hook · contador 1970 → 2026 sobre el valle
+07    9.54 -  11.68 s  (2.14 s)  Hook · mujer de espaldas que se desvanece en la niebla — ¿QUIÉN ERA?
+08   11.68 -  13.54 s  (1.86 s)  Bergen: montañas con niebla y fiordo — texto BERGEN, NORUEGA · 29 NOV 1970
+09   13.54 -  15.34 s  (1.80 s)  Valle rocoso con abedules pelados cerca de Bergen (paneo)
+10   15.34 -  17.38 s  (2.04 s)  Padre y sus dos hijas caminan entre las rocas
+11   17.38 -  19.54 s  (2.16 s)  Los tres avanzan hacia la cámara entre la niebla
+12   19.54 -  20.42 s  (0.88 s)  Una niña se detiene y señala algo entre las rocas
+13   20.42 -  21.77 s  (1.35 s)  Plano lejano desde detrás de las rocas: silueta negra recostada entre humo gris (1.5 s)
+14   21.77 -  23.04 s  (1.27 s)  Corte rápido: caras de shock del padre y las niñas
+15   23.04 -  24.62 s  (1.58 s)  Vista desde arriba: objetos dispersos entre las rocas
+16   24.62 -  25.50 s  (0.88 s)  Primer plano: paraguas sobre las rocas escarchadas
+17   25.50 -  26.56 s  (1.06 s)  Primer plano: botellas sin marca
+18   26.56 -  27.52 s  (0.96 s)  Primer plano: reloj detenido
+19   27.52 -  29.12 s  (1.60 s)  Mano con guante muestra la prenda: le arrancaron la etiqueta
+20   29.12 -  31.52 s  (2.40 s)  Primer plano del hueco de costura donde estuvo la etiqueta — texto SIN ETIQUETAS
+21   31.52 -  33.54 s  (2.02 s)  Ficha policial que se escribe sola: NAVN ???? · ID INGEN
+22   33.54 -  35.12 s  (1.58 s)  Estación de tren de los 70 con neón frío; pasa un tren
+23   35.12 -  36.24 s  (1.12 s)  Un policía abre la primera maleta
+24   36.24 -  37.66 s  (1.42 s)  Vista desde arriba: se abre la segunda maleta
+25   37.66 -  39.70 s  (2.04 s)  Dentro de la maleta: pelucas
+26   39.70 -  40.50 s  (0.80 s)  Lentes sin graduación
+27   40.50 -  41.30 s  (0.80 s)  Billetes escondidos en el forro
+28   41.30 -  42.44 s  (1.14 s)  La libreta aparece entre la ropa
+29   42.44 -  43.72 s  (1.28 s)  Zoom a la libreta: las letras del código se mueven como glitch
+30   43.72 -  46.14 s  (2.42 s)  Libro de registro del hotel con firmas distintas
+31   46.14 -  47.72 s  (1.58 s)  Una mano con guante paga en efectivo en el mostrador
+32   47.72 -  48.82 s  (1.10 s)  Pasillo de hotel con puertas numeradas
+33   48.82 -  49.98 s  (1.16 s)  Luz bajo una puerta: alguien camina adentro
+34   49.98 -  50.98 s  (1.00 s)  Una cortina se mueve en la ventana del hotel
+35   50.98 -  53.04 s  (2.06 s)  Sello rojo sobre el expediente: SUICIDIO
+36   53.04 -  54.52 s  (1.48 s)  Informe forense escrito a máquina
+37   54.52 -  56.22 s  (1.70 s)  Decenas de pastillas cayendo sobre la mesa
+38   56.22 -  58.24 s  (2.02 s)  Radiografía estilizada: humo gris en los pulmones
+39   58.24 -  59.12 s  (0.88 s)  Oscuridad con humo tenue que sube
+40   59.12 -  60.68 s  (1.56 s)  Un fósforo se enciende en la oscuridad (luego silencio total 0.5 s)
+41   60.68 -  62.68 s  (2.00 s)  Sendero de montaña: la mujer camina de espaldas
+42   62.68 -  64.78 s  (2.10 s)  Plano amplio: ella adelante y, a distancia, dos siluetas con abrigos
+43   64.78 -  66.22 s  (1.44 s)  Los dos hombres de abrigo, sin rostro, caminan entre la niebla
+44   66.22 -  67.34 s  (1.12 s)  Un joven le cuenta lo que vio a un policía en la comisaría
+45   67.34 -  68.30 s  (0.96 s)  El policía escucha sin expresión y teclea
+46   68.30 -  69.40 s  (1.10 s)  El policía niega con la cabeza — texto OLVÍDALO
+47   69.40 -  70.70 s  (1.30 s)  Mapa de Europa de los 70 con líneas rojas entre ciudades
+48   70.70 -  72.12 s  (1.42 s)  Ella en la ventana del hotel; en la calle una sombra la observa
+49   72.12 -  73.32 s  (1.20 s)  Expediente CONFIDENCIAL abierto
+50   73.32 -  74.68 s  (1.36 s)  El expediente CONFIDENCIAL se cierra de golpe
+51   74.68 -  75.90 s  (1.22 s)  Cementerio con nieve
+52   75.90 -  78.18 s  (2.28 s)  Un ataúd metálico gris baja a la tierra
+53   78.18 -  79.80 s  (1.62 s)  Policías de pie alrededor, con sombreros
+54   79.80 -  80.86 s  (1.06 s)  Tumba sin nombre; una pala echa tierra
+55   80.86 -  83.12 s  (2.26 s)  La tumba sin nombre, sola, con nieve cayendo — zoom lento
+56   83.12 -  85.22 s  (2.10 s)  La mujer con peluca, de espaldas, gira un poco la cabeza… corte a negro antes de ver su cara
+57   85.22 -  86.58 s  (1.36 s)  Negro — texto ¿QUIÉN ERA?
