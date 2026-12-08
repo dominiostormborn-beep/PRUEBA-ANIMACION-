@@ -166,7 +166,8 @@ class Character:
                  hat=None, glasses=None, mustache=None, neckwear=None,
                  body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
                  seed=0, style="normal", eyes="normal", silhouette=False, ojeras=None, light="arriba",
-                 cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False, beard=None, garment=None):
+                 cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False, beard=None, garment=None,
+                 face_shadow=0.0):
         self.name = name
         self.color = PALETTE.get(color, color) if isinstance(color, str) else color
         self.x, self.y, self.scale = x, y, scale
@@ -178,6 +179,7 @@ class Character:
         self.garment = garment            # "acsu:RRGGBB" | "uncu:RRGGBB" | "parka:RRGGBB"
         self.beard = beard                # "#RRGGBB" -> barba corta + bigote (sólo personajes adultos que la tengan)
         self.espalda = espalda            # visto de espaldas: sin cara, todo cabello
+        self.face_shadow = face_shadow    # 0..1: sombra que tapa ojos y nariz (rostro desconocido)
         self.shoe_color = shoe_color or shade(self.color, -0.55)
         self.height = height      # alarga piernas/torso
         self.head_size = head_size
@@ -431,7 +433,7 @@ class Character:
         if self.rim:
             canvas.drawPath(tp, paint_stroke(self.rim, limb_w + 10, boil))
         canvas.drawPath(tp, paint_stroke(ink, limb_w + 3, boil))
-        if self.garment and not self.silhouette:
+        if self.garment:
             self._garment(canvas, hip, neck, boil)
 
         # --- brazo trasero (izquierdo) detrás del cuerpo
@@ -472,6 +474,8 @@ class Character:
         """Ropa sobre el torso: acsu (vestido andino con lliclla y tupu), uncu (túnica), parka (chamarra)."""
         kind, _, col = self.garment.partition(":")
         c = (int(col, 16) | 0xFF000000) if col else 0xFF8E2A22
+        if self.silhouette:
+            c = PALETTE["sombra"]
         nx, ny = neck
         hx, hy = hip
         ink = self._ink()
@@ -523,6 +527,27 @@ class Character:
                 canvas.drawRect(skia.Rect.MakeXYWH(hx + k * 26 - 9, low - 26, 18, 18), paint_fill(ORO if k % 2 else CREMA))
             canvas.restore()
             canvas.drawPath(p, paint_stroke(ink, 6, boil))
+        elif kind == "abrigo":
+            # abrigo largo de los años 70: solapas anchas, cinturón y botones; cubre hasta las rodillas
+            low = hy + 150 * self.height
+            p = skia.Path()
+            p.moveTo(nx - 56, ny + 2); p.cubicTo(nx - 74, ny + 70, hx - 80, low - 90, hx - 84, low)
+            p.lineTo(hx + 84, low); p.cubicTo(hx + 80, low - 90, nx + 74, ny + 70, nx + 56, ny + 2); p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            canvas.drawRect(skia.Rect.MakeLTRB(hx - 120, hy - 26, hx + 120, hy - 4), paint_fill(shade(c, -0.35)))
+            canvas.drawRect(skia.Rect.MakeXYWH(hx - 16, hy - 30, 32, 30), paint_stroke(shade(c, 0.35), 4))
+            canvas.drawLine(nx + 6, ny + 40, hx + 6, low, paint_stroke(shade(c, -0.3), 4))
+            for k in range(3):
+                canvas.drawCircle(nx + 26, ny + 70 + k * 46, 7, paint_fill(shade(c, -0.45)))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
+            lp = skia.Path()
+            for sg in (-1, 1):
+                lp.moveTo(nx + sg * 8, ny + 2); lp.lineTo(nx + sg * 50, ny + 4); lp.lineTo(nx + sg * 40, ny + 40)
+                lp.lineTo(nx + sg * 54, ny + 52); lp.lineTo(nx + sg * 10, ny + 110); lp.close()
+            canvas.drawPath(lp, paint_fill(shade(c, -0.2)))
+            canvas.drawPath(lp, paint_stroke(ink, 4, boil))
         elif kind == "parka":
             low = hy + 18
             p = skia.Path()
@@ -696,9 +721,9 @@ class Character:
         ey = -12
         eyes = [(fx - erx + 1, ey), (fx + erx - 1, ey)]
         fear = max(0.0, min(1.0, P.get("fear", 0.0)))
-        if self.eyes == "brillo":
-            # sólo dos ojos que brillan en la oscuridad
-            for (ex, eyy) in eyes:
+        if self.eyes in ("brillo", "ninguno"):
+            # sólo dos ojos que brillan en la oscuridad ("ninguno": ojos perdidos en la sombra)
+            for (ex, eyy) in (eyes if self.eyes == "brillo" else []):
                 g = paint_fill(argb(0xFFFFF6D8, 0.55))
                 g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 14))
                 canvas.drawOval(skia.Rect.MakeXYWH(ex - 16, eyy - 8, 32, 22), g)
@@ -811,6 +836,24 @@ class Character:
 
         # boca
         self._mouth(canvas, P, fx, 62 if (self.mustache or self.beard) else 52)
+
+        # sombra sobre el rostro (nadie sabe cómo era): tapa ojos y nariz
+        if self.face_shadow > 0:
+            canvas.save()
+            canvas.clipPath(head, doAntiAlias=True)
+            a = int(255 * min(1.0, self.face_shadow))
+            sh = skia.Paint(AntiAlias=True)
+            sh.setShader(skia.GradientShader.MakeLinear(
+                [(0, -130), (0, 110)], [(a << 24) | 0x05060A, (a << 24) | 0x05060A, (int(a * 0.6) << 24) | 0x05060A,
+                                        0x0005060A], [0.0, 0.62, 0.76, 0.92]))
+            canvas.drawRect(skia.Rect.MakeLTRB(-160, -200, 160, 160), sh)
+            canvas.restore()
+            canvas.drawPath(head, paint_stroke(self._ink(), 8, boil))
+            if self.glasses:      # sólo el brillo de los lentes asoma en la sombra
+                for (ex, eyy) in eyes:
+                    canvas.drawCircle(ex, eyy + 4, 30, paint_stroke(0xFF3A4152, 4))
+                    gl = skia.Path(); gl.addArc(skia.Rect.MakeXYWH(ex - 22, eyy - 18, 44, 44), 200, 60)
+                    canvas.drawPath(gl, paint_stroke(argb(WHITE, 0.75), 4))
 
         # sombrero
         if self.hat:

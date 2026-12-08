@@ -592,6 +592,168 @@ def trueno(d=4.0):
     return _norm(np.tanh(y * 1.5), 0.97)
 
 
+
+# ------------------------------------------------------------------ Isdal: thriller de espías (todo seco y frío)
+def grava(n=6, gap=0.42):
+    """Pasos sobre grava: cada pisada es un racimo de granitos."""
+    out = np.zeros(int(SR * (n * gap + 0.4)))
+    for i in range(n):
+        o = int(SR * (i * gap + _rng.uniform(0, 0.03)))
+        for k in range(28):
+            g = _bp(_noise(0.02), 1800, 7000) * _env(int(SR * 0.02), 0.0005, 0.008, 5) * _rng.uniform(0.2, 1)
+            q = o + int(SR * _rng.uniform(0, 0.16))
+            out[q: q + len(g)] += g[: max(0, len(out) - q)]
+        th = _lp_fast(_noise(0.1), 300) * _env(int(SR * 0.1), 0.002, 0.05, 5) * 2.5
+        out[o: o + len(th)] += th[: len(out) - o]
+    return _norm(out, 0.7)
+
+
+def fuego(d=6.0):
+    """Crujido de fuego: rumor grave + chasquidos aleatorios."""
+    base = _bp(_noise(d), 80, 900) * 0.5
+    y = base * (0.7 + 0.3 * np.sin(np.linspace(0, d * 2.1, len(base))))
+    t = 0.0
+    while t < d - 0.05:
+        c = _bp(_noise(0.015), 2000, 9000) * _env(int(SR * 0.015), 0.0003, 0.006, 5) * _rng.uniform(0.3, 1.6)
+        o = int(SR * t)
+        y[o: o + len(c)] += c[: len(y) - o]
+        t += _rng.exponential(0.07)
+    return _norm(y, 0.6)
+
+
+def fosforo():
+    """Fósforo que se enciende: raspón + soplo de llama."""
+    a = _bp(_noise(0.18), 1500, 8000) * _env(int(SR * 0.18), 0.005, 0.12, 3)
+    b = _bp(_noise(0.9), 200, 2500) * _env(int(SR * 0.9), 0.05, 0.6, 3) * 0.7
+    out = np.zeros(int(SR * 1.1))
+    out[: len(a)] += a
+    o = int(SR * 0.12)
+    out[o: o + len(b)] += b
+    return _norm(out, 0.8)
+
+
+def tren_lejano(d=5.0):
+    """Tren lejano: traqueteo rítmico apagado + silbato distante."""
+    t = _t(d)
+    y = _lp_fast(_noise(d), 260) * 0.6
+    for k in np.arange(0.1, d, 0.36):
+        for dk in (0, 0.11):
+            c = _lp_fast(_noise(0.06), 700) * _env(int(SR * 0.06), 0.001, 0.03, 5) * 1.6
+            o = int(SR * (k + dk))
+            y[o: o + len(c)] += c[: len(y) - o]
+    w0 = int(SR * 0.8)
+    wl = int(SR * 1.6)
+    tw = np.arange(wl) / SR
+    wh = (np.sin(2 * np.pi * 520 * tw) + 0.6 * np.sin(2 * np.pi * 655 * tw)) * np.sin(np.pi * tw / 1.6) ** 2 * 0.25
+    y[w0: w0 + wl] += _lp_fast(wh, 1500)
+    return _norm(y * np.sin(np.pi * t / d) ** 0.6, 0.6)
+
+
+def cierre_maleta():
+    """Cierre de maleta: dos broches metálicos + tapa."""
+    out = np.zeros(int(SR * 1.0))
+    for o_s in (0.0, 0.22):
+        c = np.zeros(int(SR * 0.12))
+        m_ = metal(1400)[: len(c)] * 0.6
+        c[: len(m_)] += m_
+        k_ = click()[: len(c)]
+        c[: len(k_)] += k_
+        o = int(SR * o_s)
+        out[o: o + len(c)] += c
+    th = thud(90)[: int(SR * 0.4)] * 0.7
+    o = int(SR * 0.5)
+    out[o: o + len(th)] += th[: len(out) - o]
+    return _norm(out, 0.8)
+
+
+def maquina_escribir(d=1.4):
+    """Máquina de escribir: golpes secos de tipo + timbre del carro al final."""
+    out = np.zeros(int(SR * (d + 0.5)))
+    t = 0.0
+    while t < d - 0.05:
+        k = _bp(_noise(0.04), 700, 5000) * _env(int(SR * 0.04), 0.0003, 0.015, 5) * _rng.uniform(0.6, 1)
+        k2 = _lp_fast(_noise(0.03), 400) * _env(int(SR * 0.03), 0.0005, 0.012, 5) * 1.5
+        o = int(SR * t)
+        out[o: o + len(k)] += k
+        out[o: o + len(k2)] += k2
+        t += _rng.uniform(0.08, 0.16)
+    b = ding(2600)[: int(SR * 0.45)] * 0.35
+    o = int(SR * d)
+    out[o: o + len(b)] += b[: len(out) - o]
+    return _norm(out, 0.8)
+
+
+def campana_hotel():
+    """Timbre de mostrador de hotel (parciales metálicos inarmónicos)."""
+    t = _t(1.6)
+    y = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * dcy) for f, a, dcy in
+            ((2350, 1.0, 2.2), (5100, 0.5, 4.0), (6900, 0.3, 6.0), (1180, 0.2, 3.0)))
+    y[: int(SR * 0.004)] += _noise(0.004) * 0.6
+    return _norm(y, 0.7)
+
+
+def pala():
+    """Pala que entra en tierra y tira la palada."""
+    out = np.zeros(int(SR * 1.3))
+    a = _bp(_noise(0.25), 300, 3500) * _env(int(SR * 0.25), 0.01, 0.15, 3)
+    sc = metal(520)[: int(SR * 0.08)] * 0.3
+    out[: len(a)] += a
+    out[: len(sc)] += sc
+    b = _lp_fast(_noise(0.6), 900) * _env(int(SR * 0.6), 0.04, 0.4, 3)
+    o = int(SR * 0.55)
+    out[o: o + len(b)] += b
+    return _norm(out, 0.8)
+
+
+def sello():
+    """Sello de goma golpeando un expediente."""
+    a = thud(110)[: int(SR * 0.3)]
+    b = _bp(_noise(0.05), 600, 4000) * _env(int(SR * 0.05), 0.001, 0.02, 5) * 0.6
+    a[: len(b)] += b
+    return _norm(a, 0.9)
+
+
+def papel():
+    y = _bp(_noise(0.5), 1500, 8000) * np.abs(np.sin(np.linspace(0, 9, int(SR * 0.5)))) * _env(int(SR * 0.5), 0.05, 0.3, 2)
+    return _norm(y, 0.6)
+
+
+def pastillas():
+    out = np.zeros(int(SR * 0.9))
+    for i in range(14):
+        c = pop(_rng.uniform(2500, 5000))[: int(SR * 0.04)] * _rng.uniform(0.3, 1)
+        o = int(SR * (i * 0.04 + _rng.uniform(0, 0.25)))
+        out[o: o + len(c)] += c[: len(out) - o]
+    return _norm(out, 0.7)
+
+
+def golpe_grave():
+    """Impacto grave para momentos clave."""
+    a = subboom()
+    b = thud(55)
+    n = max(len(a), len(b))
+    y = np.zeros(n)
+    y[: len(a)] += a
+    y[: len(b)] += b * 0.8
+    return _norm(y, 0.95)
+
+
+def tension_fria(d=10.0):
+    """Cama de tensión fría (no es música: sólo un aire grave y sostenido)."""
+    t = _t(d)
+    y = _lp_fast(_noise(d), 160) * 0.8 + 0.15 * np.sin(2 * np.pi * 55 * t) * (0.6 + 0.4 * np.sin(t * 0.7))
+    return _norm(y, 0.5)
+
+
+def _loudness(x, win=0.4):
+    """Nivel de un sonido: RMS máximo en ventanas de 400 ms (loudness de corto plazo)."""
+    n = int(SR * win)
+    if len(x) <= n:
+        return float(np.sqrt(np.mean(x ** 2)) + 1e-9)
+    m = len(x) // n
+    r = np.sqrt(np.mean(x[: m * n].reshape(m, n) ** 2, axis=1))
+    return float(np.max(r) + 1e-9)
+
 LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
@@ -604,9 +766,13 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            drop_slow=lambda: drop(380), riser_largo=lambda: riser(2.4), neon=neon, thunder_low=thunder_low, rain=rain, piano=piano,
            viento_alto=viento_alto, quena=quena, tambor=tambor, tambor_eco=tambor_eco, hielo=hielo, trueno=trueno,
            andes=andes, andes_suave=lambda: andes(24.0, drum=False, quena_on=False),
-           andes_ceremonia=lambda: andes(24.0, bpm=66, seed=1))
+           andes_ceremonia=lambda: andes(24.0, bpm=66, seed=1),
+           grava=grava, grava_corta=lambda: grava(3, 0.4), fuego=fuego, fosforo=fosforo, tren_lejano=tren_lejano,
+           cierre_maleta=cierre_maleta, maquina_escribir=maquina_escribir, campana_hotel=campana_hotel, pala=pala,
+           sello=sello, papel=papel, pastillas=pastillas, golpe_grave=golpe_grave, tension_fria=tension_fria)
 AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
-           "andes_suave", "andes_ceremonia"}
+           "andes_suave", "andes_ceremonia",
+           "fuego", "tension_fria", "tren_lejano"}
 _cache = {}
 
 
@@ -660,7 +826,7 @@ def voice_activity(voice, n, attack=0.06, release=0.45):
 
 
 def mix(voice, events, total_dur, ambient=None, sfx_gain=0.35, amb_gain=0.08, music=None, duck=(-22, -16),
-        master=-14):
+        master=-14, sfx_db=False, amb_db=-30.0, default_db=-28.0, max_db=-18.0):
     """events: lista de (tiempo, nombre, volumen). ambient: lista de (t0, t1, nombre).
     music: lista de (t0, t1, nombre[, vol]) — cama musical que se AGACHA bajo la voz:
     duck=(dB bajo la voz, dB en pausas) relativos al master (-14 LUFS ~ nivel de la voz)."""
@@ -687,8 +853,17 @@ def mix(voice, events, total_dur, ambient=None, sfx_gain=0.35, amb_gain=0.08, mu
             reps = np.tile(bed, L // len(bed) + 1)[:L]
             fade = np.minimum(1, np.minimum(np.arange(L) / (SR * 0.25), (L - np.arange(L)) / (SR * 0.15)))
             out[o0:o1] += reps * fade * gain[o0:o1] * vol
+    vv = voice[: min(n, len(voice))]
+    loud = vv[np.abs(vv) > 0.02]
+    v_ref = float(np.sqrt(np.mean(loud ** 2))) if len(loud) else 0.1
     for (t, name, vol) in events:
-        s = get(name) * vol * sfx_gain
+        if sfx_db:
+            # vol = nivel en dB relativo al master (la voz queda en ~-14 LUFS); positivo -> nivel por defecto
+            lvl = min(max_db, vol if vol <= 0 else default_db)
+            src = get(name)
+            s = src / _loudness(src) * v_ref * _db(lvl - master)
+        else:
+            s = get(name) * vol * sfx_gain
         o = int(SR * max(0, t))
         if o >= n:
             continue
@@ -701,7 +876,8 @@ def mix(voice, events, total_dur, ambient=None, sfx_gain=0.35, amb_gain=0.08, mu
             continue
         reps = np.tile(bed, L // len(bed) + 1)[:L]
         fade = np.minimum(1, np.minimum(np.arange(L), L - np.arange(L)) / (SR * 0.3))
-        out[o0:o1] += reps * fade * amb_gain
+        g = (v_ref * _db(amb_db - master) / (np.sqrt(np.mean(bed ** 2)) + 1e-9)) if sfx_db else amb_gain
+        out[o0:o1] += reps * fade * g
     peak = np.max(np.abs(out))
     if peak > 0.98:
         out = np.tanh(out / peak * 1.2) * 0.95

@@ -710,6 +710,44 @@ class Video:
                 p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 2.2))
             c.drawCircle(x, y, r, p)
 
+    def _fog(self, c, t, amount, col=0xB8C4D2, speed=1.0):
+        """Niebla noruega: dos capas de nubes suaves que se deslizan (tiempo absoluto)."""
+        if not hasattr(self, "_fogI"):
+            from PIL import Image as _PI, ImageFilter as _PF
+            r = np.random.default_rng(31)
+            imgs = []
+            for k in range(2):
+                small = (r.random((10 + 6 * k, 6 + 3 * k)) * 255).astype(np.uint8)
+                small = np.tile(small, (1, 3))           # periódica en x: se puede deslizar sin costura
+                im = _PI.fromarray(small).resize((3 * W, H + 300), _PI.BICUBIC).filter(_PF.GaussianBlur(60))
+                im = im.crop((W, 0, 2 * W, H + 300))
+                a = np.asarray(im).astype(np.float32) / 255
+                a = np.clip((a - 0.3) * 2.0, 0, 1) ** 1.3
+                a = (a * 255).astype(np.uint8)
+                rgba = np.dstack([np.full_like(a, (col >> 16) & 255), np.full_like(a, (col >> 8) & 255),
+                                  np.full_like(a, col & 255), a])
+                imgs.append(skia.Image.fromarray(np.ascontiguousarray(rgba)))
+            self._fogI = imgs
+        for k, img in enumerate(self._fogI):
+            p = skia.Paint()
+            p.setAlphaf(min(1.0, amount * (0.75 if k else 0.55)))
+            dx = (t * (22 + 18 * k) * speed) % W
+            for ox in (-dx, W - dx):
+                c.drawImage(img, ox, -150 + math.sin(t * 0.25 + k * 2) * 60, skia.SamplingOptions(), p)
+
+    def _rain(self, c, t, amount):
+        if not hasattr(self, "_rainP"):
+            self._rainP = np.random.default_rng(91).random((500, 3))
+        n = int(500 * min(1.0, amount))
+        for i in range(n):
+            px0, py0, z = self._rainP[i]
+            depth = 0.3 + 0.7 * z
+            y = (py0 * (H + 300) + t * (1600 + 1400 * depth)) % (H + 300) - 150
+            x = (px0 * (W + 200) + t * 160) % (W + 200) - 100
+            L = 30 + 50 * depth
+            c.drawLine(x, y, x + L * 0.12, y + L, paint_stroke((int(255 * (0.18 + 0.32 * depth)) << 24) | 0xCAD6E6,
+                                                             1.2 + 1.6 * depth))
+
     def _apply_fx(self, c, s, tl, t):
         fx = s.fx
         if not fx:
@@ -746,6 +784,12 @@ class Video:
             p = paint_fill((int(255 * red) << 24) | 0x8A0F14)
             p.setBlendMode(skia.BlendMode.kMultiply)
             c.drawRect(skia.Rect.MakeWH(W, H), p)
+        fg = fx.get("fog", 0.0)
+        if fg:
+            self._fog(c, t, fg(tl) if callable(fg) else fg, fx.get("fog_col", 0xB8C4D2), fx.get("fog_speed", 1.0))
+        rn = fx.get("rain", 0.0)
+        if rn:
+            self._rain(c, t, rn)
         sn = fx.get("snow", 0.0)
         if sn:
             self._snow(c, t, sn(tl) if callable(sn) else sn, fx.get("wind", 1.0))

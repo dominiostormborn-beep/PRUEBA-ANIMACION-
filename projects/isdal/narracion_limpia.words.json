@@ -1,0 +1,1080 @@
+{
+ "language": "es",
+ "words": [
+  {
+   "w": "ocho",
+   "start": 0.0,
+   "end": 0.32
+  },
+  {
+   "w": "pasaportes",
+   "start": 0.32,
+   "end": 0.94
+  },
+  {
+   "w": "falsos,",
+   "start": 0.94,
+   "end": 1.6
+  },
+  {
+   "w": "pelucas,",
+   "start": 1.92,
+   "end": 2.6
+  },
+  {
+   "w": "notas",
+   "start": 3.08,
+   "end": 3.5
+  },
+  {
+   "w": "en",
+   "start": 3.5,
+   "end": 3.68
+  },
+  {
+   "w": "código",
+   "start": 3.68,
+   "end": 4.1
+  },
+  {
+   "w": "y",
+   "start": 4.1,
+   "end": 4.92
+  },
+  {
+   "w": "murió",
+   "start": 4.92,
+   "end": 5.16
+  },
+  {
+   "w": "en",
+   "start": 5.16,
+   "end": 5.26
+  },
+  {
+   "w": "un",
+   "start": 5.26,
+   "end": 5.34
+  },
+  {
+   "w": "lugar",
+   "start": 5.34,
+   "end": 5.58
+  },
+  {
+   "w": "que",
+   "start": 5.58,
+   "end": 5.76
+  },
+  {
+   "w": "llaman",
+   "start": 5.76,
+   "end": 6.14
+  },
+  {
+   "w": "el",
+   "start": 6.14,
+   "end": 6.7
+  },
+  {
+   "w": "Valle",
+   "start": 6.7,
+   "end": 6.94
+  },
+  {
+   "w": "de",
+   "start": 6.94,
+   "end": 7.12
+  },
+  {
+   "w": "la",
+   "start": 7.12,
+   "end": 7.22
+  },
+  {
+   "w": "Muerte.",
+   "start": 7.22,
+   "end": 7.64
+  },
+  {
+   "w": "Más",
+   "start": 8.12,
+   "end": 8.24
+  },
+  {
+   "w": "de",
+   "start": 8.24,
+   "end": 8.38
+  },
+  {
+   "w": "cincuenta",
+   "start": 8.38,
+   "end": 8.86
+  },
+  {
+   "w": "años",
+   "start": 8.86,
+   "end": 9.12
+  },
+  {
+   "w": "después",
+   "start": 9.12,
+   "end": 9.54
+  },
+  {
+   "w": "nadie",
+   "start": 9.54,
+   "end": 10.22
+  },
+  {
+   "w": "sabe",
+   "start": 10.22,
+   "end": 10.62
+  },
+  {
+   "w": "quién",
+   "start": 10.62,
+   "end": 10.88
+  },
+  {
+   "w": "era,",
+   "start": 10.88,
+   "end": 11.24
+  },
+  {
+   "w": "Noruega.",
+   "start": 11.68,
+   "end": 12.26
+  },
+  {
+   "w": "Noviembre",
+   "start": 12.86,
+   "end": 13.4
+  },
+  {
+   "w": "de",
+   "start": 13.4,
+   "end": 13.54
+  },
+  {
+   "w": "1970,",
+   "start": 13.54,
+   "end": 14.34
+  },
+  {
+   "w": "un",
+   "start": 15.34,
+   "end": 15.62
+  },
+  {
+   "w": "hombre",
+   "start": 15.62,
+   "end": 15.9
+  },
+  {
+   "w": "y",
+   "start": 15.9,
+   "end": 16.24
+  },
+  {
+   "w": "sus",
+   "start": 16.24,
+   "end": 16.4
+  },
+  {
+   "w": "dos",
+   "start": 16.4,
+   "end": 16.58
+  },
+  {
+   "w": "hijas",
+   "start": 16.58,
+   "end": 16.9
+  },
+  {
+   "w": "caminaban",
+   "start": 16.9,
+   "end": 17.38
+  },
+  {
+   "w": "por",
+   "start": 17.38,
+   "end": 17.6
+  },
+  {
+   "w": "un",
+   "start": 17.6,
+   "end": 17.74
+  },
+  {
+   "w": "valle",
+   "start": 17.74,
+   "end": 17.92
+  },
+  {
+   "w": "cerca",
+   "start": 17.92,
+   "end": 18.28
+  },
+  {
+   "w": "de",
+   "start": 18.28,
+   "end": 18.54
+  },
+  {
+   "w": "Bergen.",
+   "start": 18.54,
+   "end": 18.98
+  },
+  {
+   "w": "Cuando",
+   "start": 19.54,
+   "end": 19.72
+  },
+  {
+   "w": "encontraron",
+   "start": 19.72,
+   "end": 20.42
+  },
+  {
+   "w": "un",
+   "start": 20.42,
+   "end": 20.52
+  },
+  {
+   "w": "cuerpo",
+   "start": 20.52,
+   "end": 20.8
+  },
+  {
+   "w": "quemado",
+   "start": 20.8,
+   "end": 21.32
+  },
+  {
+   "w": "entre",
+   "start": 21.32,
+   "end": 21.56
+  },
+  {
+   "w": "las",
+   "start": 21.56,
+   "end": 21.76
+  },
+  {
+   "w": "rocas,",
+   "start": 21.76,
+   "end": 22.18
+  },
+  {
+   "w": "era",
+   "start": 22.62,
+   "end": 22.86
+  },
+  {
+   "w": "una",
+   "start": 22.86,
+   "end": 23.04
+  },
+  {
+   "w": "mujer.",
+   "start": 23.04,
+   "end": 23.34
+  },
+  {
+   "w": "A",
+   "start": 23.84,
+   "end": 23.92
+  },
+  {
+   "w": "su",
+   "start": 23.92,
+   "end": 24.0
+  },
+  {
+   "w": "alrededor",
+   "start": 24.0,
+   "end": 24.28
+  },
+  {
+   "w": "había",
+   "start": 24.28,
+   "end": 24.62
+  },
+  {
+   "w": "un",
+   "start": 24.62,
+   "end": 24.94
+  },
+  {
+   "w": "paraguas,",
+   "start": 24.94,
+   "end": 25.22
+  },
+  {
+   "w": "botellas,",
+   "start": 25.5,
+   "end": 26.34
+  },
+  {
+   "w": "un",
+   "start": 26.56,
+   "end": 26.68
+  },
+  {
+   "w": "reloj,",
+   "start": 26.68,
+   "end": 27.24
+  },
+  {
+   "w": "pero",
+   "start": 27.52,
+   "end": 27.68
+  },
+  {
+   "w": "a",
+   "start": 27.68,
+   "end": 27.84
+  },
+  {
+   "w": "todas",
+   "start": 27.84,
+   "end": 27.98
+  },
+  {
+   "w": "sus",
+   "start": 27.98,
+   "end": 28.28
+  },
+  {
+   "w": "cosas",
+   "start": 28.28,
+   "end": 28.72
+  },
+  {
+   "w": "les",
+   "start": 28.72,
+   "end": 29.12
+  },
+  {
+   "w": "habían",
+   "start": 29.12,
+   "end": 29.46
+  },
+  {
+   "w": "quitado",
+   "start": 29.46,
+   "end": 29.96
+  },
+  {
+   "w": "las",
+   "start": 29.96,
+   "end": 30.18
+  },
+  {
+   "w": "etiquetas.",
+   "start": 30.18,
+   "end": 30.86
+  },
+  {
+   "w": "Nada",
+   "start": 31.52,
+   "end": 31.98
+  },
+  {
+   "w": "decía",
+   "start": 31.98,
+   "end": 32.56
+  },
+  {
+   "w": "quién",
+   "start": 32.56,
+   "end": 32.84
+  },
+  {
+   "w": "era.",
+   "start": 32.84,
+   "end": 33.18
+  },
+  {
+   "w": "Tres",
+   "start": 33.54,
+   "end": 33.72
+  },
+  {
+   "w": "días",
+   "start": 33.72,
+   "end": 33.9
+  },
+  {
+   "w": "después",
+   "start": 33.9,
+   "end": 34.3
+  },
+  {
+   "w": "la",
+   "start": 34.3,
+   "end": 34.72
+  },
+  {
+   "w": "policía",
+   "start": 34.72,
+   "end": 35.12
+  },
+  {
+   "w": "encontró",
+   "start": 35.12,
+   "end": 35.48
+  },
+  {
+   "w": "sus",
+   "start": 35.48,
+   "end": 35.66
+  },
+  {
+   "w": "maletas",
+   "start": 35.66,
+   "end": 36.04
+  },
+  {
+   "w": "en",
+   "start": 36.04,
+   "end": 36.24
+  },
+  {
+   "w": "la",
+   "start": 36.24,
+   "end": 36.34
+  },
+  {
+   "w": "estación",
+   "start": 36.34,
+   "end": 36.72
+  },
+  {
+   "w": "de",
+   "start": 36.72,
+   "end": 36.86
+  },
+  {
+   "w": "tren.",
+   "start": 36.86,
+   "end": 37.16
+  },
+  {
+   "w": "Adentro",
+   "start": 37.66,
+   "end": 38.16
+  },
+  {
+   "w": "había",
+   "start": 38.16,
+   "end": 38.5
+  },
+  {
+   "w": "pelucas,",
+   "start": 38.5,
+   "end": 39.22
+  },
+  {
+   "w": "lentes,",
+   "start": 39.7,
+   "end": 39.98
+  },
+  {
+   "w": "dinero",
+   "start": 40.5,
+   "end": 40.68
+  },
+  {
+   "w": "y",
+   "start": 40.68,
+   "end": 41.3
+  },
+  {
+   "w": "una",
+   "start": 41.3,
+   "end": 41.44
+  },
+  {
+   "w": "libreta",
+   "start": 41.44,
+   "end": 42.0
+  },
+  {
+   "w": "con",
+   "start": 42.0,
+   "end": 42.44
+  },
+  {
+   "w": "notas",
+   "start": 42.44,
+   "end": 42.74
+  },
+  {
+   "w": "en",
+   "start": 42.74,
+   "end": 42.9
+  },
+  {
+   "w": "código.",
+   "start": 42.9,
+   "end": 43.24
+  },
+  {
+   "w": "En",
+   "start": 43.72,
+   "end": 43.8
+  },
+  {
+   "w": "los",
+   "start": 43.8,
+   "end": 43.92
+  },
+  {
+   "w": "hoteles",
+   "start": 43.92,
+   "end": 44.22
+  },
+  {
+   "w": "usaba",
+   "start": 44.22,
+   "end": 44.82
+  },
+  {
+   "w": "nombres",
+   "start": 44.82,
+   "end": 45.16
+  },
+  {
+   "w": "distintos,",
+   "start": 45.16,
+   "end": 45.6
+  },
+  {
+   "w": "pagaba",
+   "start": 46.14,
+   "end": 46.6
+  },
+  {
+   "w": "en",
+   "start": 46.6,
+   "end": 46.76
+  },
+  {
+   "w": "efectivo,",
+   "start": 46.76,
+   "end": 47.36
+  },
+  {
+   "w": "cambiaba",
+   "start": 47.72,
+   "end": 48.1
+  },
+  {
+   "w": "de",
+   "start": 48.1,
+   "end": 48.28
+  },
+  {
+   "w": "habitación",
+   "start": 48.28,
+   "end": 48.82
+  },
+  {
+   "w": "y",
+   "start": 48.82,
+   "end": 49.34
+  },
+  {
+   "w": "casi",
+   "start": 49.34,
+   "end": 49.6
+  },
+  {
+   "w": "nunca",
+   "start": 49.6,
+   "end": 49.98
+  },
+  {
+   "w": "salía.",
+   "start": 49.98,
+   "end": 50.62
+  },
+  {
+   "w": "La",
+   "start": 50.98,
+   "end": 51.08
+  },
+  {
+   "w": "policía",
+   "start": 51.08,
+   "end": 51.4
+  },
+  {
+   "w": "dijo",
+   "start": 51.4,
+   "end": 51.6
+  },
+  {
+   "w": "que",
+   "start": 51.6,
+   "end": 51.78
+  },
+  {
+   "w": "fue",
+   "start": 51.78,
+   "end": 51.94
+  },
+  {
+   "w": "un",
+   "start": 51.94,
+   "end": 52.06
+  },
+  {
+   "w": "suicidio,",
+   "start": 52.06,
+   "end": 52.72
+  },
+  {
+   "w": "pero",
+   "start": 53.04,
+   "end": 53.26
+  },
+  {
+   "w": "en",
+   "start": 53.26,
+   "end": 53.38
+  },
+  {
+   "w": "su",
+   "start": 53.38,
+   "end": 53.52
+  },
+  {
+   "w": "cuerpo",
+   "start": 53.52,
+   "end": 53.9
+  },
+  {
+   "w": "había",
+   "start": 53.9,
+   "end": 54.52
+  },
+  {
+   "w": "decenas",
+   "start": 54.52,
+   "end": 54.92
+  },
+  {
+   "w": "de",
+   "start": 54.92,
+   "end": 55.1
+  },
+  {
+   "w": "pastillas",
+   "start": 55.1,
+   "end": 55.5
+  },
+  {
+   "w": "para",
+   "start": 55.5,
+   "end": 55.78
+  },
+  {
+   "w": "dormir",
+   "start": 55.78,
+   "end": 56.22
+  },
+  {
+   "w": "y",
+   "start": 56.22,
+   "end": 56.8
+  },
+  {
+   "w": "humo",
+   "start": 56.8,
+   "end": 57.06
+  },
+  {
+   "w": "en",
+   "start": 57.06,
+   "end": 57.14
+  },
+  {
+   "w": "los",
+   "start": 57.14,
+   "end": 57.26
+  },
+  {
+   "w": "pulmones.",
+   "start": 57.26,
+   "end": 57.82
+  },
+  {
+   "w": "Seguía",
+   "start": 58.24,
+   "end": 58.7
+  },
+  {
+   "w": "viva",
+   "start": 58.7,
+   "end": 59.12
+  },
+  {
+   "w": "cuando",
+   "start": 59.12,
+   "end": 59.66
+  },
+  {
+   "w": "empezó",
+   "start": 59.66,
+   "end": 60.22
+  },
+  {
+   "w": "el",
+   "start": 60.22,
+   "end": 60.34
+  },
+  {
+   "w": "fuego",
+   "start": 60.34,
+   "end": 60.68
+  },
+  {
+   "w": "y",
+   "start": 60.68,
+   "end": 61.24
+  },
+  {
+   "w": "un",
+   "start": 61.24,
+   "end": 61.36
+  },
+  {
+   "w": "hombre",
+   "start": 61.36,
+   "end": 61.6
+  },
+  {
+   "w": "aseguró",
+   "start": 61.6,
+   "end": 62.08
+  },
+  {
+   "w": "haberla",
+   "start": 62.08,
+   "end": 62.42
+  },
+  {
+   "w": "visto",
+   "start": 62.42,
+   "end": 62.68
+  },
+  {
+   "w": "días",
+   "start": 62.68,
+   "end": 63.0
+  },
+  {
+   "w": "antes",
+   "start": 63.0,
+   "end": 63.38
+  },
+  {
+   "w": "en",
+   "start": 63.38,
+   "end": 63.58
+  },
+  {
+   "w": "la",
+   "start": 63.58,
+   "end": 63.66
+  },
+  {
+   "w": "montaña,",
+   "start": 63.66,
+   "end": 64.74
+  },
+  {
+   "w": "seguida",
+   "start": 64.78,
+   "end": 65.22
+  },
+  {
+   "w": "por",
+   "start": 65.22,
+   "end": 65.44
+  },
+  {
+   "w": "dos",
+   "start": 65.44,
+   "end": 65.62
+  },
+  {
+   "w": "hombres",
+   "start": 65.62,
+   "end": 65.96
+  },
+  {
+   "w": "con",
+   "start": 65.96,
+   "end": 66.22
+  },
+  {
+   "w": "abrigos.",
+   "start": 66.22,
+   "end": 66.82
+  },
+  {
+   "w": "La",
+   "start": 67.34,
+   "end": 67.46
+  },
+  {
+   "w": "policía",
+   "start": 67.46,
+   "end": 67.88
+  },
+  {
+   "w": "le",
+   "start": 67.88,
+   "end": 68.0
+  },
+  {
+   "w": "dijo",
+   "start": 68.0,
+   "end": 68.24
+  },
+  {
+   "w": "que",
+   "start": 68.24,
+   "end": 68.42
+  },
+  {
+   "w": "lo",
+   "start": 68.42,
+   "end": 68.54
+  },
+  {
+   "w": "olvidara.",
+   "start": 68.54,
+   "end": 69.04
+  },
+  {
+   "w": "¿Era",
+   "start": 69.4,
+   "end": 69.56
+  },
+  {
+   "w": "una",
+   "start": 69.56,
+   "end": 69.74
+  },
+  {
+   "w": "espía?",
+   "start": 69.74,
+   "end": 70.2
+  },
+  {
+   "w": "¿Huía",
+   "start": 70.7,
+   "end": 71.0
+  },
+  {
+   "w": "de",
+   "start": 71.0,
+   "end": 71.16
+  },
+  {
+   "w": "alguien?",
+   "start": 71.16,
+   "end": 71.44
+  },
+  {
+   "w": "¿O",
+   "start": 72.12,
+   "end": 72.32
+  },
+  {
+   "w": "sabía",
+   "start": 72.32,
+   "end": 72.66
+  },
+  {
+   "w": "algo",
+   "start": 72.66,
+   "end": 72.92
+  },
+  {
+   "w": "que",
+   "start": 72.92,
+   "end": 73.1
+  },
+  {
+   "w": "no",
+   "start": 73.1,
+   "end": 73.32
+  },
+  {
+   "w": "debía",
+   "start": 73.32,
+   "end": 73.66
+  },
+  {
+   "w": "saber?",
+   "start": 73.66,
+   "end": 74.0
+  },
+  {
+   "w": "La",
+   "start": 74.68,
+   "end": 74.8
+  },
+  {
+   "w": "enterraron",
+   "start": 74.8,
+   "end": 75.32
+  },
+  {
+   "w": "sin",
+   "start": 75.32,
+   "end": 75.5
+  },
+  {
+   "w": "nombre",
+   "start": 75.5,
+   "end": 75.9
+  },
+  {
+   "w": "en",
+   "start": 75.9,
+   "end": 76.4
+  },
+  {
+   "w": "un",
+   "start": 76.4,
+   "end": 76.52
+  },
+  {
+   "w": "ataúd",
+   "start": 76.52,
+   "end": 77.02
+  },
+  {
+   "w": "de",
+   "start": 77.02,
+   "end": 77.18
+  },
+  {
+   "w": "metal,",
+   "start": 77.18,
+   "end": 77.62
+  },
+  {
+   "w": "por",
+   "start": 78.18,
+   "end": 78.44
+  },
+  {
+   "w": "si",
+   "start": 78.44,
+   "end": 78.58
+  },
+  {
+   "w": "algún",
+   "start": 78.58,
+   "end": 78.8
+  },
+  {
+   "w": "día",
+   "start": 78.8,
+   "end": 79.08
+  },
+  {
+   "w": "alguien",
+   "start": 79.08,
+   "end": 79.42
+  },
+  {
+   "w": "venía",
+   "start": 79.42,
+   "end": 79.8
+  },
+  {
+   "w": "a",
+   "start": 79.8,
+   "end": 79.9
+  },
+  {
+   "w": "buscarla.",
+   "start": 79.9,
+   "end": 80.56
+  },
+  {
+   "w": "Hasta",
+   "start": 80.86,
+   "end": 81.12
+  },
+  {
+   "w": "hoy",
+   "start": 81.12,
+   "end": 81.48
+  },
+  {
+   "w": "nadie",
+   "start": 81.48,
+   "end": 82.08
+  },
+  {
+   "w": "ha",
+   "start": 82.08,
+   "end": 82.34
+  },
+  {
+   "w": "venido.",
+   "start": 82.34,
+   "end": 82.74
+  },
+  {
+   "w": "¿Quién",
+   "start": 83.12,
+   "end": 83.34
+  },
+  {
+   "w": "crees",
+   "start": 83.34,
+   "end": 83.64
+  },
+  {
+   "w": "que",
+   "start": 83.64,
+   "end": 83.78
+  },
+  {
+   "w": "era",
+   "start": 83.78,
+   "end": 83.96
+  },
+  {
+   "w": "la",
+   "start": 83.96,
+   "end": 84.08
+  },
+  {
+   "w": "mujer",
+   "start": 84.08,
+   "end": 84.46
+  },
+  {
+   "w": "de",
+   "start": 84.46,
+   "end": 84.64
+  },
+  {
+   "w": "Isdal?",
+   "start": 84.64,
+   "end": 85.02
+  }
+ ]
+}
