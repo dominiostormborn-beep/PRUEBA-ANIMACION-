@@ -167,7 +167,7 @@ class Character:
                  body_color=INK, shoe_color=None, height=1.0, head_size=1.0,
                  seed=0, style="normal", eyes="normal", silhouette=False, ojeras=None, light="arriba",
                  cast_shadow=None, arms=1.0, fear=None, rim=None, hair=None, legs_color=None, espalda=False, beard=None, garment=None,
-                 face_shadow=0.0):
+                 face_shadow=0.0, skis=None):
         self.name = name
         self.color = PALETTE.get(color, color) if isinstance(color, str) else color
         self.x, self.y, self.scale = x, y, scale
@@ -180,6 +180,7 @@ class Character:
         self.beard = beard                # "#RRGGBB" -> barba corta + bigote (sólo personajes adultos que la tengan)
         self.espalda = espalda            # visto de espaldas: sin cara, todo cabello
         self.face_shadow = face_shadow    # 0..1: sombra que tapa ojos y nariz (rostro desconocido)
+        self.skis = skis                  # color ARGB de los esquís (None = sin esquís)
         self.shoe_color = shoe_color or shade(self.color, -0.55)
         self.height = height      # alarga piernas/torso
         self.head_size = head_size
@@ -424,6 +425,17 @@ class Character:
             shoe = skia.Rect.MakeXYWH(e[0] - 16, e[1] - 16, 50, 26)
             canvas.drawRoundRect(shoe, 13, 13, paint_fill(self.shoe_color))
             canvas.drawRoundRect(shoe, 13, 13, paint_stroke(self._ink(), 5))
+            if self.skis:
+                sc_ = PALETTE["sombra"] if self.silhouette else self.skis
+                if front:
+                    sk = skia.Rect.MakeXYWH(e[0] - 14, e[1] + 4, 40, 44)
+                else:
+                    sk = skia.Rect.MakeXYWH(e[0] - 150, e[1] + 8, 330, 16)
+                canvas.drawRoundRect(sk, 8, 8, paint_fill(sc_))
+                canvas.drawRoundRect(sk, 8, 8, paint_stroke(self._ink(), 4))
+                if not front:      # punta curvada hacia arriba
+                    tip = skia.Path(); tip.moveTo(e[0] + 176, e[1] + 14); tip.quadTo(e[0] + 206, e[1] + 12, e[0] + 212, e[1] - 12)
+                    canvas.drawPath(tip, paint_stroke(self._ink(), 8))
 
         # --- torso
         tp = skia.Path()

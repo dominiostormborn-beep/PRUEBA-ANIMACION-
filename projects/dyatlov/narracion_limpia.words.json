@@ -1,0 +1,1060 @@
+{
+ "language": "es",
+ "words": [
+  {
+   "w": "Algo",
+   "start": 0.0,
+   "end": 0.32
+  },
+  {
+   "w": "los",
+   "start": 0.32,
+   "end": 0.52
+  },
+  {
+   "w": "asustó,",
+   "start": 0.52,
+   "end": 1.12
+  },
+  {
+   "w": "más",
+   "start": 1.62,
+   "end": 1.92
+  },
+  {
+   "w": "que",
+   "start": 1.92,
+   "end": 2.08
+  },
+  {
+   "w": "morir",
+   "start": 2.08,
+   "end": 2.38
+  },
+  {
+   "w": "congelados.",
+   "start": 2.38,
+   "end": 3.08
+  },
+  {
+   "w": "Un",
+   "start": 3.68,
+   "end": 3.94
+  },
+  {
+   "w": "grupo",
+   "start": 3.94,
+   "end": 4.12
+  },
+  {
+   "w": "de",
+   "start": 4.12,
+   "end": 4.32
+  },
+  {
+   "w": "estudiantes,",
+   "start": 4.32,
+   "end": 4.86
+  },
+  {
+   "w": "Montes",
+   "start": 5.2,
+   "end": 5.62
+  },
+  {
+   "w": "Urales,",
+   "start": 5.62,
+   "end": 6.18
+  },
+  {
+   "w": "Rusia,",
+   "start": 6.52,
+   "end": 6.78
+  },
+  {
+   "w": "febrero",
+   "start": 7.42,
+   "end": 7.8
+  },
+  {
+   "w": "de",
+   "start": 7.8,
+   "end": 7.94
+  },
+  {
+   "w": "1959,",
+   "start": 7.94,
+   "end": 9.24
+  },
+  {
+   "w": "guiados",
+   "start": 10.32,
+   "end": 10.72
+  },
+  {
+   "w": "por",
+   "start": 10.72,
+   "end": 11.0
+  },
+  {
+   "w": "Igor",
+   "start": 11.0,
+   "end": 11.44
+  },
+  {
+   "w": "Dyatlov,",
+   "start": 11.44,
+   "end": 12.1
+  },
+  {
+   "w": "acampó",
+   "start": 12.72,
+   "end": 13.14
+  },
+  {
+   "w": "en",
+   "start": 13.14,
+   "end": 13.2
+  },
+  {
+   "w": "la",
+   "start": 13.2,
+   "end": 13.3
+  },
+  {
+   "w": "ladera",
+   "start": 13.3,
+   "end": 13.6
+  },
+  {
+   "w": "de",
+   "start": 13.6,
+   "end": 13.74
+  },
+  {
+   "w": "una",
+   "start": 13.74,
+   "end": 13.86
+  },
+  {
+   "w": "montaña",
+   "start": 13.86,
+   "end": 14.38
+  },
+  {
+   "w": "que",
+   "start": 14.38,
+   "end": 14.5
+  },
+  {
+   "w": "los",
+   "start": 14.5,
+   "end": 14.66
+  },
+  {
+   "w": "locales",
+   "start": 14.66,
+   "end": 15.12
+  },
+  {
+   "w": "llamaban",
+   "start": 15.12,
+   "end": 15.66
+  },
+  {
+   "w": "la",
+   "start": 15.66,
+   "end": 16.16
+  },
+  {
+   "w": "Montaña",
+   "start": 16.16,
+   "end": 16.78
+  },
+  {
+   "w": "Muerta.",
+   "start": 16.78,
+   "end": 17.44
+  },
+  {
+   "w": "Esa",
+   "start": 17.82,
+   "end": 18.04
+  },
+  {
+   "w": "noche",
+   "start": 18.04,
+   "end": 18.28
+  },
+  {
+   "w": "algo",
+   "start": 18.28,
+   "end": 18.94
+  },
+  {
+   "w": "pasó,",
+   "start": 18.94,
+   "end": 19.3
+  },
+  {
+   "w": "cortaron",
+   "start": 19.74,
+   "end": 20.1
+  },
+  {
+   "w": "su",
+   "start": 20.1,
+   "end": 20.28
+  },
+  {
+   "w": "tienda",
+   "start": 20.28,
+   "end": 20.52
+  },
+  {
+   "w": "desde",
+   "start": 20.52,
+   "end": 20.76
+  },
+  {
+   "w": "adentro",
+   "start": 20.76,
+   "end": 21.34
+  },
+  {
+   "w": "y",
+   "start": 21.34,
+   "end": 21.74
+  },
+  {
+   "w": "corrieron",
+   "start": 21.74,
+   "end": 22.18
+  },
+  {
+   "w": "hacia",
+   "start": 22.18,
+   "end": 22.36
+  },
+  {
+   "w": "la",
+   "start": 22.36,
+   "end": 22.5
+  },
+  {
+   "w": "oscuridad,",
+   "start": 22.5,
+   "end": 23.04
+  },
+  {
+   "w": "descalzos.",
+   "start": 23.54,
+   "end": 24.24
+  },
+  {
+   "w": "Algunos",
+   "start": 24.9,
+   "end": 25.58
+  },
+  {
+   "w": "casi",
+   "start": 25.58,
+   "end": 25.86
+  },
+  {
+   "w": "sin",
+   "start": 25.86,
+   "end": 26.18
+  },
+  {
+   "w": "ropa,",
+   "start": 26.18,
+   "end": 26.58
+  },
+  {
+   "w": "semanas",
+   "start": 26.94,
+   "end": 27.46
+  },
+  {
+   "w": "después.",
+   "start": 27.46,
+   "end": 27.92
+  },
+  {
+   "w": "Los",
+   "start": 28.4,
+   "end": 28.64
+  },
+  {
+   "w": "rescatistas",
+   "start": 28.64,
+   "end": 29.2
+  },
+  {
+   "w": "encontraron",
+   "start": 29.2,
+   "end": 29.88
+  },
+  {
+   "w": "a",
+   "start": 29.88,
+   "end": 30.0
+  },
+  {
+   "w": "cinco",
+   "start": 30.0,
+   "end": 30.22
+  },
+  {
+   "w": "de",
+   "start": 30.22,
+   "end": 30.44
+  },
+  {
+   "w": "ellos",
+   "start": 30.44,
+   "end": 30.66
+  },
+  {
+   "w": "en",
+   "start": 30.66,
+   "end": 30.86
+  },
+  {
+   "w": "la",
+   "start": 30.86,
+   "end": 30.98
+  },
+  {
+   "w": "nieve,",
+   "start": 30.98,
+   "end": 31.32
+  },
+  {
+   "w": "fallecieron",
+   "start": 31.82,
+   "end": 32.3
+  },
+  {
+   "w": "de",
+   "start": 32.3,
+   "end": 32.48
+  },
+  {
+   "w": "frío,",
+   "start": 32.48,
+   "end": 32.8
+  },
+  {
+   "w": "pero",
+   "start": 33.16,
+   "end": 33.26
+  },
+  {
+   "w": "los",
+   "start": 33.26,
+   "end": 33.46
+  },
+  {
+   "w": "otros",
+   "start": 33.46,
+   "end": 33.64
+  },
+  {
+   "w": "cuatro",
+   "start": 33.64,
+   "end": 34.02
+  },
+  {
+   "w": "aparecieron",
+   "start": 34.02,
+   "end": 34.88
+  },
+  {
+   "w": "meses",
+   "start": 34.88,
+   "end": 35.1
+  },
+  {
+   "w": "después,",
+   "start": 35.1,
+   "end": 35.52
+  },
+  {
+   "w": "en",
+   "start": 36.06,
+   "end": 36.22
+  },
+  {
+   "w": "un",
+   "start": 36.22,
+   "end": 36.34
+  },
+  {
+   "w": "barranco,",
+   "start": 36.34,
+   "end": 36.92
+  },
+  {
+   "w": "bajo",
+   "start": 37.26,
+   "end": 37.48
+  },
+  {
+   "w": "la",
+   "start": 37.48,
+   "end": 37.68
+  },
+  {
+   "w": "nieve.",
+   "start": 37.68,
+   "end": 38.16
+  },
+  {
+   "w": "Lo",
+   "start": 38.66,
+   "end": 38.72
+  },
+  {
+   "w": "inexplicable,",
+   "start": 38.72,
+   "end": 39.58
+  },
+  {
+   "w": "tenían",
+   "start": 39.96,
+   "end": 40.18
+  },
+  {
+   "w": "el",
+   "start": 40.18,
+   "end": 40.42
+  },
+  {
+   "w": "cráneo",
+   "start": 40.42,
+   "end": 40.66
+  },
+  {
+   "w": "y",
+   "start": 40.66,
+   "end": 40.78
+  },
+  {
+   "w": "las",
+   "start": 40.78,
+   "end": 40.9
+  },
+  {
+   "w": "costillas",
+   "start": 40.9,
+   "end": 41.28
+  },
+  {
+   "w": "destrozados.",
+   "start": 41.28,
+   "end": 42.0
+  },
+  {
+   "w": "El",
+   "start": 42.56,
+   "end": 42.7
+  },
+  {
+   "w": "médico",
+   "start": 42.7,
+   "end": 42.88
+  },
+  {
+   "w": "dijo",
+   "start": 42.88,
+   "end": 43.34
+  },
+  {
+   "w": "que",
+   "start": 43.34,
+   "end": 43.68
+  },
+  {
+   "w": "era",
+   "start": 43.68,
+   "end": 43.82
+  },
+  {
+   "w": "como",
+   "start": 43.82,
+   "end": 44.04
+  },
+  {
+   "w": "el",
+   "start": 44.04,
+   "end": 44.16
+  },
+  {
+   "w": "impacto",
+   "start": 44.16,
+   "end": 44.5
+  },
+  {
+   "w": "de",
+   "start": 44.5,
+   "end": 44.74
+  },
+  {
+   "w": "un",
+   "start": 44.74,
+   "end": 44.88
+  },
+  {
+   "w": "auto",
+   "start": 44.88,
+   "end": 45.12
+  },
+  {
+   "w": "a",
+   "start": 45.12,
+   "end": 45.28
+  },
+  {
+   "w": "toda",
+   "start": 45.28,
+   "end": 45.42
+  },
+  {
+   "w": "velocidad,",
+   "start": 45.42,
+   "end": 45.98
+  },
+  {
+   "w": "pero",
+   "start": 46.48,
+   "end": 46.64
+  },
+  {
+   "w": "por",
+   "start": 46.64,
+   "end": 46.82
+  },
+  {
+   "w": "fuera,",
+   "start": 46.82,
+   "end": 47.18
+  },
+  {
+   "w": "no",
+   "start": 47.62,
+   "end": 47.72
+  },
+  {
+   "w": "tenían",
+   "start": 47.72,
+   "end": 47.98
+  },
+  {
+   "w": "ni",
+   "start": 47.98,
+   "end": 48.2
+  },
+  {
+   "w": "un",
+   "start": 48.2,
+   "end": 48.28
+  },
+  {
+   "w": "rasguño",
+   "start": 48.28,
+   "end": 48.78
+  },
+  {
+   "w": "ni",
+   "start": 48.78,
+   "end": 48.92
+  },
+  {
+   "w": "golpe.",
+   "start": 48.92,
+   "end": 49.28
+  },
+  {
+   "w": "A",
+   "start": 49.7,
+   "end": 49.84
+  },
+  {
+   "w": "una",
+   "start": 49.84,
+   "end": 49.94
+  },
+  {
+   "w": "de",
+   "start": 49.94,
+   "end": 50.04
+  },
+  {
+   "w": "las",
+   "start": 50.04,
+   "end": 50.18
+  },
+  {
+   "w": "jóvenes",
+   "start": 50.18,
+   "end": 50.48
+  },
+  {
+   "w": "le",
+   "start": 50.48,
+   "end": 50.76
+  },
+  {
+   "w": "faltaban",
+   "start": 50.76,
+   "end": 51.22
+  },
+  {
+   "w": "los",
+   "start": 51.22,
+   "end": 51.36
+  },
+  {
+   "w": "ojos",
+   "start": 51.36,
+   "end": 51.68
+  },
+  {
+   "w": "y",
+   "start": 51.68,
+   "end": 52.28
+  },
+  {
+   "w": "la",
+   "start": 52.28,
+   "end": 52.4
+  },
+  {
+   "w": "lengua.",
+   "start": 52.4,
+   "end": 52.84
+  },
+  {
+   "w": "Y",
+   "start": 53.2,
+   "end": 53.26
+  },
+  {
+   "w": "en",
+   "start": 53.26,
+   "end": 53.34
+  },
+  {
+   "w": "algunas",
+   "start": 53.34,
+   "end": 53.6
+  },
+  {
+   "w": "de",
+   "start": 53.6,
+   "end": 53.8
+  },
+  {
+   "w": "sus",
+   "start": 53.8,
+   "end": 53.96
+  },
+  {
+   "w": "prendas",
+   "start": 53.96,
+   "end": 54.36
+  },
+  {
+   "w": "encontraron",
+   "start": 54.36,
+   "end": 55.0
+  },
+  {
+   "w": "rastros",
+   "start": 55.0,
+   "end": 55.42
+  },
+  {
+   "w": "de",
+   "start": 55.42,
+   "end": 55.54
+  },
+  {
+   "w": "radiación.",
+   "start": 55.54,
+   "end": 56.06
+  },
+  {
+   "w": "Las",
+   "start": 56.06,
+   "end": 56.56
+  },
+  {
+   "w": "teorías",
+   "start": 56.56,
+   "end": 56.86
+  },
+  {
+   "w": "no",
+   "start": 56.86,
+   "end": 57.12
+  },
+  {
+   "w": "pararon.",
+   "start": 57.12,
+   "end": 57.64
+  },
+  {
+   "w": "Un",
+   "start": 58.0,
+   "end": 58.2
+  },
+  {
+   "w": "yeti,",
+   "start": 58.2,
+   "end": 58.66
+  },
+  {
+   "w": "una",
+   "start": 59.08,
+   "end": 59.2
+  },
+  {
+   "w": "prueba",
+   "start": 59.2,
+   "end": 59.44
+  },
+  {
+   "w": "militar",
+   "start": 59.44,
+   "end": 59.92
+  },
+  {
+   "w": "secreta,",
+   "start": 59.92,
+   "end": 60.58
+  },
+  {
+   "w": "luces",
+   "start": 61.0,
+   "end": 61.24
+  },
+  {
+   "w": "extrañas",
+   "start": 61.24,
+   "end": 61.86
+  },
+  {
+   "w": "en",
+   "start": 61.86,
+   "end": 62.06
+  },
+  {
+   "w": "el",
+   "start": 62.06,
+   "end": 62.2
+  },
+  {
+   "w": "cielo,",
+   "start": 62.2,
+   "end": 62.56
+  },
+  {
+   "w": "eran",
+   "start": 63.12,
+   "end": 63.38
+  },
+  {
+   "w": "diez.",
+   "start": 63.38,
+   "end": 63.66
+  },
+  {
+   "w": "Uno",
+   "start": 64.22,
+   "end": 64.44
+  },
+  {
+   "w": "se",
+   "start": 64.44,
+   "end": 64.6
+  },
+  {
+   "w": "regresó",
+   "start": 64.6,
+   "end": 64.98
+  },
+  {
+   "w": "al",
+   "start": 64.98,
+   "end": 65.08
+  },
+  {
+   "w": "inicio",
+   "start": 65.08,
+   "end": 65.34
+  },
+  {
+   "w": "del",
+   "start": 65.34,
+   "end": 65.5
+  },
+  {
+   "w": "viaje",
+   "start": 65.5,
+   "end": 65.76
+  },
+  {
+   "w": "porque",
+   "start": 65.76,
+   "end": 66.14
+  },
+  {
+   "w": "se",
+   "start": 66.14,
+   "end": 66.34
+  },
+  {
+   "w": "sintió",
+   "start": 66.34,
+   "end": 66.68
+  },
+  {
+   "w": "enfermo,",
+   "start": 66.68,
+   "end": 67.3
+  },
+  {
+   "w": "y",
+   "start": 67.88,
+   "end": 67.96
+  },
+  {
+   "w": "fue",
+   "start": 67.96,
+   "end": 68.1
+  },
+  {
+   "w": "el",
+   "start": 68.1,
+   "end": 68.56
+  },
+  {
+   "w": "único",
+   "start": 68.56,
+   "end": 68.9
+  },
+  {
+   "w": "que",
+   "start": 68.9,
+   "end": 69.16
+  },
+  {
+   "w": "volvió",
+   "start": 69.16,
+   "end": 69.6
+  },
+  {
+   "w": "a",
+   "start": 69.6,
+   "end": 69.7
+  },
+  {
+   "w": "casa.",
+   "start": 69.7,
+   "end": 70.04
+  },
+  {
+   "w": "En",
+   "start": 70.42,
+   "end": 70.56
+  },
+  {
+   "w": "2020,",
+   "start": 70.56,
+   "end": 71.12
+  },
+  {
+   "w": "Rusia",
+   "start": 71.62,
+   "end": 71.8
+  },
+  {
+   "w": "concluyó",
+   "start": 71.8,
+   "end": 72.34
+  },
+  {
+   "w": "que",
+   "start": 72.34,
+   "end": 72.44
+  },
+  {
+   "w": "fue",
+   "start": 72.44,
+   "end": 72.64
+  },
+  {
+   "w": "una",
+   "start": 72.64,
+   "end": 72.94
+  },
+  {
+   "w": "avalancha,",
+   "start": 72.94,
+   "end": 73.72
+  },
+  {
+   "w": "pero",
+   "start": 74.12,
+   "end": 74.34
+  },
+  {
+   "w": "uno",
+   "start": 74.34,
+   "end": 74.52
+  },
+  {
+   "w": "de",
+   "start": 74.52,
+   "end": 74.64
+  },
+  {
+   "w": "los",
+   "start": 74.64,
+   "end": 74.74
+  },
+  {
+   "w": "científicos",
+   "start": 74.74,
+   "end": 75.7
+  },
+  {
+   "w": "admitió",
+   "start": 75.7,
+   "end": 76.44
+  },
+  {
+   "w": "que",
+   "start": 76.44,
+   "end": 76.56
+  },
+  {
+   "w": "hay",
+   "start": 76.56,
+   "end": 76.72
+  },
+  {
+   "w": "partes",
+   "start": 76.72,
+   "end": 77.14
+  },
+  {
+   "w": "de",
+   "start": 77.14,
+   "end": 77.4
+  },
+  {
+   "w": "este",
+   "start": 77.4,
+   "end": 77.6
+  },
+  {
+   "w": "misterio",
+   "start": 77.6,
+   "end": 78.08
+  },
+  {
+   "w": "que",
+   "start": 78.08,
+   "end": 78.22
+  },
+  {
+   "w": "nunca",
+   "start": 78.22,
+   "end": 78.56
+  },
+  {
+   "w": "se",
+   "start": 78.56,
+   "end": 78.86
+  },
+  {
+   "w": "van",
+   "start": 78.86,
+   "end": 79.0
+  },
+  {
+   "w": "a",
+   "start": 79.0,
+   "end": 79.12
+  },
+  {
+   "w": "explicar,",
+   "start": 79.12,
+   "end": 79.54
+  },
+  {
+   "w": "porque",
+   "start": 80.04,
+   "end": 80.24
+  },
+  {
+   "w": "nadie",
+   "start": 80.24,
+   "end": 80.58
+  },
+  {
+   "w": "sobrevivió",
+   "start": 80.58,
+   "end": 81.32
+  },
+  {
+   "w": "para",
+   "start": 81.32,
+   "end": 81.54
+  },
+  {
+   "w": "contarlo.",
+   "start": 81.54,
+   "end": 82.26
+  },
+  {
+   "w": "¿Qué",
+   "start": 83.02,
+   "end": 83.12
+  },
+  {
+   "w": "crees",
+   "start": 83.12,
+   "end": 83.4
+  },
+  {
+   "w": "que",
+   "start": 83.4,
+   "end": 83.5
+  },
+  {
+   "w": "les",
+   "start": 83.5,
+   "end": 83.64
+  },
+  {
+   "w": "pasó",
+   "start": 83.64,
+   "end": 83.92
+  },
+  {
+   "w": "esa",
+   "start": 83.92,
+   "end": 84.24
+  },
+  {
+   "w": "noche?",
+   "start": 84.24,
+   "end": 84.54
+  }
+ ]
+}

@@ -215,6 +215,25 @@ def draw_prop(canvas, name, t=0.0, held=False, scale=1.0):
         canvas.drawCircle(0, -92, 46 * fl, g)
         p = skia.Path(); p.moveTo(0, -112 * fl + 10); p.quadTo(14, -86, 0, -74); p.quadTo(-14, -86, 0, -112 * fl + 10)
         canvas.drawPath(p, paint_fill(0xFFFFC34D))
+    elif name == "mapa":
+        # mapa de papel desplegado con ruta roja punteada (sostenido delante del cuerpo)
+        canvas.rotate(-8)
+        pts = [(-40, -150), (60, -160), (150, -146), (150, -10), (60, -22), (-40, -8)]
+        p = skia.Path(); p.moveTo(*pts[0])
+        for q in pts[1:]:
+            p.lineTo(*q)
+        p.close()
+        _shape(canvas, p, 0xFFE9E2CC, 5)
+        canvas.drawLine(60, -160, 60, -22, paint_stroke(0xFFB8AF98, 3))
+        for k in range(3):     # curvas de nivel
+            cp = skia.Path(); cp.moveTo(-28, -120 + k * 30); cp.cubicTo(10, -140 + k * 30, 70, -90 + k * 26, 140, -120 + k * 30)
+            canvas.drawPath(cp, paint_stroke(0xFF8FA6B8, 3))
+        rp = skia.Path(); rp.moveTo(-26, -30); rp.cubicTo(20, -60, 40, -110, 120, -128)
+        st = paint_stroke(0xFFD0352B, 5)
+        st.setPathEffect(skia.DashPathEffect.Make([12, 8], 0))
+        canvas.drawPath(rp, st)
+        canvas.drawLine(112, -136, 128, -120, paint_stroke(0xFFD0352B, 5))
+        canvas.drawLine(128, -136, 112, -120, paint_stroke(0xFFD0352B, 5))
     elif name == "cartel":
         canvas.drawLine(0, 20, 0, -160, paint_stroke(INK, 14)); canvas.drawLine(0, 20, 0, -160, paint_stroke(0xFFB57A45, 7))
         _rrect(canvas, -80, -260, 160, 100, 8, WHITE)
