@@ -745,6 +745,73 @@ def tension_fria(d=10.0):
     return _norm(y, 0.5)
 
 
+def rasgar(d=0.7):
+    """Lona que se rasga: ráfagas de ruido medio-agudo con textura de fibras."""
+    n = int(SR * d)
+    t = np.arange(n) / SR
+    x = _bp(_noise(d), 900, 5000)
+    grit = (_rng.random(n) < 0.012).astype(float)
+    grit = np.convolve(grit, np.hanning(60), "same")
+    env = np.clip(t / 0.04, 0, 1) * np.exp(-1.8 * t / d) * (0.6 + 0.4 * np.sin(t * 60) ** 2)
+    return _norm((x * 0.7 + grit * x * 4) * env, 0.9)
+
+
+def perros(n=3, gap=0.55):
+    """Ladridos de perros a lo lejos (pasa-bajas + reverberación)."""
+    d = n * gap + 1.2
+    y = np.zeros(int(SR * d))
+    for k in range(n):
+        dd = 0.16
+        t = _t(dd)
+        f = 420 + 60 * _rng.random()
+        f_t = f * (1 + 0.35 * np.exp(-t / 0.03))
+        ph = 2 * np.pi * np.cumsum(f_t) / SR
+        bark = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3.1 * ph)) * _env(len(t), 0.01, 0.12, 3.0)
+        bark += _bp(_noise(dd), 600, 2500) * _env(len(t), 0.005, 0.08) * 0.5
+        i = int(SR * (k * gap + _rng.uniform(0, 0.12)))
+        y[i:i + len(bark)] += bark
+    y = _lp_fast(y, 1300)
+    return _norm(reverb(y, decay=1.6, wet=0.55), 0.8)
+
+
+def geiger(d=1.4, rate=14.0):
+    """Clics graves de contador Geiger (irregulares, poisson)."""
+    n = int(SR * d)
+    y = np.zeros(n)
+    tt = 0.0
+    while True:
+        tt += _rng.exponential(1.0 / rate)
+        if tt >= d - 0.02:
+            break
+        i = int(tt * SR)
+        cl = _hp_fast(_noise(0.012), 400) * _env(int(SR * 0.012), 0.0005, 0.004)
+        y[i:i + len(cl)] += cl * _rng.uniform(0.6, 1.0)
+    return _norm(_lp_fast(y, 3500), 0.85)
+
+
+def rugido(d=2.2):
+    """Rugido grave de criatura: tono gutural con vibrato, ruido áspero y cola de reverb."""
+    t = _t(d)
+    f = 70 + 40 * np.sin(np.pi * np.clip(t / d, 0, 1)) + 8 * np.sin(t * 37)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sign(np.sin(ph)) * 0.35 + np.sin(2 * ph) * 0.4 + np.sin(3 * ph) * 0.25
+    rough = _bp(_noise(d), 120, 1400) * (0.6 + 0.4 * np.sin(t * 90))
+    env = np.clip(t / 0.18, 0, 1) * np.clip((d - t) / 0.7, 0, 1)
+    y = (_lp_fast(tone, 900) * 0.8 + rough * 0.7) * env
+    return _norm(reverb(y, decay=2.4, wet=0.4), 0.9)
+
+
+def linterna_off():
+    """Clic de linterna que se apaga + zumbido que se corta."""
+    a = click()
+    t = _t(0.25)
+    b = np.sin(2 * np.pi * 120 * t) * np.exp(-t / 0.05) * 0.3
+    y = np.zeros(max(len(a), len(b)))
+    y[: len(a)] += a
+    y[: len(b)] += b
+    return _norm(y, 0.8)
+
+
 def _loudness(x, win=0.4):
     """Nivel de un sonido: RMS máximo en ventanas de 400 ms (loudness de corto plazo)."""
     n = int(SR * win)
@@ -769,7 +836,8 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            andes_ceremonia=lambda: andes(24.0, bpm=66, seed=1),
            grava=grava, grava_corta=lambda: grava(3, 0.4), fuego=fuego, fosforo=fosforo, tren_lejano=tren_lejano,
            cierre_maleta=cierre_maleta, maquina_escribir=maquina_escribir, campana_hotel=campana_hotel, pala=pala,
-           sello=sello, papel=papel, pastillas=pastillas, golpe_grave=golpe_grave, tension_fria=tension_fria)
+           sello=sello, papel=papel, pastillas=pastillas, golpe_grave=golpe_grave, tension_fria=tension_fria,
+           rasgar=rasgar, perros=perros, geiger=geiger, rugido=rugido, linterna_off=linterna_off)
 AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
            "fuego", "tension_fria", "tren_lejano"}

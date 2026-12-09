@@ -117,6 +117,23 @@ def draw_hat(canvas, kind, t=0.0):
         _shape(canvas, p, 0xFF2C2940)
         canvas.drawLine(0, -132, 110, -120, paint_stroke(0xFFFFC23A, 5))
         canvas.drawLine(110, -120, 112, -70 + 6 * math.sin(t * 4), paint_stroke(0xFFFFC23A, 5))
+    elif kind == "ushanka":     # gorro soviético de piel con orejeras
+        c = int(col, 16) | 0xFF000000 if col else 0xFF4A3E34
+        fur = shade(c, 0.25)
+        for sx in (-1, 1):      # orejeras
+            ear = skia.Rect.MakeXYWH(sx * 104 - 30, -70, 60, 110)
+            canvas.drawRoundRect(ear, 26, 26, paint_fill(fur)); canvas.drawRoundRect(ear, 26, 26, paint_stroke(INK, 5))
+        p = skia.Path(); p.moveTo(-104, -70); p.cubicTo(-104, -190, 104, -190, 104, -70); p.close()
+        _shape(canvas, p, c)
+        _rrect(canvas, -116, -96, 232, 40, 18, fur)
+        for k in range(-4, 5):
+            canvas.drawLine(k * 26, -92, k * 26 + 4, -62, paint_stroke(shade(fur, -0.2), 3))
+    elif kind == "casco_sov":   # casco militar soviético
+        c = int(col, 16) | 0xFF000000 if col else 0xFF3E4A3A
+        p = skia.Path(); p.moveTo(-124, -50); p.cubicTo(-120, -200, 120, -200, 124, -50)
+        p.quadTo(0, -70, -124, -50); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(-80, -120, -20, -150, paint_stroke(shade(c, 0.3), 6))
     elif kind == "policia":
         c = int(col, 16) | 0xFF000000 if col else 0xFF1F3C88
         p = skia.Path(); p.moveTo(-96, -78); p.lineTo(-120, -150); p.quadTo(0, -190, 120, -150); p.lineTo(96, -78); p.close()

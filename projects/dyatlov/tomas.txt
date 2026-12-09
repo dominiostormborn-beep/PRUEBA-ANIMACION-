@@ -1,0 +1,55 @@
+EL PASO DYATLOV — Horror2D · lista de tomas
+Duración: 86.00 s · 52 tomas · 1080x1920 · 30 fps · sin música
+
+01    0.00 -   0.95 s  (0.95 s)  Hook · ladera nevada de noche: tienda rasgada, siluetas descalzas corren hacia el bosque
+02    0.95 -   1.62 s  (0.67 s)  Hook · primer plano: pies en calcetines de lana hundiéndose en la nieve
+03    1.62 -   3.68 s  (2.06 s)  Hook · termómetro congelado baja a -25 °C, cristales de hielo cubren la pantalla — texto -25 °C → ¿QUÉ LOS ASUSTÓ? + golpe grave
+04    3.68 -   5.20 s  (1.52 s)  Grupo de estudiantes esquiando en fila, sonriendo (día cubierto)
+05    5.20 -   7.42 s  (2.22 s)  Panorámica de los Montes Urales nevados bajo nubes de tormenta; la fila de 9 cruza el campo — texto MONTES URALES · RUSIA · 1959
+06    7.42 -   8.90 s  (1.48 s)  Primer plano de tres jóvenes sonrientes con gorros de lana escarchados y vaho (febrero de 1959)
+07    8.90 -  10.32 s  (1.42 s)  La fila esquía entre pinos nevados dejando huellas (travelling)
+08   10.32 -  12.72 s  (2.40 s)  Igor Dyatlov (líder, 23 años) con el mapa en la mano; dos compañeros miran la ruta
+09   12.72 -  14.30 s  (1.58 s)  Al atardecer arman la tienda larga en la ladera nevada
+10   14.30 -  15.90 s  (1.60 s)  La montaña oscura bajo nubes de tormenta (los locales le temían)
+11   15.90 -  17.82 s  (1.92 s)  Zoom brusco a la cumbre; el viento se corta de golpe — texto LA MONTAÑA MUERTA
+12   17.82 -  19.74 s  (1.92 s)  Interior de la tienda con luz de linterna: despiertan sobresaltados
+13   19.74 -  21.34 s  (1.60 s)  Primer plano: un cuchillo rasga la lona DESDE ADENTRO y aparece la noche nevada
+14   21.34 -  23.30 s  (1.96 s)  Desde atrás: siluetas corren desde la tienda rasgada hacia el bosque oscuro
+15   23.30 -  24.90 s  (1.60 s)  Vista cenital: rastro de huellas de pies DESCALZOS (calcetines) que se pierde en la oscuridad
+16   24.90 -  26.90 s  (2.00 s)  Abrigos y un gorro abandonados en la nieve, el viento los cubre
+17   26.90 -  28.40 s  (1.50 s)  Una linterna cae en la nieve, parpadea y se apaga
+18   28.40 -  29.88 s  (1.48 s)  Rescatistas con perros y esquís llegan a la tienda vacía y semienterrada — texto 26 DE FEBRERO DE 1959
+19   29.88 -  31.70 s  (1.82 s)  Plano lejano (1.7 s): cinco siluetas negras sin rasgos en la nieve marcadas con banderitas rojas
+20   31.70 -  33.20 s  (1.50 s)  Un rescatista se quita el gorro en silencio; su compañero baja la mirada
+21   33.20 -  34.70 s  (1.50 s)  Fila de rescatistas sondea la nieve con varas largas: faltan cuatro
+22   34.70 -  36.20 s  (1.50 s)  Time-lapse: la nieve se derrite del invierno a la primavera — texto MAYO DE 1959
+23   36.20 -  37.70 s  (1.50 s)  Un barranco con un arroyo bajo la nieve vieja (paneo hacia abajo)
+24   37.70 -  39.30 s  (1.60 s)  Rescatistas cavan con palas en la nieve del barranco
+25   39.30 -  40.90 s  (1.60 s)  Expediente soviético: un sello rojo SECRETO cae sobre la carpeta (LO INEXPLICABLE)
+26   40.90 -  42.56 s  (1.66 s)  Radiografías estilizadas (cráneo y costillas en línea): se encienden grietas rojas — sin heridas
+27   42.56 -  44.50 s  (1.94 s)  El médico forense (con rostro, bata y lentes) señala la radiografía y explica
+28   44.50 -  46.48 s  (1.98 s)  Faros de un auto de los años 50 que se acercan a toda velocidad en la oscuridad; corte a blanco
+29   46.48 -  48.10 s  (1.62 s)  Diagrama médico limpio de una silueta humana: el escáner no encuentra marcas
+30   48.10 -  49.70 s  (1.60 s)  Mismo diagrama, más cerca: marcas verdes de 'sin lesión' — texto SIN UN RASGUÑO
+31   49.70 -  51.60 s  (1.90 s)  Informe forense con líneas tachadas en negro (el cuerpo y el rostro NO se muestran)
+32   51.60 -  53.10 s  (1.50 s)  Sello rojo CLASIFICADO golpea el informe
+33   53.10 -  54.55 s  (1.45 s)  Las prendas (sueter y pantalón) sobre la mesa del laboratorio bajo una lámpara fría
+34   54.55 -  56.06 s  (1.51 s)  Contador Geiger: la aguja salta con clics graves y la ropa brilla en verde — RADIACIÓN
+35   56.06 -  57.10 s  (1.04 s)  TEORÍA · YETI: una sombra gigante se levanta detrás de la tienda; dos ojos se encienden
+36   57.10 -  58.15 s  (1.05 s)  TEORÍA · YETI: primer plano, ojos brillando en la tormenta y aliento visible
+37   58.15 -  59.20 s  (1.05 s)  TEORÍA · YETI: plano completo, el yeti ruge con los brazos en alto en la tormenta de nieve
+38   59.20 -  61.00 s  (1.80 s)  TEORÍA · PRUEBA MILITAR: un misil estalla y su luz ilumina las montañas; siluetas de soldados soviéticos
+39   61.00 -  62.95 s  (1.95 s)  TEORÍA · LUCES EN EL CIELO: esferas naranjas brillantes flotan sobre la montaña de noche
+40   62.95 -  64.60 s  (1.65 s)  Los diez en fila sobre la nieve — texto ERAN 10
+41   64.60 -  66.30 s  (1.70 s)  Yuri Yudin se detiene, se despide con la mano y regresa; los demás siguen
+42   66.30 -  68.20 s  (1.90 s)  Los nueve siguen y desaparecen en la tormenta
+43   68.20 -  70.20 s  (2.00 s)  El único que volvió a casa: Yudin, solo, mira hacia atrás la montaña
+44   70.20 -  71.80 s  (1.60 s)  El expediente se reabre: sello 2020 sobre la carpeta
+45   71.80 -  73.60 s  (1.80 s)  Animación de avalancha: la placa de nieve se desliza hacia la tienda — CONCLUSIÓN OFICIAL: AVALANCHA
+46   73.60 -  75.70 s  (2.10 s)  Un científico admite en rueda de prensa que el misterio no está resuelto
+47   75.70 -  77.40 s  (1.70 s)  Tablero de pistas unido con hilo rojo y signos de interrogación: partes sin explicar
+48   77.40 -  79.40 s  (2.00 s)  La palabra AVALANCHA se agrieta y se parte (nunca se van a explicar)
+49   79.40 -  81.55 s  (2.15 s)  La tienda vacía y rasgada en la nieve; sólo el viento (nadie sobrevivió para contarlo)
+50   81.55 -  83.05 s  (1.50 s)  La Montaña Muerta de noche en la tormenta
+51   83.05 -  84.50 s  (1.45 s)  Dos ojos brillantes se abren un instante en la tormenta y desaparecen
+52   84.50 -  86.00 s  (1.50 s)  Negro — texto ¿QUÉ PASÓ ESA NOCHE?
