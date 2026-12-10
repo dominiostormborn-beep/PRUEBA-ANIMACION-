@@ -279,6 +279,34 @@ def draw_prop(canvas, name, t=0.0, held=False, scale=1.0):
         canvas.drawPath(rp, st)
         canvas.drawLine(112, -136, 128, -120, paint_stroke(0xFFD0352B, 5))
         canvas.drawLine(128, -136, 112, -120, paint_stroke(0xFFD0352B, 5))
+    elif name == "tamboril":
+        # tamboril medieval colgado, con baqueta
+        canvas.translate(0, 40)
+        _rrect(canvas, -70, -60, 140, 90, 20, 0xFF8A5A30)
+        canvas.drawOval(skia.Rect.MakeXYWH(-70, -76, 140, 34), paint_fill(0xFFE8D8B0)); canvas.drawOval(skia.Rect.MakeXYWH(-70, -76, 140, 34), paint_stroke(INK, 5))
+        for k in range(5):
+            canvas.drawLine(-60 + k * 30, -52, -45 + k * 30, 22, paint_stroke(0xFFE8D8B0, 3))
+        a = math.sin(t * 18) * 25
+        canvas.save(); canvas.translate(40, -70); canvas.rotate(-40 + a)
+        canvas.drawLine(0, 0, 0, -90, paint_stroke(INK, 10)); canvas.drawLine(0, 0, 0, -90, paint_stroke(0xFFC8A070, 5))
+        canvas.drawCircle(0, -94, 10, paint_fill(0xFFE8D8B0)); canvas.drawCircle(0, -94, 10, paint_stroke(INK, 4))
+        canvas.restore()
+    elif name == "flauta":
+        canvas.rotate(-55)
+        canvas.drawLine(0, 20, 0, -200, paint_stroke(INK, 18)); canvas.drawLine(0, 20, 0, -200, paint_stroke(0xFFC8A070, 11))
+        for k in range(5):
+            canvas.drawCircle(0, -40 - k * 30, 4, paint_fill(INK))
+    elif name == "gaita":
+        bag = skia.Path(); bag.addOval(skia.Rect.MakeXYWH(-70, -90, 120, 90))
+        _shape(canvas, bag, 0xFF6A4A2A)
+        for k, (dx, L) in enumerate(((-30, 150), (0, 190), (25, 120))):
+            canvas.drawLine(dx, -80, dx - 20 + k * 20, -80 - L, paint_stroke(INK, 12))
+            canvas.drawLine(dx, -80, dx - 20 + k * 20, -80 - L, paint_stroke(0xFF3A2414, 7))
+        canvas.drawLine(40, -40, 110, 20, paint_stroke(INK, 12)); canvas.drawLine(40, -40, 110, 20, paint_stroke(0xFF3A2414, 7))
+    elif name == "martillo":
+        canvas.rotate(-30 + math.sin(t * 14) * 35)
+        canvas.drawLine(0, 20, 0, -110, paint_stroke(INK, 14)); canvas.drawLine(0, 20, 0, -110, paint_stroke(0xFF9A6A3A, 8))
+        _rrect(canvas, -36, -136, 72, 32, 6, 0xFF6A6E78, 5)
     elif name == "cartel":
         canvas.drawLine(0, 20, 0, -160, paint_stroke(INK, 14)); canvas.drawLine(0, 20, 0, -160, paint_stroke(0xFFB57A45, 7))
         _rrect(canvas, -80, -260, 160, 100, 8, WHITE)
