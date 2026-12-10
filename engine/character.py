@@ -238,7 +238,7 @@ class Character:
 
         for (t0, t1, kind, p) in self.actions:
             fade = p.get("fade", 0.18)
-            if kind in ("walk", "run", "move", "jump_to", "turn", "scale_to"):
+            if kind in ("walk", "run", "move", "jump_to", "turn", "scale_to", "caer"):
                 # acciones que alteran la posición se mantienen después de terminar
                 if t < t0:
                     continue
@@ -317,6 +317,61 @@ class Character:
                     pose["lean"] = 4 if kind == "walk" else 16
                 elif "face" in p:
                     facing = p["face"]
+            elif kind == "bailar":
+                # baile espasmódico e inquietante: poses que saltan de golpe (brazos rígidos, cabeza caída, giros torpes)
+                if t <= t1 + fade:
+                    rate = p.get("rate", 4.5)
+                    sd = p.get("seed", self.seed) * 7.31
+                    k_ = p.get("k", 1.0)
+                    step = t * rate
+                    i0 = math.floor(step)
+                    fr = step - i0
+                    snap = min(1.0, fr / 0.28)
+                    snap = snap * snap * (3 - 2 * snap)
+
+                    def hsh(i, j):
+                        v = math.sin(i * 12.9898 + j * 78.233 + sd) * 43758.5453
+                        return v - math.floor(v)
+
+                    def val(j, lo, hi):
+                        a_ = lo + (hi - lo) * hsh(i0, j)
+                        b_ = lo + (hi - lo) * hsh(i0 + 1, j)
+                        return a_ + (b_ - a_) * snap
+                    q = dict(ls=val(1, -165, 10) * k_, le=val(2, -25, 20), rs=val(3, -10, 165) * k_, re=val(4, -20, 25),
+                             lh=val(5, -38, 22) * k_, rh=val(6, -22, 38) * k_, lk=val(7, -65, 0) * k_,
+                             rk=val(8, -65, 0) * k_, lean=val(9, -16, 20) * k_, head_tilt=val(10, -28, 28) * k_,
+                             look_x=val(11, -0.3, 0.3), look_y=0.45, brow=0.5, brow_tilt=0.9, eye_scale=1.08)
+                    q["y"] = pose["y"] - abs(math.sin(t * rate * math.pi)) * 26 * k_
+                    cara = p.get("cara", "agotado")
+                    if cara == "agotado":
+                        q.update(lid=0.5, mouth="flat", mouth_open=0.3)
+                    elif cara == "miedo":
+                        q.update(lid=0.0, mouth="wobble", fear=0.7)
+                    else:  # "perdida"
+                        q.update(lid=0.25, mouth="o", mouth_open=0.35, look_x=0.0, look_y=0.7)
+                    pose = blend(pose, q, w)
+                    if p.get("giros", True) and t <= t1:
+                        g = hsh(math.floor(t * 1.3), 99)
+                        facing = (0, 1, 0, -1)[int(g * 4) % 4] if p.get("front", False) is False else facing
+            elif kind == "caer":
+                # se desploma hacia un lado y queda tendido (rot=±90). xeyes: ojos en X caricaturescos al final
+                d_ = p.get("dir", 1)
+                uu = min(1.0, max(0.0, u))
+                e_ = uu * uu
+                pose["rot"] = 88 * d_ * e_
+                pose["y"] -= 34 * e_
+                pose = blend(pose, dict(ls=-70 * d_, le=30, rs=70 * d_, re=-30, lh=-12, rh=12, lk=-10, rk=-6,
+                                        head_tilt=10 * d_, mouth="o", mouth_open=0.3, lid=0.0, look_y=0.0), min(1.0, uu * 2))
+                if p.get("xeyes", True) and uu >= 1.0:
+                    pose["xeyes"] = 1
+                elif not p.get("xeyes", True) and uu >= 1.0:
+                    pose["lid"] = 1.0
+            elif kind == "arrodillar":
+                # cae de rodillas, exhausta (sin ojos en X)
+                uu = smooth(min(1.0, max(0.0, (t - t0) / p.get("dur", 0.6))))
+                pose = blend(pose, dict(lh=60, lk=-120, rh=50, rk=-110, lean=24, head_tilt=14, ls=-20, le=-30, rs=20,
+                                        re=30, lid=0.6, mouth="frown", brow_tilt=1.0, look_y=0.8), uu)
+                pose["y"] += 95 * uu * self.height
             elif kind == "turn":
                 facing = p["to"]
             elif kind == "scale_to":
@@ -370,6 +425,9 @@ class Character:
         sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 10 * s))
         lift = max(0.0, -P["y"]) / 200.0
         canvas.drawOval(skia.Rect.MakeXYWH(-95 * s * (1 - lift * 0.4), -14 * s, 190 * s * (1 - lift * 0.4), 28 * s), sh)
+        if P.get("rot"):
+            canvas.translate(0, -30 * s * abs(P["rot"]) / 90)
+            canvas.rotate(P["rot"])
         canvas.scale(s * (-1 if facing < 0 else 1), s)
         self._draw_body(canvas, P, boil, front=(facing == 0), st=st, t=t)
         canvas.restore()
@@ -485,7 +543,9 @@ class Character:
     def _garment(self, canvas, hip, neck, boil):
         """Ropa sobre el torso: acsu (vestido andino con lliclla y tupu), uncu (túnica), parka (chamarra)."""
         kind, _, col = self.garment.partition(":")
+        col, _, col2 = col.partition("/")          # "vestido:RRGGBB/RRGGBB" -> color del delantal
         c = (int(col, 16) | 0xFF000000) if col else 0xFF8E2A22
+        c2 = (int(col2, 16) | 0xFF000000) if col2 else None
         if self.silhouette:
             c = PALETTE["sombra"]
         nx, ny = neck
@@ -560,6 +620,31 @@ class Character:
                 lp.lineTo(nx + sg * 54, ny + 52); lp.lineTo(nx + sg * 10, ny + 110); lp.close()
             canvas.drawPath(lp, paint_fill(shade(c, -0.2)))
             canvas.drawPath(lp, paint_stroke(ink, 4, boil))
+        elif kind in ("vestido", "tunica", "camisola"):
+            # ropa medieval: vestido largo de campesina (con delantal opcional), túnica larga oscura (médicos,
+            # concejales) o camisola corta con cinturón (campesinos)
+            low = hy + {"vestido": 205, "tunica": 215, "camisola": 70}[kind] * self.height
+            wl = {"vestido": 96, "tunica": 92, "camisola": 74}[kind]
+            p = skia.Path()
+            p.moveTo(nx - 50, ny + 2); p.cubicTo(nx - 66, ny + 70, hx - wl + 10, low - 90, hx - wl, low)
+            p.quadTo(hx, low + 14, hx + wl, low); p.cubicTo(hx + wl - 10, low - 90, nx + 66, ny + 70, nx + 50, ny + 2)
+            p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            for k in range(-2, 3):                      # pliegues
+                canvas.drawLine(hx + k * 30, hy + 10, hx + k * 40, low, paint_stroke(shade(c, -0.22), 4))
+            if kind in ("camisola", "tunica"):
+                canvas.drawRect(skia.Rect.MakeLTRB(hx - 120, hy - 28, hx + 120, hy - 10), paint_fill(shade(c, -0.45)))
+            if kind == "vestido":
+                v_ = skia.Path(); v_.moveTo(nx - 30, ny + 2); v_.quadTo(nx, ny + 40, nx + 30, ny + 2)
+                canvas.drawPath(v_, paint_fill(shade(c, -0.3)))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
+            if c2 is not None and not self.silhouette:   # delantal
+                ap = skia.Path(); ap.moveTo(hx - 58, hy - 40); ap.lineTo(hx + 58, hy - 40)
+                ap.lineTo(hx + 70, low - 30); ap.quadTo(hx, low - 18, hx - 70, low - 30); ap.close()
+                canvas.drawPath(ap, paint_fill(c2)); canvas.drawPath(ap, paint_stroke(ink, 5, boil))
+                canvas.drawLine(hx - 64, hy - 40, hx + 64, hy - 40, paint_stroke(shade(c2, -0.25), 8))
         elif kind == "parka":
             low = hy + 18
             p = skia.Path()
@@ -768,6 +853,12 @@ class Character:
         jy = math.cos(t * 53 + self.seed) * 1.6 * fear
         for (ex, eyy) in eyes:
             r = skia.Rect.MakeXYWH(ex - erx, eyy - ery, 2 * erx, 2 * ery)
+            if P.get("xeyes"):
+                # ojos en X estilo caricatura (personaje desmayado)
+                xp = paint_stroke(INK, 10)
+                canvas.drawLine(ex - 17, eyy - 17, ex + 17, eyy + 17, xp)
+                canvas.drawLine(ex + 17, eyy - 17, ex - 17, eyy + 17, xp)
+                continue
             if self.eyes == "vacios":
                 # cuencas negras con un punto de luz
                 canvas.drawOval(r, paint_fill(0xFF07060B))

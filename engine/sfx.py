@@ -812,6 +812,115 @@ def linterna_off():
     return _norm(y, 0.8)
 
 
+def _tambor_med(f0=140):
+    """Golpe de tamboril medieval (piel tensa, seco)."""
+    t = _t(0.5)
+    f = f0 * (0.7 + 0.3 * np.exp(-t * 30))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), 0.001, 0.22, 4)
+    y += 0.45 * _bp(_noise(0.5), 300, 3000) * _env(len(t), 0.001, 0.04, 5)
+    return y
+
+
+def tambores(d=4.0, bpm0=110, bpm1=110, seed=0):
+    """Ritmo de tamboril medieval (SFX). bpm0 -> bpm1: se acelera."""
+    r = np.random.default_rng(seed)
+    out = np.zeros(int(SR * (d + 0.6)))
+    tt = 0.0
+    k = 0
+    while tt < d:
+        bpm = bpm0 + (bpm1 - bpm0) * tt / d
+        h = _tambor_med(140 if k % 4 else 105) * (1.0 if k % 2 == 0 else 0.6) * r.uniform(0.85, 1.0)
+        o = int(SR * tt)
+        out[o:o + len(h)] += h[:len(out) - o]
+        tt += 60.0 / bpm / 2
+        k += 1
+    return _norm(reverb(out[:int(SR * d)], 1.2, 0.2), 0.8)
+
+
+def flauta(d=4.0, rapido=1.0, seed=0):
+    """Flauta/pífano medieval: notas cortas en modo dórico (SFX, no música de fondo)."""
+    r = np.random.default_rng(seed)
+    D = 587.33
+    modo = [0, 2, 3, 5, 7, 9, 10, 12]
+    out = np.zeros(int(SR * (d + 0.5)))
+    pos = 0.0
+    while pos < d:
+        du = r.choice([0.18, 0.18, 0.36]) / rapido
+        f = D * 2 ** (modo[r.integers(0, len(modo))] / 12)
+        n = _quena_note(f, du + 0.05, 0.4)
+        o = int(SR * pos)
+        out[o:o + len(n)] += n[:len(out) - o]
+        pos += du
+    return _norm(reverb(out[:int(SR * d)], 1.0, 0.2), 0.6)
+
+
+def gaita(d=3.0):
+    """Bordón de gaita (zumbido nasal) — SFX breve."""
+    t = _t(d)
+    ph = 2 * np.pi * 146.8 * t
+    y = np.sign(np.sin(ph)) * 0.3 + np.sin(2 * ph) * 0.3 + np.sin(3 * ph) * 0.2
+    y = _bp(y, 150, 2500) * np.clip(t / 0.2, 0, 1) * np.clip((d - t) / 0.3, 0, 1)
+    return _norm(y, 0.5)
+
+
+def multitud(d=8.0):
+    """Murmullo de multitud lejana (voces sin palabras)."""
+    y = _bp(_noise(d), 250, 1600) * 0.5
+    t = _t(d)
+    for k in range(10):
+        f = _rng.uniform(140, 320)
+        mod = 0.5 + 0.5 * np.sin(2 * np.pi * _rng.uniform(1.5, 4) * t + k)
+        y += np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * 5 * t)) * mod * 0.08
+    y = _lp_fast(y, 1500) * (0.8 + 0.2 * np.sin(t * 0.7))
+    return _norm(reverb(y, 1.5, 0.3)[:int(SR * d)], 0.4)
+
+
+def respiracion(n=4, gap=0.42):
+    """Respiración agitada (jadeos)."""
+    d = n * gap + 0.4
+    y = np.zeros(int(SR * d))
+    for k in range(n):
+        dd = gap * 0.8
+        x = _bp(_noise(dd), 500 if k % 2 else 900, 3000 if k % 2 else 4500)
+        tt = _t(dd)
+        x *= np.sin(np.pi * np.clip(tt / dd, 0, 1)) ** 2 * (0.7 if k % 2 else 1.0)
+        o = int(SR * k * gap)
+        y[o:o + len(x)] += x
+    return _norm(y, 0.7)
+
+
+def ropa(d=0.5):
+    """Ropa que se agita (tela gruesa)."""
+    x = _bp(_noise(d), 300, 2500)
+    t = _t(d)
+    x *= (0.5 + 0.5 * np.abs(np.sin(t * 22))) * np.sin(np.pi * t / d)
+    return _norm(x, 0.7)
+
+
+def campana_iglesia(f=196.0):
+    """Campana de iglesia grave con armónicos inarmónicos y cola larga."""
+    t = _t(4.0)
+    y = np.zeros_like(t)
+    for m, a, dec in ((0.5, 0.5, 3.5), (1.0, 1.0, 2.5), (1.19, 0.5, 2.0), (1.5, 0.4, 1.6), (2.0, 0.3, 1.2), (2.74, 0.2, 0.8)):
+        y += a * np.sin(2 * np.pi * f * m * t) * np.exp(-t / dec)
+    y *= np.clip(t / 0.004, 0, 1)
+    return _norm(reverb(y, 3.0, 0.35), 0.8)
+
+
+def carreta(d=3.0):
+    """Ruedas de carreta de madera sobre camino de piedra: golpecitos y crujidos."""
+    y = _lp_fast(_noise(d), 400) * 0.3
+    tt = 0.0
+    while tt < d - 0.1:
+        h = thud(_rng.uniform(70, 110)) * 0.25
+        o = int(SR * tt)
+        y[o:o + len(h)] += h[:len(y) - o]
+        tt += _rng.uniform(0.12, 0.3)
+    cr = creak(1.4) * 0.3
+    y[:len(cr)] += cr[:len(y)]
+    return _norm(y, 0.7)
+
+
 def _loudness(x, win=0.4):
     """Nivel de un sonido: RMS máximo en ventanas de 400 ms (loudness de corto plazo)."""
     n = int(SR * win)
@@ -837,10 +946,13 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            grava=grava, grava_corta=lambda: grava(3, 0.4), fuego=fuego, fosforo=fosforo, tren_lejano=tren_lejano,
            cierre_maleta=cierre_maleta, maquina_escribir=maquina_escribir, campana_hotel=campana_hotel, pala=pala,
            sello=sello, papel=papel, pastillas=pastillas, golpe_grave=golpe_grave, tension_fria=tension_fria,
-           rasgar=rasgar, perros=perros, geiger=geiger, rugido=rugido, linterna_off=linterna_off)
+           rasgar=rasgar, perros=perros, geiger=geiger, rugido=rugido, linterna_off=linterna_off,
+           tambores=tambores, tambores_rapido=lambda: tambores(3.0, 120, 260, 1), flauta=flauta,
+           flauta_rapida=lambda: flauta(3.0, 2.2, 2), gaita=gaita, multitud=multitud, respiracion=respiracion,
+           ropa=ropa, campana_iglesia=campana_iglesia, carreta=carreta)
 AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
-           "fuego", "tension_fria", "tren_lejano"}
+           "fuego", "tension_fria", "tren_lejano", "multitud"}
 _cache = {}
 
 

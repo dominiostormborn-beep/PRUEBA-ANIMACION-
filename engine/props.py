@@ -117,6 +117,34 @@ def draw_hat(canvas, kind, t=0.0):
         _shape(canvas, p, 0xFF2C2940)
         canvas.drawLine(0, -132, 110, -120, paint_stroke(0xFFFFC23A, 5))
         canvas.drawLine(110, -120, 112, -70 + 6 * math.sin(t * 4), paint_stroke(0xFFFFC23A, 5))
+    elif kind == "panuelo":     # pañuelo de campesina: cubre el pelo, anudado en la nuca
+        c = int(col, 16) | 0xFF000000 if col else 0xFFB89A6A
+        p = skia.Path(); p.moveTo(-112, -10); p.cubicTo(-120, -150, 120, -150, 112, -10)
+        p.quadTo(100, -40, 0, -60); p.quadTo(-100, -40, -112, -10); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(-80, -70, 70, -110, paint_stroke(shade(c, -0.2), 4))
+        k = skia.Path(); k.moveTo(-110, -20); k.lineTo(-150, 40); k.lineTo(-118, 46); k.close()
+        _shape(canvas, k, shade(c, -0.1), 5)
+    elif kind == "cofia":       # cofia blanca de lino
+        c = int(col, 16) | 0xFF000000 if col else 0xFFE8E2D0
+        p = skia.Path(); p.moveTo(-118, -6); p.cubicTo(-130, -160, 130, -160, 118, -6)
+        p.quadTo(108, -50, 0, -66); p.quadTo(-108, -50, -118, -6); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(-110, -40, 110, -40, paint_stroke(shade(c, -0.25), 4))
+    elif kind == "caperuza":    # capucha/caperuza medieval con cola
+        c = int(col, 16) | 0xFF000000 if col else 0xFF6A4A2E
+        p = skia.Path(); p.moveTo(-120, 30); p.cubicTo(-140, -170, 110, -190, 120, 30)
+        p.quadTo(110, -50, 0, -70); p.quadTo(-110, -50, -120, 30); p.close()
+        _shape(canvas, p, c)
+        t_ = skia.Path(); t_.moveTo(-30, -150); t_.quadTo(-120, -200, -170, -120); t_.lineTo(-150, -110)
+        t_.quadTo(-110, -170, -40, -128); t_.close()
+        _shape(canvas, t_, shade(c, -0.15), 5)
+    elif kind == "birrete":     # sombrero alto oscuro de médico/concejal (s. XVI)
+        c = int(col, 16) | 0xFF000000 if col else 0xFF1E1A22
+        _rrect(canvas, -120, -96, 240, 34, 14, shade(c, 0.15))
+        p = skia.Path(); p.moveTo(-92, -86); p.lineTo(-104, -210); p.quadTo(0, -236, 104, -210); p.lineTo(92, -86); p.close()
+        _shape(canvas, p, c)
+        canvas.drawLine(-96, -120, 96, -120, paint_stroke(shade(c, 0.3), 6))
     elif kind == "ushanka":     # gorro soviético de piel con orejeras
         c = int(col, 16) | 0xFF000000 if col else 0xFF4A3E34
         fur = shade(c, 0.25)
