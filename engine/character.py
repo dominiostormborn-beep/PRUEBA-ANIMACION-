@@ -645,6 +645,56 @@ class Character:
                 ap.lineTo(hx + 70, low - 30); ap.quadTo(hx, low - 18, hx - 70, low - 30); ap.close()
                 canvas.drawPath(ap, paint_fill(c2)); canvas.drawPath(ap, paint_stroke(ink, 5, boil))
                 canvas.drawLine(hx - 64, hy - 40, hx + 64, hy - 40, paint_stroke(shade(c2, -0.25), 8))
+        elif kind in ("kimono", "kesa", "haori"):
+            # Japón: kimono largo con cuello cruzado y obi; kesa = túnica de monje con manto ocre en diagonal;
+            # haori = kimono oscuro de hombre con chaqueta corta encima
+            low = hy + (205 if kind != "haori" else 210) * self.height
+            wl = 84
+            p = skia.Path()
+            p.moveTo(nx - 52, ny + 2); p.cubicTo(nx - 64, ny + 70, hx - wl + 8, low - 90, hx - wl, low)
+            p.lineTo(hx + wl, low); p.cubicTo(hx + wl - 8, low - 90, nx + 64, ny + 70, nx + 52, ny + 2); p.close()
+            canvas.drawPath(p, paint_fill(c))
+            canvas.save(); canvas.clipPath(p, doAntiAlias=True)
+            canvas.drawLine(nx - 20, ny + 40, hx + 40, low, paint_stroke(shade(c, -0.3), 5))      # traslape
+            for k in (-1, 1):
+                canvas.drawLine(hx + k * 44, hy + 20, hx + k * 54, low, paint_stroke(shade(c, -0.2), 4))
+            if kind == "kimono" and c2 is not None:     # obi
+                canvas.drawRect(skia.Rect.MakeLTRB(hx - 120, hy - 70, hx + 120, hy - 6), paint_fill(c2))
+                canvas.drawLine(hx - 120, hy - 70, hx + 120, hy - 70, paint_stroke(ink, 5))
+                canvas.drawLine(hx - 120, hy - 6, hx + 120, hy - 6, paint_stroke(ink, 5))
+                canvas.drawLine(hx - 120, hy - 38, hx + 120, hy - 38, paint_stroke(shade(c2, -0.3), 4))
+            if kind == "haori":
+                hk = c2 if c2 is not None else shade(c, -0.35)
+                hp = skia.Path(); hp.moveTo(nx - 56, ny); hp.lineTo(nx - 8, ny); hp.lineTo(hx - 10, hy + 70)
+                hp.lineTo(hx - 92, hy + 70); hp.close()
+                hp.moveTo(nx + 56, ny); hp.lineTo(nx + 8, ny); hp.lineTo(hx + 10, hy + 70); hp.lineTo(hx + 92, hy + 70); hp.close()
+                canvas.drawPath(hp, paint_fill(hk)); canvas.drawPath(hp, paint_stroke(ink, 5))
+                canvas.drawCircle(hx - 4, hy - 30, 6, paint_fill(0xFFE9D9B5)); canvas.drawCircle(hx + 12, hy - 30, 6, paint_fill(0xFFE9D9B5))
+            if kind == "kesa":
+                kc = c2 if c2 is not None else 0xFFB8862E
+                kp = skia.Path(); kp.moveTo(nx + 40, ny - 4); kp.lineTo(nx + 70, ny + 30); kp.lineTo(hx - 10, hy + 120)
+                kp.lineTo(hx - 120, hy + 120); kp.lineTo(hx - 120, hy - 10); kp.close()
+                canvas.drawPath(kp, paint_fill(kc))
+                for k in range(1, 4):
+                    canvas.drawLine(hx - 120, hy - 10 + k * 32, nx + 40 + k * 4, ny + k * 40, paint_stroke(shade(kc, -0.3), 4))
+                canvas.drawPath(kp, paint_stroke(ink, 5))
+            canvas.restore()
+            canvas.drawPath(p, paint_stroke(ink, 6, boil))
+            # cuello cruzado (izquierda sobre derecha) con el cuello blanco interior
+            cp = skia.Path(); cp.moveTo(nx - 34, ny + 2); cp.lineTo(nx + 10, ny + 66); cp.moveTo(nx + 34, ny + 2); cp.lineTo(nx - 6, ny + 52)
+            canvas.drawPath(cp, paint_stroke(0xFFEDE6D6, 14)); canvas.drawPath(cp, paint_stroke(ink, 4))
+        elif kind == "gakuran":
+            # uniforme escolar japonés (1918): chaqueta negra de cuello alto con botones dorados
+            low = hy + 30
+            p = skia.Path()
+            p.moveTo(nx - 56, ny + 2); p.cubicTo(nx - 72, ny + 60, hx - 70, low - 40, hx - 64, low)
+            p.lineTo(hx + 64, low); p.cubicTo(hx + 70, low - 40, nx + 72, ny + 60, nx + 56, ny + 2); p.close()
+            canvas.drawPath(p, paint_fill(c)); canvas.drawPath(p, paint_stroke(ink, 6, boil))
+            canvas.drawRect(skia.Rect.MakeXYWH(nx - 34, ny - 6, 68, 22), paint_fill(c)); canvas.drawRect(skia.Rect.MakeXYWH(nx - 34, ny - 6, 68, 22), paint_stroke(ink, 4))
+            canvas.drawLine(nx, ny + 14, hx, low, paint_stroke(shade(c, 0.25), 3))
+            for k in range(5):
+                yy = ny + 30 + (low - ny - 40) * k / 4
+                canvas.drawCircle(lerp(nx, hx, k / 4) + 10, yy, 7, paint_fill(0xFFE5A92C)); canvas.drawCircle(lerp(nx, hx, k / 4) + 10, yy, 7, paint_stroke(ink, 3))
         elif kind == "parka":
             low = hy + 18
             p = skia.Path()
@@ -668,6 +718,9 @@ class Character:
         hl = argb(shade(col, 0.6), 0.35)
         sway = math.sin(t * 1.3 + self.seed) * 4
         off = 0 if front else -26            # de perfil el cabello cae hacia la nuca
+        if kind in ("corto", "moño", "corto_h"):
+            self._hair_jp(canvas, layer, kind, col, hl, front, boil, sway, off)
+            return
         if layer in ("back", "espalda"):
             L = 185 if layer == "back" else 200
             p = skia.Path()
@@ -724,6 +777,60 @@ class Character:
                 q.close()
                 canvas.drawPath(q, paint_fill(col))
                 canvas.drawPath(q, paint_stroke(self._ink(), 6, boil))
+
+    def _hair_jp(self, canvas, layer, kind, col, hl, front, boil, sway, off):
+        """corto: melena a la barbilla con flequillo recto (niña). moño: peinado recogido con moño y raya.
+        corto_h: pelo corto de hombre."""
+        ink = self._ink()
+        if layer in ("back", "espalda"):
+            if kind == "corto":
+                L = 92
+                p = skia.Path(); p.moveTo(-120 + off, -10)
+                p.cubicTo(-132 + off, -130, 132 + off, -130, 120 + off, -10)
+                p.cubicTo(124 + off, 40, 120 + off + sway, 70, 116 + off + sway, L)
+                p.lineTo(-116 + off + sway, L)
+                p.cubicTo(-120 + off + sway, 70, -124 + off, 40, -120 + off, -10); p.close()
+                canvas.drawPath(p, paint_fill(col)); canvas.drawPath(p, paint_stroke(ink, 7, boil))
+            elif kind == "moño":
+                bx = 0 if front else -40
+                canvas.drawCircle(bx, -112, 46, paint_fill(col)); canvas.drawCircle(bx, -112, 46, paint_stroke(ink, 7, boil))
+                canvas.drawLine(bx - 70, -140, bx + 64, -96, paint_stroke(0xFFB8893A, 7))     # kanzashi
+                canvas.drawCircle(bx + 64, -96, 9, paint_fill(0xFFB8893A)); canvas.drawCircle(bx + 64, -96, 9, paint_stroke(ink, 3))
+            if layer == "espalda":
+                p = skia.Path(); p.moveTo(-112, 0); p.cubicTo(-124, -118, 124, -118, 112, 0)
+                p.cubicTo(114, 40 if kind == "corto" else 10, -114, 40 if kind == "corto" else 10, -112, 0); p.close()
+                canvas.drawPath(p, paint_fill(col)); canvas.drawPath(p, paint_stroke(ink, 7, boil))
+            return
+        p = skia.Path()
+        if kind == "corto":
+            p.moveTo(-114, -2); p.cubicTo(-124, -114, 124, -114, 114, -2)
+            if front:
+                p.lineTo(96, -44); p.lineTo(-96, -44)
+            else:
+                p.lineTo(110, -50); p.quadTo(30, -64, -40, -38); p.lineTo(-104, 10)
+            p.close()
+        elif kind == "moño":
+            p.moveTo(-112, -4); p.cubicTo(-122, -112, 122, -112, 112, -4)
+            if front:
+                p.quadTo(70, -78, 6, -82); p.quadTo(-70, -78, -112, -4)
+            else:
+                p.quadTo(60, -80, -20, -70); p.lineTo(-104, 0)
+            p.close()
+        else:   # corto_h
+            p.moveTo(-108, -24); p.cubicTo(-118, -120, 118, -120, 108, -24)
+            if front:
+                p.quadTo(60, -70, 10, -66); p.quadTo(-50, -64, -108, -24)
+            else:
+                p.quadTo(40, -76, -30, -60); p.lineTo(-100, -10)
+            p.close()
+        canvas.drawPath(p, paint_fill(col)); canvas.drawPath(p, paint_stroke(ink, 7, boil))
+        canvas.drawOval(skia.Rect.MakeXYWH(-64, -94, 80, 22), paint_fill(hl))
+        if kind == "corto" and front:
+            for sgn in (-1, 1):
+                q = skia.Path(); q.moveTo(sgn * 114, -30)
+                q.cubicTo(sgn * 126, 20, sgn * (120 + sway), 60, sgn * (114 + sway), 92)
+                q.lineTo(sgn * (88 + sway), 92); q.cubicTo(sgn * 98, 50, sgn * 98, 10, sgn * 90, -34); q.close()
+                canvas.drawPath(q, paint_fill(col)); canvas.drawPath(q, paint_stroke(ink, 6, boil))
 
     def _ink(self):
         return PALETTE["sombra"] if self.silhouette else INK

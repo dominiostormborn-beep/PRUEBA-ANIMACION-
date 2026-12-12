@@ -139,6 +139,14 @@ def draw_hat(canvas, kind, t=0.0):
         t_ = skia.Path(); t_.moveTo(-30, -150); t_.quadTo(-120, -200, -170, -120); t_.lineTo(-150, -110)
         t_.quadTo(-110, -170, -40, -128); t_.close()
         _shape(canvas, t_, shade(c, -0.15), 5)
+    elif kind == "gakuboshi":   # gorra de estudiante japonés (1918) con visera e insignia
+        c = int(col, 16) | 0xFF000000 if col else 0xFF16141C
+        p = skia.Path(); p.moveTo(-104, -70); p.lineTo(-112, -142); p.quadTo(0, -160, 112, -142); p.lineTo(104, -70); p.close()
+        _shape(canvas, p, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-104, -96, 208, 18), paint_fill(shade(c, 0.25)))
+        v = skia.Path(); v.moveTo(-96, -72); v.quadTo(0, -40, 96, -72); v.quadTo(0, -60, -96, -72); v.close()
+        _shape(canvas, v, shade(c, -0.2))
+        canvas.drawCircle(0, -118, 13, paint_fill(0xFFE5A92C)); canvas.drawCircle(0, -118, 13, paint_stroke(INK, 4))
     elif kind == "birrete":     # sombrero alto oscuro de médico/concejal (s. XVI)
         c = int(col, 16) | 0xFF000000 if col else 0xFF1E1A22
         _rrect(canvas, -120, -96, 240, 34, 14, shade(c, 0.15))

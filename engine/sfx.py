@@ -930,6 +930,55 @@ def _loudness(x, win=0.4):
     r = np.sqrt(np.mean(x[: m * n].reshape(m, n) ** 2, axis=1))
     return float(np.max(r) + 1e-9)
 
+def campana_templo(f=98.0):
+    """Campana budista (bonshō): golpe de tronco de madera, tono grave y cola larguísima con batido."""
+    t = _t(6.0)
+    y = np.zeros_like(t)
+    for m, a, dec in ((1.0, 1.0, 4.5), (1.006, 0.6, 4.5), (2.03, 0.45, 2.5), (2.9, 0.3, 1.6), (4.1, 0.18, 0.9)):
+        y += a * np.sin(2 * np.pi * f * m * t) * np.exp(-t / dec)
+    y *= np.clip(t / 0.01, 0, 1)
+    h = thud(60) * 0.5
+    y[:len(h)] += h[:len(y)]
+    return _norm(reverb(y, 3.5, 0.3), 0.8)
+
+
+def incienso(d=4.0):
+    """Siseo suavísimo de varita de incienso / brasa."""
+    t = _t(d)
+    y = _bp(_noise(d), 3000, 9000) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.3 * t)) * np.sin(np.pi * t / d)
+    return _norm(y, 0.25)
+
+
+def tijeras():
+    """Dos cortes de tijera metálica."""
+    out = np.zeros(int(SR * 0.7))
+    for o in (0.0, 0.32):
+        n = int(SR * 0.09)
+        tt = np.arange(n) / SR
+        k = _bp(_noise(0.09), 2500, 9000) * np.exp(-tt / 0.02)
+        k += 0.4 * np.sin(2 * np.pi * 3100 * tt) * np.exp(-tt / 0.015)
+        i = int(SR * o)
+        out[i:i + n] += k
+    return _norm(out, 0.6)
+
+
+def susurro_nina(d=1.8):
+    """Susurro muy tenue, agudo, como de niña (sin palabras)."""
+    n = _noise(d)
+    y = _bp(n, 3800, 9500)
+    t = _t(d)
+    syll = (0.5 + 0.5 * np.sin(2 * np.pi * 4.2 * t + 2 * np.sin(2 * np.pi * 0.7 * t))) ** 4
+    return _norm(reverb(y * syll * np.sin(np.pi * t / d), 1.5, 0.3), 0.4)
+
+
+def vela_apagar():
+    """Soplo corto que apaga una vela."""
+    d = 0.45
+    t = _t(d)
+    y = _lp_fast(_noise(d), 900) * np.exp(-t / 0.12) * np.clip(t / 0.02, 0, 1)
+    return _norm(y, 0.5)
+
+
 LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
@@ -949,10 +998,12 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            rasgar=rasgar, perros=perros, geiger=geiger, rugido=rugido, linterna_off=linterna_off,
            tambores=tambores, tambores_rapido=lambda: tambores(3.0, 120, 260, 1), flauta=flauta,
            flauta_rapida=lambda: flauta(3.0, 2.2, 2), gaita=gaita, multitud=multitud, respiracion=respiracion,
-           ropa=ropa, campana_iglesia=campana_iglesia, carreta=carreta)
+           ropa=ropa, campana_iglesia=campana_iglesia, carreta=carreta,
+           campana_templo=campana_templo, incienso=incienso, tijeras=tijeras, susurro_nina=susurro_nina,
+           vela_apagar=vela_apagar)
 AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
-           "fuego", "tension_fria", "tren_lejano", "multitud"}
+           "fuego", "tension_fria", "tren_lejano", "multitud", "incienso"}
 _cache = {}
 
 
