@@ -1,0 +1,54 @@
+EL ASESINO DEL ZODIACO — Horror2D (2.5D) · lista de tomas
+Duración: 93.97 s · 51 tomas · 1080x1920 · 30 fps · sin música
+
+01    0.00 -   1.72 s  (1.72 s)  Hook · una mano con guante negro mete un trozo de tela en un sobre, bajo una lámpara de escritorio; la silueta del Zodiaco detrás, en sombra (2.5D: pared con persianas, silueta, escritorio, cenicero en primer plano) — texto LA CAMISA DE SU VÍCTIMA
+02    1.72 -   2.84 s  (1.12 s)  Hook · el sobre cae en un buzón azul de una calle de San Francisco bajo la lluvia (2.5D: cielo y colinas, casas victorianas con neón, farola ámbar, buzón, lluvia en primer plano)
+03    2.84 -   4.74 s  (1.90 s)  Hook · redacción de un periódico de 1969: una mano abre el sobre y asoma la tela; en NUNCA LO ATRAPARON el círculo con la cruz se imprime en rojo sobre la pantalla + golpe grave (2.5D: ventanales, escritorios con periodistas y humo, escritorio, periódicos en primer plano)
+04    4.74 -   6.60 s  (1.86 s)  Camino rural junto a un lago, de noche y con niebla: un sedán de 1968 estacionado con los faros encendidos (2.5D: cielo y luna, colinas, lago con pinos, camino, ramas en primer plano) — texto CALIFORNIA · DICIEMBRE 1968
+05    6.60 -   8.30 s  (1.70 s)  Travelling lateral junto al auto: dos siluetas jóvenes dentro, sin rostro; niebla y grillos
+06    8.30 -   9.94 s  (1.64 s)  Plano general: la luna sobre el lago y el auto diminuto en el camino solitario de la orilla
+07    9.94 -  11.60 s  (1.66 s)  Desde el asiento trasero: las nucas en silueta de los dos jóvenes frente al parabrisas, el lago y la niebla afuera (sin rostros)
+08   11.60 -  13.32 s  (1.72 s)  Unos faros se acercan entre la niebla por detrás del auto estacionado; la luz lo baña... y corte a negro (no se ve el ataque)
+09   13.32 -  15.72 s  (2.40 s)  Una silueta de muchacha, de espaldas, frente al lago bajo la luna (sin rostro)
+10   15.72 -  17.76 s  (2.04 s)  Una silueta de muchacho, de espaldas junto al auto, mirando el lago; la luz se apaga lentamente
+11   17.76 -  19.40 s  (1.64 s)  Meses después: el estacionamiento de un parque, con fuegos artificiales lejanos del 4 de julio y un auto solo (2.5D: cielo, colinas con luces, árboles, estacionamiento, alambrado en primer plano) — texto JULIO · 1969
+12   19.40 -  21.30 s  (1.90 s)  Otro auto estacionado, solo, bajo el cono de luz ámbar de una farola entre la niebla (órbita suave)
+13   21.30 -  22.88 s  (1.58 s)  Otra noche oscura: el haz de una linterna, desde fuera de cuadro, ilumina la ventanilla del auto y deslumbra... corte a negro
+14   22.88 -  25.42 s  (2.54 s)  ...y entonces llegaron las cartas: sobres que caen en capas sobre una mesa de la redacción y forman una pila
+15   25.42 -  27.70 s  (2.28 s)  La redacción del San Francisco Chronicle en 1969: máquinas de escribir, humo y periodistas (2.5D: ventanales nocturnos, escritorios y humo, periodistas, máquina en primer plano)
+16   27.70 -  29.82 s  (2.12 s)  Una mano con guante negro escribe una carta con pluma bajo la lámpara
+17   29.82 -  31.32 s  (1.50 s)  El círculo cruzado se dibuja solo, en tinta roja, sobre el papel
+18   31.32 -  33.88 s  (2.56 s)  Se hacía llamar el Zodiaco: en el ventanal nocturno de la redacción se refleja la silueta encapuchada sobre las luces de la ciudad — texto EL ZODIACO
+19   33.88 -  35.74 s  (1.86 s)  Una hoja con símbolos cifrados inventados: los signos se encienden uno a uno bajo la lámpara
+20   35.74 -  38.20 s  (2.46 s)  Un periodista estudia el código con una lupa sobre el escritorio
+21   38.20 -  40.48 s  (2.28 s)  Figuras de sombra caminan en fila hacia una luz lejana — texto ESCLAVOS EN EL MÁS ALLÁ
+22   40.48 -  42.38 s  (1.90 s)  Lago Berryessa de día: colinas doradas, agua azul, robles en capas y una manta de picnic a lo lejos (2.5D) — texto LAGO BERRYESSA · SEPTIEMBRE 1969
+23   42.38 -  44.54 s  (2.16 s)  Otra pareja, de espaldas, sentada en la manta frente al lago (sin rostros)
+24   44.54 -  46.10 s  (1.56 s)  Entre los robles aparece el encapuchado: capucha negra de verdugo de copa cuadrada y el círculo cruzado blanco en el pecho (sin armas a la vista)
+25   46.10 -  47.66 s  (1.56 s)  Acercamiento lento a la capucha y al símbolo del pecho... corte a negro
+26   47.66 -  49.22 s  (1.56 s)  Al atardecer, la manta de picnic vacía junto al lago; un libro se agita con el viento
+27   49.22 -  50.80 s  (1.58 s)  Él sí: el joven, de espaldas, con una manta sobre los hombros y un vendaje (sin sangre), habla con un policía que anota en su libreta
+28   50.80 -  52.38 s  (1.58 s)  Pudo describirlo: en la libreta del policía, a lápiz, la capucha de copa cuadrada y el símbolo
+29   52.38 -  53.90 s  (1.52 s)  San Francisco de noche, octubre de 1969: la cámara avanza entre la lluvia por una calle con casas victorianas, neón y farolas ámbar (2.5D, 6 capas) — texto SAN FRANCISCO · 1969
+30   53.90 -  55.88 s  (1.98 s)  Un taxi amarillo de 1969 se detiene junto a la acera mojada; una silueta sube al asiento trasero (travelling lateral 2.5D, faros atravesando la lluvia)
+31   55.88 -  57.12 s  (1.24 s)  Desde lejos, entre la lluvia, el taxi detenido en una esquina: un destello lejano dentro del auto y corte a negro (no se ve el ataque)
+32   57.12 -  58.22 s  (1.10 s)  Primer plano bajo la lluvia: el letrero TAXI del techo parpadea y se apaga
+33   58.22 -  60.42 s  (2.20 s)  En la penumbra, manos enguantadas arrancan un trozo de tela de camisa (sin sangre)
+34   60.42 -  61.66 s  (1.24 s)  Días después, al amanecer con niebla: una furgoneta de correo llega al edificio del periódico (2.5D: cielo, edificio con torre del reloj, niebla, calle, furgoneta) — texto DÍAS DESPUÉS
+35   61.66 -  63.76 s  (2.10 s)  En la redacción, un periodista revisa la pila de correo y levanta un sobre escrito a mano; se queda helado (2.5D)
+36   63.76 -  65.56 s  (1.80 s)  Primer plano de la carta escrita a mano, firmada con el círculo cruzado, y el trozo de tela encima
+37   65.56 -  67.28 s  (1.72 s)  Tres adolescentes (testigos) miran sorprendidos por la ventana iluminada de una casa victoriana, bajo la lluvia (2.5D: fachada, ventana con los testigos, lluvia en primer plano)
+38   67.28 -  69.40 s  (2.12 s)  La policía hace un retrato hablado: sobre el hombro del dibujante (de espaldas), el lápiz traza una cabeza con anteojos bajo la lámpara
+39   69.40 -  71.56 s  (2.16 s)  Y aun así desapareció: la silueta se aleja caminando entre la niebla y se desvanece (2.5D: árboles del Presidio, farola, calle mojada, niebla espesa)
+40   71.56 -  74.14 s  (2.58 s)  Tablero de una comisaría de 1969: mapas, fotos, hilos y, clavado al centro, el RETRATO REAL del cartel del SFPD (sin alterar) con el sello rojo SE BUSCA; luz de lámpara y zoom lento — contador 5 VÍCTIMAS CONFIRMADAS
+41   74.14 -  76.28 s  (2.14 s)  Primer plano del mapa de la bahía en el tablero: las chinchetas se multiplican; el contador sube de 5 a 37 (en rojo) — él aseguró que eran 37
+42   76.28 -  78.30 s  (2.02 s)  2020: en un cuarto oscuro, un aficionado frente al monitor que brilla con los símbolos del código (2.5D: estantes al fondo, escritorio y monitor, taza en primer plano) — texto 2020 · 51 AÑOS DESPUÉS
+43   78.30 -  80.52 s  (2.22 s)  La pantalla de cerca: los símbolos del código se convierten en letras, una a una
+44   80.52 -  82.56 s  (2.04 s)  Videollamada entre los tres aficionados que lo lograron (EE. UU., Bélgica, Australia): sorpresa y festejo
+45   82.56 -  84.94 s  (2.38 s)  Pero su nombre no estaba ahí: el texto descifrado se borra letra por letra y sólo queda ???
+46   84.94 -  86.58 s  (1.64 s)  Hoy: en un archivo policial, una caja de evidencia ZODIAC · CASO ABIERTO bajo un haz de luz con polvo (2.5D: estantes lejanos, estantes medios, mesa con la caja, borde del estante en primer plano)
+47   86.58 -  88.10 s  (1.52 s)  El hombre que se burló de todos: portadas del periódico giran hacia la cámara, una tras otra
+48   88.10 -  89.84 s  (1.74 s)  Nunca fue atrapado: el encapuchado, de espaldas, al final de un muelle con niebla frente a las luces de San Francisco de noche (2.5D: cielo, skyline y puente, bahía, muelle, niebla)
+49   89.84 -  91.40 s  (1.56 s)  La silueta encapuchada gira la cabeza apenas hacia la cámara; brilla el reflejo de sus lentes
+50   91.40 -  92.40 s  (1.00 s)  El retrato real del cartel del SFPD (1 s, sin alterar)
+51   92.40 -  93.97 s  (1.57 s)  Corte a negro con el círculo cruzado en rojo — texto ¿LO ATRAPARÁN?
