@@ -322,16 +322,107 @@ export function car({ color = 0xf0b820, taxi = false, lights = false, R = Math.r
   return out;
 }
 
+// ------------------------------------------------------------------ utilería de primer plano (regla: el tercio inferior nunca vacío)
+// Todas apoyan en y=0 de su grupo; colócalas con group.position.
+export function hydrant({ color = 0xb83a2a } = {}) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.55 }), d = mat(0x3a3a3e, { roughness: 0.5, metalness: 0.4 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.55, 10), m); body.position.y = 0.33; g.add(body);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m); top.position.y = 0.6; g.add(top);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.07, 10), d); base.position.y = 0.035; g.add(base);
+  for (const sx of [-1, 1]) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), m);
+    n.rotation.z = Math.PI / 2; n.position.set(sx * 0.17, 0.42, 0); g.add(n); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+export function mailbox({ color = 0x2a4a7a } = {}) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.5, metalness: 0.2 }), d = mat(0x1a1a1e, { roughness: 0.6 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.45), m); body.position.y = 0.75; g.add(body);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.5, 14), m);   // techo redondo
+  top.rotation.z = Math.PI / 2; top.position.y = 1.1; g.add(top);
+  for (const [x, z] of [[-0.2, -0.17], [0.2, -0.17], [-0.2, 0.17], [0.2, 0.17]]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.05), d); l.position.set(x, 0.2, z); g.add(l); }
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.02), d); slot.position.set(0, 0.98, 0.23); g.add(slot);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+export function bench({ color = 0x5a3a24 } = {}) {
+  const g = new THREE.Group(), w = mat(color, { roughness: 0.8 }), f = mat(0x1e1e22, { roughness: 0.5, metalness: 0.5 });
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.12), w); s.position.set(0, 0.45, -0.14 + i * 0.14); g.add(s); }
+  for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.11, 0.035), w); s.position.set(0, 0.62 + i * 0.15, -0.24); s.rotation.x = -0.12; g.add(s); }
+  for (const x of [-0.7, 0.7]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.4), f); l.position.set(x, 0.22, -0.02); g.add(l);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.04), f); b.position.set(x, 0.68, -0.25); g.add(b); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+export function trashCan({ color = 0x4a4c50 } = {}) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.45, metalness: 0.55 });
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.8, 14, 1, true), m); b.position.y = 0.4; b.material.side = THREE.DoubleSide; g.add(b);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 14), m); lid.position.y = 0.83; lid.rotation.z = 0.08; g.add(lid);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+export function newsBox({ color = 0xc8a028 } = {}) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.5, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.4), m); body.position.y = 0.7; g.add(body);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), emis(0xe8dcc0, 0.25)); win.position.set(0, 0.82, 0.201); g.add(win);
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.08), mat(0x222226)); leg.position.y = 0.2; g.add(leg);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+// hojas secas / papeles sobre el suelo: n hojas en un rectángulo [x0,x1]x[z0,z1]; ground(z) da la altura del suelo
+export function leaves(R, n, [x0, x1], [z0, z1], ground = () => 0, { cols = [0x8a4a1e, 0xa8622a, 0x6a3a1a, 0xb8843a, 0xd8d0b8] } = {}) {
+  const geo = new THREE.PlaneGeometry(0.11, 0.07); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide });
+  const im = new THREE.InstancedMesh(geo, m, n); const o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const x = lerp(x0, x1, R()), z = lerp(z0, z1, R());
+    o.position.set(x, ground(z) + 0.005 + R() * 0.01, z); o.rotation.set((R() - 0.5) * 0.4, R() * 6.28, (R() - 0.5) * 0.4);
+    const k = 0.7 + R() * 0.9; o.scale.set(k, 1, k); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+    im.setColorAt(i, c.setHex(cols[Math.floor(R() * cols.length)]));
+  }
+  im.receiveShadow = true; return im;
+}
+
 // ------------------------------------------------------------------ personaje 2D como billboard
 // meta: {w, h, foot, top} del sprite; alto: altura real del personaje en metros.
-export function billboard(meta, alto = 1.75, { emissive = 0.28 } = {}) {
+// Integración de luz (regla del canal): el sprite NO es emisivo; lo iluminan las luces reales de la escena
+// a través de una pseudo-normal "redondeada" que se saca de la silueta (alfa desenfocado):
+//   - color grading físico: cálido junto a farolas/ventanas, frío con el ambiente/niebla (la niebla también le afecta)
+//   - sombra suave en el lado opuesto a la luz (Lambert con wrap sobre la pseudo-normal)
+//   - rim light del color de la fuente principal, en el borde de la silueta que mira hacia esa fuente
+// Llamar bb.light(scene, camera) en cada cuadro DESPUÉS de colocar cámara y personaje (face() ya lo hace).
+export function billboard(meta, alto = 1.75, { fill = 0.18, rim = 1.0, rimMax = 0.85, soft = 10, gain = 1.0 } = {}) {
   const planeH = alto * meta.h / (meta.foot - meta.top);
   const planeW = planeH * meta.w / meta.h;
   const geo = new THREE.PlaneGeometry(planeW, planeH);
   geo.translate(0, planeH / 2 - planeH * (meta.h - meta.foot) / meta.h, 0);
-  const m = new THREE.MeshStandardMaterial({ transparent: false, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0,
-    emissive: 0xffffff, emissiveIntensity: emissive });
-  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5, side: THREE.DoubleSide });
+  const blank = () => { const t = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: meta.w, height: meta.h })); return t; };
+  const map = blank(); map.colorSpace = THREE.SRGBColorSpace;
+  const softCv = document.createElement('canvas'); softCv.width = meta.w; softCv.height = meta.h;
+  const softCtx = softCv.getContext('2d'); const softTex = new THREE.CanvasTexture(softCv);
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.6 });
+  const U = { tSoft: { value: softTex }, texel: { value: new THREE.Vector2(1 / meta.w, 1 / meta.h) },
+    rimColor: { value: new THREE.Color(0) }, rimDir: { value: new THREE.Vector3(1, 0, 0) }, fillColor: { value: new THREE.Color(0) },
+    bbT: { value: new THREE.Vector3(1, 0, 0) }, bbB: { value: new THREE.Vector3(0, 1, 0) }, bbN: { value: new THREE.Vector3(0, 0, 1) },
+    gain: { value: gain } };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = `uniform sampler2D tSoft; uniform vec2 texel; uniform vec3 rimColor, rimDir, fillColor, bbT, bbB, bbN; uniform float gain;\n`
+      + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          float dd = 6.0;
+          float aL = texture2D(tSoft, vMapUv - vec2(texel.x * dd, 0.0)).a, aR = texture2D(tSoft, vMapUv + vec2(texel.x * dd, 0.0)).a;
+          float aD = texture2D(tSoft, vMapUv - vec2(0.0, texel.y * dd)).a, aU = texture2D(tSoft, vMapUv + vec2(0.0, texel.y * dd)).a;
+          vec2 sg = vec2(aL - aR, aD - aU) * 2.4;                 // apunta hacia fuera de la silueta
+          float sl = length(sg); if (sl > 0.97) sg *= 0.97 / sl;
+          float snz = sqrt(max(0.0, 1.0 - dot(sg, sg)));
+          float sEdge = 1.0 - snz;
+          normal = normalize(bbT * sg.x + bbB * sg.y + bbN * (snz - 0.3 * sEdge * sEdge));`)
+        .replace('#include <opaque_fragment>', `
+          vec2 rd2 = vec2(dot(rimDir, bbT), dot(rimDir, bbB));
+          rd2 = rd2 / max(length(rd2), 1e-4);
+          float rimK = smoothstep(0.12, 0.8, sEdge) * max(0.0, dot(sg / max(length(sg), 1e-4), rd2));
+          outgoingLight += rimColor * rimK * (0.35 + 0.65 * diffuseColor.rgb);
+          outgoingLight += fillColor * diffuseColor.rgb;
+          outgoingLight *= gain;
+          #include <opaque_fragment>`);
+  };
+  const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5, side: THREE.DoubleSide, map });
   const mesh = new THREE.Mesh(geo, m);
   mesh.castShadow = true; mesh.customDepthMaterial = depthMat;
   // sombra de contacto suave bajo los pies
@@ -340,21 +431,68 @@ export function billboard(meta, alto = 1.75, { emissive = 0.28 } = {}) {
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(alto * 0.6, alto * 0.32), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.015;
   const group = new THREE.Group(); group.add(mesh); group.add(blob);
-  const loader = new THREE.TextureLoader();
-  let cur = null;
-  return {
-    group, mesh,
+  const loader = new THREE.ImageLoader();
+  const _p = new THREE.Vector3(), _l = new THREE.Vector3(), _d = new THREE.Vector3(), _mv = new THREE.Matrix4();
+  const self = {
+    group, mesh, alto, uniforms: U, info: { key: null, keyLum: 0 },
     async setFrame(url) {
-      const t = await loader.loadAsync(url); t.colorSpace = THREE.SRGBColorSpace;
-      m.map = t; m.emissiveMap = t; depthMat.map = t; m.needsUpdate = true; depthMat.needsUpdate = true;
-      if (cur) cur.dispose(); cur = t;
+      const img = await loader.loadAsync(url);
+      map.image = img; map.needsUpdate = true;
+      softCtx.clearRect(0, 0, meta.w, meta.h); softCtx.filter = `blur(${soft}px)`; softCtx.drawImage(img, 0, 0); softCtx.filter = 'none';
+      softTex.needsUpdate = true;
     },
-    face(camera, flip = false) {                                       // gira sólo en Y hacia la cámara
-      const p = new THREE.Vector3(); group.getWorldPosition(p);
-      mesh.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - group.rotation.y;
+    face(camera, flip = false, scene = null) {                          // gira sólo en Y hacia la cámara
+      group.getWorldPosition(_p);
+      mesh.rotation.y = Math.atan2(camera.position.x - _p.x, camera.position.z - _p.z) - group.rotation.y;
       mesh.scale.x = flip ? -1 : 1;
+      if (scene) self.light(scene, camera);
+    },
+    // sonda de luz en el pecho del personaje: elige la fuente principal (rim) y el relleno ambiental (tinte)
+    light(scene, camera) {
+      scene.updateMatrixWorld(); camera.updateMatrixWorld();
+      _mv.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
+      U.bbT.value.set(1, 0, 0).transformDirection(_mv); U.bbB.value.set(0, 1, 0).transformDirection(_mv);
+      U.bbN.value.set(0, 0, 1).transformDirection(_mv);
+      group.getWorldPosition(_p); _p.y += alto * 0.62;
+      let best = null, bestLum = 0, bestCol = new THREE.Color(), bestDir = new THREE.Vector3();
+      const fillC = new THREE.Color(0);
+      scene.traverseVisible(o => {
+        if (!o.isLight) return;
+        const c = o.color.clone().multiplyScalar(o.intensity);
+        if (o.isHemisphereLight) { fillC.add(o.color.clone().lerp(o.groundColor, 0.35).multiplyScalar(o.intensity)); return; }
+        if (o.isAmbientLight) { fillC.add(c); return; }
+        if (o.isDirectionalLight) { _l.setFromMatrixPosition(o.matrixWorld); _d.setFromMatrixPosition(o.target.matrixWorld); _l.sub(_d).normalize(); }
+        else {
+          _l.setFromMatrixPosition(o.matrixWorld).sub(_p); const dist = _l.length(); _l.normalize();
+          let att = 1 / Math.max(Math.pow(dist, o.decay), 0.01);
+          if (o.distance > 0) att *= Math.pow(clamp(1 - Math.pow(dist / o.distance, 4)), 2);
+          if (o.isSpotLight) { _d.setFromMatrixPosition(o.target.matrixWorld).sub(_d.setFromMatrixPosition(o.matrixWorld)).normalize();
+            const cs = -_l.dot(_d); const co = Math.cos(o.angle), ci = Math.cos(o.angle * (1 - o.penumbra));
+            att *= clamp((cs - co) / Math.max(ci - co, 1e-4)); }
+          c.multiplyScalar(att);
+        }
+        const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        if (lum > bestLum) { bestLum = lum; best = o; bestCol.copy(c); bestDir.copy(_l); }
+      });
+      // rim: color de la fuente principal, limitado para que nunca supere al escenario
+      if (best) {
+        const k = Math.min(rim, rimMax / Math.max(bestLum, 1e-4)) ;
+        U.rimColor.value.copy(bestCol).multiplyScalar(Math.min(k, rim));
+        const lumR = 0.2126 * U.rimColor.value.r + 0.7152 * U.rimColor.value.g + 0.0722 * U.rimColor.value.b;
+        if (lumR > rimMax) U.rimColor.value.multiplyScalar(rimMax / lumR);
+        U.rimDir.value.copy(bestDir).transformDirection(camera.matrixWorldInverse);
+      } else U.rimColor.value.set(0);
+      U.fillColor.value.copy(fillC).multiplyScalar(fill);
+      self.info = { key: best ? (best.name || best.type) : null, keyLum: bestLum };
+    },
+    // fracción de la altura del cuadro que ocupa el personaje (para la regla de encuadre 35-40 %)
+    screenFrac(camera) {
+      group.getWorldPosition(_p); const a = _p.clone().project(camera), b = _p.clone().setY(_p.y + alto).project(camera);
+      const vis = Math.max(a.x, b.x) > -1 && Math.min(a.x, b.x) < 1 && b.y < 1.2 && a.y > -1.2 && a.z < 1;
+      return vis ? Math.abs(b.y - a.y) / 2 : 0;
     },
   };
+  return self;
 }
 
 // dirección de pantalla de un vector de movimiento (para voltear el sprite): +1 si va a la derecha en pantalla

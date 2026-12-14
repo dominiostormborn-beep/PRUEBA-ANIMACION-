@@ -24,8 +24,8 @@ VIG = (1.0 - 0.42 * np.clip(d - 0.45, 0, 1) ** 1.6)[..., None]
 
 
 def titulo(t):
-    """'SAN FRANCISCO · 1969' arriba, entra a 0.3 s y sale a 2.0 s."""
-    a = min(1, max(0, (t - 0.3) / 0.35)) * min(1, max(0, (2.05 - t) / 0.3))
+    """'SAN FRANCISCO · 1969' arriba: visible desde el cuadro 0 (regla: nada de fades desde negro), sale a 2.0 s."""
+    a = min(1, max(0, (2.05 - t) / 0.3))
     if a <= 0:
         return None
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -75,10 +75,7 @@ for i in range(N):
     g = rng.standard_normal((H // 2, W // 2)).astype(np.float32)
     g = np.repeat(np.repeat(g, 2, 0), 2, 1)[..., None] * 7.0
     a = np.clip(a + g, 0, 255).astype(np.uint8)
-    # fundido de entrada/salida muy corto
-    k = min(1.0, (i + 1) / 6, (N - i) / 8)
-    if k < 1:
-        a = (a * k).astype(np.uint8)
+    # sin fundidos: el cuadro 0 ya está iluminado y con acción
     enc.stdin.write(a.tobytes())
 enc.stdin.close()
 enc.wait()

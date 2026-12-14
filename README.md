@@ -20,6 +20,15 @@ cámara, transiciones y subtítulos sincronizados con la narración.
 - Acciones: `talk` (lip-sync con la voz), `walk`, `run`, `move`, `jump`, `shake`, `look`,
   `emote`, `prop`, `pop_in`, `turn`, `scale_to`.
 
+## Estilo oficial de escenarios: 3D real (desde dic-2026)
+
+![escenarios](docs/estilo_escenarios.png)
+
+Escenarios **3D low-poly reales** (three.js, cámara que se mueve dentro del espacio) con los
+personajes Gomitas como sprites 2D integrados en la luz de la escena. Reglas obligatorias,
+cómo se construye una escena y cómo se verifica: **[docs/ESTILO_3D.md](docs/ESTILO_3D.md)**.
+Escena de referencia aprobada: `projects/pruebas3d/sf1969/`.
+
 ## Estructura
 
 ```
@@ -32,6 +41,12 @@ engine/
   sfx.py           efectos de sonido sintetizados + mezclador
   subtitles.py     transcripción Whisper con tiempos por palabra
   video.py         compositor: cámara, transiciones, subtítulos, audio → MP4
+engine3d/
+  lib/kit.js       kit three.js: render + DOF + bloom, cielo, casas, farolas, autos, utilería,
+                   billboard de personaje con integración de luz
+  render.js        renderiza una escena .html cuadro a cuadro en Chromium headless (+ qa.json)
+  sprites.py       exporta la secuencia PNG de un personaje 2D para usarla como billboard
+  qa.py            verifica las reglas del estilo 3D sobre los cuadros renderizados
 projects/<nombre>/
   audio.mp3        narración
   storyboard.py    guion visual (planos anclados a frases del audio)

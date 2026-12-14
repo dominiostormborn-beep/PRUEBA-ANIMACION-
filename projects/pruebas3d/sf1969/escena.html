@@ -6,7 +6,7 @@
 <script type="module">
 // PRUEBA 3D (10 s): una calle de San Francisco en 1969 al anochecer, un taxi amarillo y el periodista (sprite 2D).
 import { THREE, rng, clamp, smooth, lerp, lerp3, noise1, makeRenderer, skyDome, envFromSky, mat, box, victorian,
-  streetLamp, wetStreak, car, billboard, screenDir } from '/engine3d/lib/kit.js';
+  streetLamp, wetStreak, car, billboard, screenDir, hydrant, mailbox, bench, trashCan, newsBox, leaves } from '/engine3d/lib/kit.js';
 
 const q = new URLSearchParams(location.search);
 const W = +q.get('w') || 1080, H = +q.get('h') || 1920;
@@ -75,7 +75,7 @@ for (const s of [-1, 1]) {
 
 // ---------------------------------------------------------------- farolas, cables y reflejos en el asfalto
 const streaks = [];
-for (const [s, z, li] of [[1, 8, 1], [1, -14, 1], [1, -36, 1], [-1, -2, 1], [-1, -24, 1], [-1, -48, 0], [1, -60, 0], [-1, -74, 0], [1, -88, 0], [-1, -104, 0], [1, -122, 0]]) {
+for (const [s, z, li] of [[1, 8, 1], [1, -10, 1], [1, -36, 1], [-1, -2, 1], [-1, -24, 1], [-1, -48, 0], [1, -60, 0], [-1, -74, 0], [1, -88, 0], [-1, -104, 0], [1, -122, 0]]) {
   const L = streetLamp({ light: !!li, intensity: 70, distance: 24 });
   L.group.position.set(s * 5.6, g(z) + 0.15, z);
   L.group.rotation.y = s > 0 ? 0 : Math.PI;
@@ -99,6 +99,20 @@ for (const [x, z] of [[4.0, 15], [4.0, 3], [4.0, -27], [4.0, -42], [4.0, -55], [
   scene.add(c.group);
 }
 
+// ---------------------------------------------------------------- utilería de primer plano (tercio inferior con vida)
+const RP = rng(77);
+for (const [mk, x, z, ry] of [[hydrant, 5.45, -11.5, 0], [mailbox, 5.55, -4.6, -Math.PI / 2], [newsBox, 5.5, -19.6, -Math.PI / 2],
+  [trashCan, 5.45, -8.2, 0], [bench, -5.7, -12.5, Math.PI / 2], [hydrant, -5.45, -26, 0], [trashCan, -5.5, -3.5, 0]]) {
+  const o = mk(); o.position.set(x, g(z) + 0.15, z); o.rotation.y = ry; scene.add(o);
+}
+scene.add(leaves(RP, 260, [5.15, 8.6], [2, -24], z => g(z) + 0.15));        // acera derecha
+scene.add(leaves(RP, 120, [3.9, 4.95], [4, -26], g));                        // cuneta derecha
+scene.add(leaves(RP, 140, [-8.6, -5.15], [0, -30], z => g(z) + 0.15));      // acera izquierda
+for (const [x, z, w, d] of [[4.1, -13.0, 1.6, 0.7], [4.2, -16.5, 1.3, 0.55], [-4.0, -10, 1.5, 0.6]]) {   // charcos junto al bordillo
+  const p = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0x0a0c12, roughness: 0.03, metalness: 0.9 }));
+  p.scale.set(w, d, 1); p.rotation.x = -Math.PI / 2; p.position.set(x, g(z) + 0.012, z); p.receiveShadow = true; scene.add(p);
+}
+
 // ---------------------------------------------------------------- el taxi
 const taxi = car({ color: 0xf5d21e, taxi: true, lights: true });
 taxi.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -109,7 +123,7 @@ function taxiZ(t) { if (t < 3.2) return 30 - 12 * t; const u = Math.min(t - 3.2,
 function taxiX(t) { return 2.2 + 1.5 * smooth((t - 3.6) / 1.4); }
 
 // ---------------------------------------------------------------- el periodista (sprite 2D de mi motor)
-const pj = billboard(meta, 1.78, { emissive: 0.22 });
+const pj = billboard(meta, 1.78);
 scene.add(pj.group);
 const charZ = t => -6 - 1.3 * Math.min(t, 7.0);
 const CHAR_X = 6.4;
@@ -129,14 +143,16 @@ const SHOTS = [
   { t0: 2.2, t1: 4.0, f(u, t) { const tp = [taxiX(t), 0.9, taxiZ(t)];
       return { pos: lerp3([-2.2, 0.36, -23.5], [-2.5, 0.32, -24.0], u), tgt: lerp3([1.6, 0.9, 4], tp, 0.92), fov: 54,
         focus: Math.max(2, Math.hypot(tp[0] + 2.35, tp[2] + 23.8) - 2.6), ap: 0.05 }; } },
-  { t0: 4.0, t1: 6.2, f(u, t) { const z = charZ(t);
-      return { pos: [0.2, 1.4, z + 1.2], tgt: [CHAR_X, 1.05, z - 0.3], fov: 46, focus: Math.hypot(CHAR_X - 0.2, 2.2), ap: 0.05 }; } },
-  { t0: 6.2, t1: 8.2, f(u, t) { return { pos: lerp3([-2.6, 1.9, -26.5], [0.3, 1.55, -28.0], u), tgt: [4.9, 1.15, -16.4], fov: 42,
-        focus: Math.hypot(4.9 - lerp(-2.6, 0.3, u), 16.4 - lerp(26.5, 28, u)) - 1.0, ap: 0.04 }; } },
-  { t0: 8.2, t1: 10.01, f(u, t) { return { pos: lerp3([5.3, 0.7, -20.2], [5.6, 0.95, -18.6], u), tgt: [6.2, 1.45, -15.1], fov: 40,
+  { t0: 4.0, t1: 6.2, char: true, f(u, t) { const z = charZ(t);
+      return { pos: [2.7, 1.0, z + 1.5], tgt: [CHAR_X, 0.98, z - 0.35], fov: 44, focus: Math.hypot(CHAR_X - 2.7, 1.85), ap: 0.05 }; } },
+  { t0: 6.2, t1: 8.2, char: true, f(u, t) { const cp = [lerp(7.4, 7.15, u), 1.3, lerp(-10.2, -10.8, u)];
+      const fc = Math.hypot(CHAR_X - cp[0], charZ(t) - cp[2]), ft = Math.hypot(4.2 - cp[0], -17.6 - cp[2]);
+      return { pos: cp, tgt: [5.4, 1.0, -18.0], fov: 44, focus: lerp(fc, ft, smooth((t - 7.0) / 0.5)), ap: 0.05 }; } },
+  { t0: 8.2, t1: 10.01, char: true, f(u, t) { return { pos: lerp3([5.3, 0.7, -20.2], [5.6, 0.95, -18.6], u), tgt: [6.2, 1.45, -15.1], fov: 40,
         focus: Math.hypot(6.4 - lerp(5.3, 5.6, u), 15.1 - lerp(20.2, 18.6, u)), ap: 0.06 }; } },
 ];
 
+let curShot = null;
 function update(t) {
   // taxi
   const z = taxiZ(t), x = taxiX(t);
@@ -149,7 +165,7 @@ function update(t) {
   const cz = charZ(t);
   pj.group.position.set(CHAR_X, g(cz) + 0.15, cz);
   // cámara
-  const sh = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
+  const sh = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1]; curShot = sh;
   const u = smooth((t - sh.t0) / (sh.t1 - sh.t0)) * 0.7 + 0.3 * (t - sh.t0) / (sh.t1 - sh.t0);
   const c = sh.f(u, t);
   const hand = 0.025;
@@ -160,7 +176,7 @@ function update(t) {
   // el sprite mira según hacia dónde camina en pantalla; ya detenido, mira hacia el taxi
   const p = pj.group.position.clone().add(new THREE.Vector3(0, 1, 0));
   const dir = t < 7.0 ? screenDir(camera, p, new THREE.Vector3(0, 0, -1)) : screenDir(camera, p, taxi.group.position.clone().sub(pj.group.position).setY(0));
-  pj.face(camera, dir < 0);
+  pj.face(camera, dir < 0, scene);
   // reflejos alargados en el asfalto: siempre hacia la cámara
   for (const s of streaks) s.rotation.y = Math.atan2(camera.position.x - s.position.x, camera.position.z - s.position.z);
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(taxi.group.quaternion);
@@ -171,6 +187,8 @@ function update(t) {
   });
 }
 
+window.frameInfo = () => ({ shot: SHOTS.indexOf(curShot), charShot: !!curShot.char, charH: +pj.screenFrac(camera).toFixed(3),
+  key: pj.info.key });
 window.renderFrame = async (t) => {
   const fps = +q.get('fps') || 30;
   await pj.setFrame(SPR + String(Math.round(t * fps)).padStart(4, '0') + '.png');

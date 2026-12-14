@@ -2,6 +2,7 @@
 //   node engine3d/render.js <escena.html relativa a la raíz del repo> <dir_salida> [--fps 30] [--dur 10]
 //                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k]
 // La escena debe exponer: window.sceneReady (Promise) y window.renderFrame(t) -> Promise<dataURL PNG>.
+// Opcional: window.frameInfo() -> {charH, charShot, ...} por cuadro; se guarda en <dir_salida>/qa.json para engine3d/qa.py.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -39,11 +40,15 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => window.sceneReady);
   const list = only ? only.split(',').map(Number) : [...Array(to - from).keys()].map(i => i + from);
   const t0 = Date.now();
+  const qa = {};
   for (const i of list) {
     const url = await page.evaluate(t => window.renderFrame(t), i / fps);
+    const info = await page.evaluate(() => (window.frameInfo ? window.frameInfo() : null));
+    if (info) qa[i] = info;
     fs.writeFileSync(path.join(out, `${String(i).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
     if (i % 15 === 0) console.log(`cuadro ${i}/${n}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
+  if (Object.keys(qa).length) fs.writeFileSync(path.join(out, 'qa.json'), JSON.stringify(qa));
   console.log(`listo: ${list.length} cuadros en ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
