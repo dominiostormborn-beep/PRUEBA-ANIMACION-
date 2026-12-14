@@ -979,7 +979,60 @@ def vela_apagar():
     return _norm(y, 0.5)
 
 
-LIB = dict(heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
+
+def grillos(d=8.0):
+    """Grillos de noche en el campo (ambiente)."""
+    t = _t(d)
+    r = np.random.default_rng(5)
+    out = np.zeros_like(t)
+    for k in range(5):
+        f = r.uniform(3800, 5200)
+        rate = r.uniform(2.2, 3.4)
+        ph = r.uniform(0, 1)
+        gate = ((t * rate + ph) % 1.0 < 0.22).astype(float)
+        trem = 0.5 + 0.5 * np.sin(2 * np.pi * r.uniform(28, 40) * t)
+        out += np.sin(2 * np.pi * f * t) * gate * trem * r.uniform(0.4, 1.0)
+    out = _lp_fast(out, 7000) + 0.15 * _bp(_noise(d), 150, 900)
+    return _norm(out, 0.5)
+
+
+def motor(d=3.0):
+    """Motor V8 de los 60 al ralentí y acelerando un poco."""
+    t = _t(d)
+    f = 38 + 10 * np.clip(t / d, 0, 1) ** 2
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(ph * h) / h for h in (1, 2, 3, 4, 6))
+    y *= 0.7 + 0.3 * np.sin(ph * 0.5) ** 2
+    y += 0.3 * _lp_fast(_noise(d), 400)
+    return _norm(_lp_fast(y, 900) * np.minimum(1, t / 0.3) * np.minimum(1, (d - t) / 0.4), 0.7)
+
+
+def telefono(d=2.2):
+    """Timbre de teléfono antiguo de campanilla."""
+    t = _t(d)
+    gate = ((t % 1.1) < 0.7).astype(float)
+    y = (np.sin(2 * np.pi * 1750 * t) + 0.6 * np.sin(2 * np.pi * 2200 * t)) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 20 * t)))
+    return _norm(_lp_fast(y * gate, 5000), 0.55)
+
+
+def pluma(d=1.4):
+    """Pluma escribiendo sobre papel."""
+    t = _t(d)
+    stroke = (0.5 + 0.5 * np.sin(2 * np.pi * 3.1 * t + 1.5 * np.sin(2 * np.pi * 1.3 * t))) ** 2
+    y = _bp(_noise(d), 2500, 8000) * stroke
+    return _norm(y * np.minimum(1, (d - t) / 0.2), 0.45)
+
+
+def destello_lejano():
+    """Estallido muy lejano y apagado (sin primer plano)."""
+    d = 1.2
+    t = _t(d)
+    y = _lp_fast(_noise(d), 600) * np.exp(-t / 0.08)
+    return _norm(reverb(y, 1.6, 0.5), 0.5)
+
+
+LIB = dict(grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
+           heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
            cash=cash, coins=coins, click=click, step=step, footsteps=footsteps, rumble=rumble,
@@ -1001,7 +1054,7 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            ropa=ropa, campana_iglesia=campana_iglesia, carreta=carreta,
            campana_templo=campana_templo, incienso=incienso, tijeras=tijeras, susurro_nina=susurro_nina,
            vela_apagar=vela_apagar)
-AMBIENT = {"wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
+AMBIENT = {"grillos", "wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
            "fuego", "tension_fria", "tren_lejano", "multitud", "incienso"}
 _cache = {}
