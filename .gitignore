@@ -18,3 +18,5 @@ projects/*/fotos/
 engine3d/node_modules/
 projects/*/*/sprites/
 projects/*/*/*.mp4
+projects/*/sprites/
+projects/*/.r3d/

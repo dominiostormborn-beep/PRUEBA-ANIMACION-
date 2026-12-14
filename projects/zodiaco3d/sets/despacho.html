@@ -1,0 +1,172 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "despacho": escritorio de noche con lámpara de banquero, el cartel WANTED real, el sobre y la ventana
+// con la silueta a contraluz. Tomas: s01 s02 s03 (hook) · s40 s41 (cierre)
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex, volumeCone } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { envelope, cloth, glovedHand, paperBG, scribble, drawSymbol, ROJO } from './zlib.js';
+
+const ctx = await stage('zodiaco3d', 'despacho', { exposure: 1.05, bloom: [0.5, 0.5, 0.86] });
+const { scene } = ctx;
+const R = rng(1969);
+scene.fog = new THREE.FogExp2(0x121722, 0.06);
+scene.background = new THREE.Color(0x07090e);
+const DESK = 0.806;                                          // altura de la cubierta
+
+// ---------------------------------------------------------------- cuarto
+const planks = canvasTex(1024, 1024, (g, w, h) => {
+  for (let i = 0; i < 8; i++) { g.fillStyle = ['#4a3020', '#55361f', '#3f2a1c', '#5a3a22'][i % 4]; g.fillRect(0, i * h / 8, w, h / 8 - 3); }
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(20,10,5,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 30 + Math.random() * 90, 1); }
+});
+planks.wrapS = planks.wrapT = THREE.RepeatWrapping; planks.repeat.set(3, 3);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.55 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const paper = canvasTex(512, 512, (g, w, h) => {                    // papel tapiz verde oscuro a rayas
+  g.fillStyle = '#2c3a32'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 32) { g.fillStyle = '#34443a'; g.fillRect(x, 0, 12, h); }
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+paper.wrapS = paper.wrapT = THREE.RepeatWrapping; paper.repeat.set(4, 2);
+const wallM = new THREE.MeshStandardMaterial({ map: paper, roughness: 0.9 });
+// pared del fondo con hueco de ventana (x -0.85..0.25, y 0.9..2.3)
+const WX0 = -0.85, WX1 = 0.25, WY0 = 0.9, WY1 = 2.3, WZ = -1.6;
+for (const [x0, x1, y0, y1] of [[-4, WX0, 0, 3.2], [WX1, 4, 0, 3.2], [WX0, WX1, 0, WY0], [WX0, WX1, WY1, 3.2]]) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.12), wallM);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, WZ); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+}
+for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.2, 6), wallM); m.position.set(s * 2.2, 1.6, 1.3); m.receiveShadow = true; scene.add(m); }
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), mat(0x181614)); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.2; scene.add(ceil);
+// ventana: marco, travesaños y vista nocturna de la ciudad (emisiva)
+const wood = mat(0x2a1a10, { roughness: 0.6 });
+const cx = (WX0 + WX1) / 2, cy = (WY0 + WY1) / 2;
+for (const [w, h, x, y] of [[WX1 - WX0 + 0.1, 0.08, cx, WY0], [WX1 - WX0 + 0.1, 0.08, cx, WY1], [0.08, WY1 - WY0, WX0, cy], [0.08, WY1 - WY0, WX1, cy],
+  [0.045, WY1 - WY0, cx, cy], [WX1 - WX0, 0.045, cx, cy + 0.2]]) scene.add(box(w, h, 0.1, wood, x, y, WZ + 0.02));
+scene.add(box(WX1 - WX0 + 0.3, 0.05, 0.25, wood, cx, WY0 - 0.03, WZ + 0.1));           // alféizar
+const city = canvasTex(512, 640, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1430'); gr.addColorStop(0.55, '#1c2c5a'); gr.addColorStop(1, '#3a3a5a');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) { const bw = 30 + Math.random() * 60, bh = 100 + Math.random() * 260; g.fillStyle = '#0a0f1c'; g.fillRect(Math.random() * w, h - bh, bw, bh); }
+  for (let i = 0; i < 140; i++) { const x = Math.random() * w, y = h * 0.55 + Math.random() * h * 0.45, r = 1 + Math.random() * 3;
+    g.fillStyle = Math.random() < 0.7 ? `rgba(255,200,120,${0.5 + Math.random() * 0.5})` : `rgba(170,200,255,${0.6})`; g.fillRect(x, y, r, r * 1.3); }
+  g.fillStyle = 'rgba(230,236,255,0.95)'; g.beginPath(); g.arc(w * 0.72, h * 0.18, 26, 0, 7); g.fill();          // luna
+});
+const view = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.2), new THREE.MeshBasicMaterial({ map: city, fog: false, color: new THREE.Color(1.7, 1.7, 1.9) }));
+view.position.set(cx, cy + 0.1, WZ - 1.2); scene.add(view);
+// luz de luna/calle que entra por la ventana (sombra de los travesaños) + haz volumétrico
+const moon = new THREE.SpotLight(0x86a6ff, 26, 9, 0.55, 0.5, 1.2);
+moon.position.set(cx + 0.6, 2.9, WZ - 2.2); moon.target.position.set(cx - 0.1, 0.6, 0.2);
+moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0005; moon.shadow.radius = 3;
+scene.add(moon, moon.target);
+const beam = volumeCone(4.2, 0.3, 1.35, 0x86a6ff, 0.05);
+beam.position.copy(moon.position).lerp(new THREE.Vector3(cx, cy, WZ), 0.62);
+beam.lookAt(moon.target.position); beam.rotateX(-Math.PI / 2); scene.add(beam);
+scene.add(new THREE.HemisphereLight(0x2a3450, 0x100c08, 0.35));
+
+// ---------------------------------------------------------------- escritorio
+const walnut = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${15 + Math.random() * 30},8,2,${0.2 + Math.random() * 0.3})`; g.beginPath();
+    const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 6, w * 0.6, y - 6, w, y + Math.random() * 8); g.stroke(); } });
+const deskM = new THREE.MeshStandardMaterial({ map: walnut, roughness: 0.42 });
+scene.add(box(1.7, 0.05, 0.85, deskM, 0, DESK - 0.025, 0));
+for (const [x, z] of [[-0.78, -0.36], [0.78, -0.36], [-0.78, 0.36], [0.78, 0.36]]) scene.add(box(0.06, DESK - 0.05, 0.06, deskM, x, (DESK - 0.05) / 2, z));
+scene.add(box(0.45, 0.6, 0.78, deskM, 0.58, DESK - 0.36, 0));                       // cajonera
+// cartel WANTED real (sin alterar)
+const posterTex = await new THREE.TextureLoader().loadAsync('/projects/zodiaco3d/retrato_zodiaco.png');
+posterTex.colorSpace = THREE.SRGBColorSpace; posterTex.anisotropy = 8;
+const PW = 0.44, PH = PW * 623 / 500, PX = -0.05, PZ = 0.04;
+const poster = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.85 }));
+poster.rotation.x = -Math.PI / 2; poster.rotation.z = 0.0; poster.position.set(PX, DESK + 0.001, PZ); poster.receiveShadow = true; scene.add(poster);
+// recortes y papeles alrededor
+for (let i = 0; i < 5; i++) {
+  const t = canvasTex(256, 330, (g, w, h) => { paperBG(g, w, h, ['#e2d8c0', '#d8ccb0', '#ece4d0'][i % 3], i + 4); scribble(g, 24, 50, w - 48, 9, 28, { seed: i + 9, width: 2.4, color: i % 2 ? '#2a2a30' : '#1e2a52' }); });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.26), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+  p.rotation.x = -Math.PI / 2; p.rotation.z = (R() - 0.5) * 0.9;
+  p.position.set([-0.62, -0.48, 0.42, 0.55, -0.66][i], DESK + 0.0008 + i * 0.0003, [0.18, -0.2, -0.22, 0.12, -0.02][i]); p.receiveShadow = true; scene.add(p);
+}
+// periódico doblado (columnas grises, sin rojo)
+const news = canvasTex(512, 380, (g, w, h) => { paperBG(g, w, h, '#d6d0c2', 8); g.fillStyle = '#222'; g.font = 'bold 54px Georgia'; g.fillText('THE CHRONICLE', 30, 70);
+  g.fillRect(30, 86, w - 60, 4); for (let c = 0; c < 4; c++) for (let l = 0; l < 22; l++) { g.fillStyle = 'rgba(40,40,40,0.55)'; g.fillRect(30 + c * 120, 110 + l * 12, 100 - Math.random() * 20, 5); } });
+const np = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.27), new THREE.MeshStandardMaterial({ map: news, roughness: 0.95 }));
+np.rotation.x = -Math.PI / 2; np.rotation.z = 0.35; np.position.set(0.5, DESK + 0.002, -0.12); np.receiveShadow = true; scene.add(np);
+// pluma, tintero y anteojos de pasta
+const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.005, 0.14, 10), mat(0x0e0e12, { roughness: 0.25, metalness: 0.4 }));
+pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.6; pen.position.set(0.28, DESK + 0.006, 0.12); pen.castShadow = true; scene.add(pen);
+const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.08, metalness: 0.3 }));
+ink.position.set(0.32, DESK + 0.025, -0.25); ink.castShadow = true; scene.add(ink);
+const glasses = new THREE.Group(); const gm = mat(0x08080a, { roughness: 0.3 });
+for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 20), gm); r.position.x = s * 0.028; glasses.add(r);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, 0.11), gm); arm.position.set(s * 0.05, 0, -0.05); glasses.add(arm); }
+glasses.add(box(0.012, 0.004, 0.004, gm, 0, 0.008, 0)); glasses.rotation.x = -Math.PI / 2 + 0.15; glasses.rotation.z = 0.4;
+glasses.position.set(-0.42, DESK + 0.012, 0.3); glasses.traverse(o => o.castShadow = true); scene.add(glasses);
+// lámpara de banquero (pantalla verde)
+const lamp = new THREE.Group(); lamp.position.set(-0.55, DESK, -0.26);
+const brass = mat(0xb08a4a, { roughness: 0.3, metalness: 0.9 });
+lamp.add(box(0.2, 0.02, 0.12, brass, 0, 0.01, 0));
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 8), brass); stem.position.y = 0.16; lamp.add(stem);
+const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.13, 0.08, 24, 1, true, 0, Math.PI),
+  new THREE.MeshStandardMaterial({ color: 0x0e3a22, roughness: 0.2, metalness: 0.2, emissive: 0x1a6a3a, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
+shade.rotation.z = Math.PI / 2; shade.rotation.y = Math.PI / 2; shade.position.y = 0.32; lamp.add(shade);
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), emis(0xffd8a0, 8)); bulb.position.y = 0.3; lamp.add(bulb);
+scene.add(lamp); lamp.traverse(o => { if (o.isMesh) o.castShadow = false; });
+const lampL = new THREE.SpotLight(0xffb468, 2.4, 4, 1.1, 0.75, 1.6);
+lampL.position.set(-0.55, DESK + 0.29, -0.26); lampL.target.position.set(0.02, DESK, 0.14);
+lampL.castShadow = true; lampL.shadow.mapSize.set(2048, 2048); lampL.shadow.bias = -0.0002; lampL.shadow.radius = 4; lampL.shadow.camera.near = 0.02;
+scene.add(lampL, lampL.target);
+const lampFill = new THREE.PointLight(0xffa860, 0.12, 3, 2); lampFill.position.set(-0.5, DESK + 0.35, -0.2); scene.add(lampFill);
+// polvo flotando en los haces
+const dustN = 500, dpos = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i++) { dpos[i * 3] = -1 + R() * 1.6; dpos[i * 3 + 1] = 0.7 + R() * 1.8; dpos[i * 3 + 2] = -1.5 + R() * 2; }
+const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xc8d4ff, size: 0.006, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(dust);
+
+// ---------------------------------------------------------------- sobre, tela y mano enguantada
+const env = envelope({ seed: 4 });
+env.group.position.set(-0.05, DESK + 0.0015, 0.3); env.group.rotation.y = Math.PI / 2; scene.add(env.group);
+env.setStamp(0);
+const hand = glovedHand(); scene.add(hand.group);
+const tela = cloth(); hand.group.add(tela); tela.rotation.x = -Math.PI / 2; tela.position.set(-0.12, -0.012, 0.0);
+// silueta del Zodiaco a contraluz en la ventana
+const zod = await ctx.actor('zodiaco_sombra', 1.8, { fill: 0.1, rim: 2.4, rimMax: 1.5 });
+zod.group.position.set(-0.4, 0, -1.42);
+
+// ---------------------------------------------------------------- tomas
+const STAMP = new THREE.Vector3(-0.05, DESK, 0.3 + 0.062);           // sello (lado izquierdo del sobre)
+const down = (p, h, dx = 0, dz = 0) => ({ pos: [p.x + dx, p.y + h, p.z + dz], tgt: [p.x, p.y, p.z] });
+const kick = (t, t0) => { const k = t - t0; return k > 0 && k < 0.45 ? Math.sin(k * 60) * 0.004 * Math.exp(-k * 9) : 0; };
+const cams = {
+  s01: { cam(u, t) {                                     // cartel a pantalla completa -> zoom rápido a los retratos
+    const h = lerp(1.08, 0.6, smooth(clamp(u * 1.15)));
+    const c = new THREE.Vector3(PX, DESK, lerp(PZ, PZ - PH * 0.055, u));
+    return { ...down(c, h, 0, 0.0001), up: [0, 0, -1], fov: 40, focus: h, ap: 0.004, hand: 0.002 }; } },
+  s02: { char: true, update(u, t, lin) {                 // mano que mete la tela en el sobre; silueta al fondo
+      zod.visible = true;
+      const a = smooth(clamp(lin / 0.42)), b = smooth(clamp((lin - 0.42) / 0.3)), c = smooth(clamp((lin - 0.78) / 0.22));
+      const p0 = new THREE.Vector3(0.42, DESK + 0.14, -0.05), p1 = new THREE.Vector3(0.15, DESK + 0.036, 0.19), p2 = new THREE.Vector3(0.11, DESK + 0.028, 0.223);
+      const p = p0.clone().lerp(p1, a).lerp(p2, b).lerp(p0, c * 0.8);
+      hand.group.position.copy(p); hand.group.rotation.set(0, 0.7, 0.12 - 0.08 * b); hand.pose(1 - c * 0.7);
+      tela.visible = c < 0.05;
+    },
+    cam(u, t, lin) { const f = lerp(0.85, 2.5, smooth(clamp((lin - 0.55) / 0.3)));
+      return { pos: lerp3([0.32, 1.0, 0.97], [0.28, 1.0, 0.92], u), tgt: [-0.46, 1.1, -0.9], fov: 50, focus: f, ap: 0.035, hand: 0.006 }; } },
+  s03: { update(u, t) { zod.visible = false; hand.group.visible = false; env.setStamp(clamp((t - 3.2) / 0.1)); },
+    cam(u, t) { const h = lerp(0.3, 0.2, u);
+      return { pos: [STAMP.x + 0.07 + kick(t, 3.2), STAMP.y + h, STAMP.z + 0.03], tgt: [STAMP.x + kick(t, 3.2) * 0.5, STAMP.y, STAMP.z], up: [-1, 0, 0],
+        fov: 42, focus: h + 0.02, ap: 0.012, hand: 0.0015 }; } },
+  s40: { update() { zod.visible = false; hand.group.visible = false; env.setStamp(1); },
+    cam(u) { const c = new THREE.Vector3(PX, DESK, PZ - PH * 0.04);
+      return { pos: lerp3([PX - 0.05, DESK + 0.52, PZ + 0.2], [PX - 0.04, DESK + 0.64, PZ + 0.24], u), tgt: [c.x, c.y, c.z], up: [0, 1, 0], fov: 42,
+        focus: 0.6, ap: 0.006, hand: 0.002 }; } },
+  s41: { update() { zod.visible = false; hand.group.visible = false; env.setStamp(1); },
+    cam(u) { return { pos: lerp3([STAMP.x + 0.2, STAMP.y + 0.05, STAMP.z + 0.02], [STAMP.x + 0.14, STAMP.y + 0.11, STAMP.z + 0.01], u),
+      tgt: [STAMP.x, STAMP.y, STAMP.z], fov: 38, focus: 0.16, ap: 0.02, hand: 0.0015 }; } },
+};
+run(ctx, cams, (t) => {
+  hand.group.visible = true; zod.visible = false; tela.visible = true;
+  dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.02;
+});
+</script></body></html>

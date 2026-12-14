@@ -1,0 +1,293 @@
+{
+ "fps": 30,
+ "duration": 73.673,
+ "shots": [
+  {
+   "id": "s01",
+   "set": "despacho",
+   "t0": 0.0,
+   "t1": 1.5,
+   "desc": "Cartel WANTED real a pantalla completa, zoom rápido a los retratos, luz de lámpara"
+  },
+  {
+   "id": "s02",
+   "set": "despacho",
+   "t0": 1.5,
+   "t1": 3.05,
+   "desc": "Mano con guante negro mete la tela en el sobre; silueta a contraluz en la ventana"
+  },
+  {
+   "id": "s03",
+   "set": "despacho",
+   "t0": 3.05,
+   "t1": 4.85,
+   "desc": "Cenital del sobre: el símbolo se imprime en rojo (golpe grave)"
+  },
+  {
+   "id": "s04",
+   "set": "lago",
+   "t0": 4.85,
+   "t1": 6.9,
+   "desc": "Faros de un auto de 1968 encendiéndose en primer plano · CALIFORNIA · DICIEMBRE 1968"
+  },
+  {
+   "id": "s05",
+   "set": "lago",
+   "t0": 6.9,
+   "t1": 8.42,
+   "desc": "Huellas de llanta en la grava hacia el lago con niebla"
+  },
+  {
+   "id": "s06",
+   "set": "lago",
+   "t0": 8.42,
+   "t1": 10.14,
+   "desc": "Grúa: el auto estacionado junto al lago, niebla y luna"
+  },
+  {
+   "id": "s07",
+   "set": "lago",
+   "t0": 10.14,
+   "t1": 12.5,
+   "desc": "Interior: tablero con la radio encendida y dos siluetas jóvenes"
+  },
+  {
+   "id": "s08",
+   "set": "lago",
+   "t0": 12.5,
+   "t1": 14.55,
+   "desc": "Retrovisor: aparecen faros de otro auto detrás"
+  },
+  {
+   "id": "s09",
+   "set": "lago",
+   "t0": 14.55,
+   "t1": 16.24,
+   "desc": "Exterior bajo: los faros del otro auto inundan la escena · corte"
+  },
+  {
+   "id": "s10",
+   "set": "redaccion",
+   "t0": 16.24,
+   "t1": 18.28,
+   "desc": "Redacción del Chronicle 1969: dolly entre máquinas de escribir"
+  },
+  {
+   "id": "s11",
+   "set": "redaccion",
+   "t0": 18.28,
+   "t1": 20.36,
+   "desc": "Las cartas caen sobre el escritorio; el periodista toma una"
+  },
+  {
+   "id": "s12",
+   "set": "redaccion",
+   "t0": 20.36,
+   "t1": 22.2,
+   "desc": "El periodista abre la carta escrita a mano bajo la lámpara"
+  },
+  {
+   "id": "s13",
+   "set": "redaccion",
+   "t0": 22.2,
+   "t1": 23.7,
+   "desc": "Cenital: el símbolo se dibuja solo con tinta"
+  },
+  {
+   "id": "s14",
+   "set": "redaccion",
+   "t0": 23.7,
+   "t1": 26.24,
+   "desc": "Ventana de la redacción: la silueta encapuchada se refleja"
+  },
+  {
+   "id": "s15",
+   "set": "berryessa",
+   "t0": 26.24,
+   "t1": 27.9,
+   "desc": "Lago Berryessa de día: colinas doradas, grúa"
+  },
+  {
+   "id": "s16",
+   "set": "berryessa",
+   "t0": 27.9,
+   "t1": 29.4,
+   "desc": "Manta de picnic; la pareja de espaldas"
+  },
+  {
+   "id": "s17",
+   "set": "berryessa",
+   "t0": 29.4,
+   "t1": 31.75,
+   "desc": "Entre los árboles: la figura con CAPUCHA y el símbolo, cámara lenta"
+  },
+  {
+   "id": "s18",
+   "set": "berryessa",
+   "t0": 31.75,
+   "t1": 33.4,
+   "desc": "Corte: la manta vacía, el viento en el pasto"
+  },
+  {
+   "id": "s19",
+   "set": "berryessa",
+   "t0": 33.4,
+   "t1": 34.9,
+   "desc": "Policía dibujando en su libreta"
+  },
+  {
+   "id": "s20",
+   "set": "berryessa",
+   "t0": 34.9,
+   "t1": 36.52,
+   "desc": "El joven (de espaldas) describe al atacante al policía"
+  },
+  {
+   "id": "s21",
+   "set": "sfcalle",
+   "t0": 36.52,
+   "t1": 38.08,
+   "desc": "San Francisco de noche, lluvia: llega el taxi amarillo"
+  },
+  {
+   "id": "s22",
+   "set": "sfcalle",
+   "t0": 38.08,
+   "t1": 40.1,
+   "desc": "Una silueta sube al asiento trasero"
+  },
+  {
+   "id": "s23",
+   "set": "sfcalle",
+   "t0": 40.1,
+   "t1": 41.7,
+   "desc": "Toma exterior lejana: un destello dentro del taxi · corte"
+  },
+  {
+   "id": "s24",
+   "set": "sfcalle",
+   "t0": 41.7,
+   "t1": 44.0,
+   "desc": "Una mano arranca un trozo de tela (sin sangre)"
+  },
+  {
+   "id": "s25",
+   "set": "redaccion",
+   "t0": 44.0,
+   "t1": 45.62,
+   "desc": "El sobre llega a la redacción"
+  },
+  {
+   "id": "s26",
+   "set": "redaccion",
+   "t0": 45.62,
+   "t1": 47.2,
+   "desc": "El periodista abre el sobre: el trozo de tela"
+  },
+  {
+   "id": "s27",
+   "set": "redaccion",
+   "t0": 47.2,
+   "t1": 48.74,
+   "desc": "Cenital: la carta y la tela sobre el escritorio"
+  },
+  {
+   "id": "s28",
+   "set": "sfcalle",
+   "t0": 48.74,
+   "t1": 50.28,
+   "desc": "Tres adolescentes miran desde una ventana iluminada"
+  },
+  {
+   "id": "s29",
+   "set": "comisaria",
+   "t0": 50.28,
+   "t1": 51.85,
+   "desc": "Un dibujante de la policía hace el retrato"
+  },
+  {
+   "id": "s30",
+   "set": "sfcalle",
+   "t0": 51.85,
+   "t1": 53.9,
+   "desc": "La silueta se aleja por una calle con niebla y desaparece"
+  },
+  {
+   "id": "s31",
+   "set": "comisaria",
+   "t0": 53.9,
+   "t1": 55.64,
+   "desc": "Tablero de corcho: mapa, hilos, retrato real · 5 CONFIRMADAS"
+  },
+  {
+   "id": "s32",
+   "set": "comisaria",
+   "t0": 55.64,
+   "t1": 57.84,
+   "desc": "Contador: 37 SEGÚN ÉL (37 en rojo)"
+  },
+  {
+   "id": "s33",
+   "set": "cuarto2020",
+   "t0": 57.84,
+   "t1": 59.74,
+   "desc": "Habitación moderna con una computadora"
+  },
+  {
+   "id": "s34",
+   "set": "cuarto2020",
+   "t0": 59.74,
+   "t1": 61.94,
+   "desc": "Pantalla: símbolos que se convierten en letras"
+  },
+  {
+   "id": "s35",
+   "set": "cuarto2020",
+   "t0": 61.94,
+   "t1": 63.9,
+   "desc": "Los aficionados frente al monitor · 2020 · 51 AÑOS DESPUÉS"
+  },
+  {
+   "id": "s36",
+   "set": "cuarto2020",
+   "t0": 63.9,
+   "t1": 66.0,
+   "desc": "Pantalla: las letras se borran y queda ???"
+  },
+  {
+   "id": "s37",
+   "set": "archivo",
+   "t0": 66.0,
+   "t1": 68.46,
+   "desc": "Archivo policial: caja ZODIAC · CASO ABIERTO; periódico genérico encima"
+  },
+  {
+   "id": "s38",
+   "set": "muelle",
+   "t0": 68.46,
+   "t1": 69.95,
+   "desc": "La silueta de espaldas en un muelle con niebla frente a San Francisco"
+  },
+  {
+   "id": "s39",
+   "set": "muelle",
+   "t0": 69.95,
+   "t1": 71.45,
+   "desc": "La silueta gira un poco la cabeza: brillo en sus lentes"
+  },
+  {
+   "id": "s40",
+   "set": "despacho",
+   "t0": 71.45,
+   "t1": 72.45,
+   "desc": "Cartel WANTED real (1 s)"
+  },
+  {
+   "id": "s41",
+   "set": "despacho",
+   "t0": 72.45,
+   "t1": 73.673,
+   "desc": "Símbolo rojo · ¿LO ATRAPARÁN?"
+  }
+ ]
+}

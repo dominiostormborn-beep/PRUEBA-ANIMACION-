@@ -500,3 +500,83 @@ export function screenDir(camera, pos, vel) {
   const a = pos.clone().project(camera), b = pos.clone().add(vel).project(camera);
   return Math.sign(b.x - a.x) || 1;
 }
+
+// ------------------------------------------------------------------ naturaleza low-poly (lagos, colinas, árboles, niebla)
+// árbol low-poly: 'oak' (copa de icosaedros) o 'pine' (conos). Origen en la base del tronco.
+export function lowTree(R, { type = 'oak', h = 6, leaf = 0x3a4a2a, trunk = 0x3a2a1e } = {}) {
+  const g = new THREE.Group();
+  const tm = mat(trunk, { roughness: 0.95, flatShading: true }), lm = mat(leaf, { roughness: 0.9, flatShading: true });
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.035, h * 0.055, h * (type === 'pine' ? 0.5 : 0.55), 6), tm);
+  tr.position.y = h * (type === 'pine' ? 0.25 : 0.27); g.add(tr);
+  if (type === 'pine') {
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(h * (0.3 - i * 0.055), h * 0.34, 7), lm);
+      c.position.y = h * (0.35 + i * 0.17); c.rotation.y = R() * 3; g.add(c); }
+  } else {
+    for (let i = 0; i < 5; i++) { const r = h * (0.17 + R() * 0.1);
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), lm);
+      c.position.set((R() - 0.5) * h * 0.4, h * (0.58 + R() * 0.25), (R() - 0.5) * h * 0.4); c.rotation.set(R() * 3, R() * 3, 0);
+      c.scale.y = 0.75; g.add(c); }
+    // ramas laterales del roble
+    for (let i = 0; i < 2; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.015, h * 0.025, h * 0.3, 5), tm);
+      b.position.set((i ? 1 : -1) * h * 0.08, h * 0.5, 0); b.rotation.z = (i ? -1 : 1) * 0.8; g.add(b); }
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+// cordillera low-poly: franja de colinas a lo largo de X (ancho w) en z, alto h
+export function hills(R, { w = 800, h = 60, depth = 120, seg = 40, color = 0x2a3040, z = -300, rough = 0.45 } = {}) {
+  const geo = new THREE.PlaneGeometry(w, depth, seg, 6);
+  const p = geo.attributes.position;
+  const ph = [R() * 6, R() * 6, R() * 6];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), yv = p.getY(i);                     // yv: -depth/2 (frente) .. depth/2 (fondo)
+    const k = (yv / depth + 0.5);                            // 0 frente, 1 fondo
+    const n = 0.55 + 0.25 * Math.sin(x / w * 9 + ph[0]) + 0.15 * Math.sin(x / w * 23 + ph[1]) + 0.08 * Math.sin(x / w * 57 + ph[2]);
+    p.setZ(i, Math.max(0, h * n * Math.sin(Math.PI * Math.min(1, k * 1.2)) * (1 + (R() - 0.5) * rough * 0.3)));
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat(color, { roughness: 1, flatShading: true }));
+  m.rotation.x = -Math.PI / 2; m.position.z = z; m.receiveShadow = true;
+  return m;
+}
+
+// agua: plano espejo oscuro (refleja el env map del cielo)
+export function water(w = 600, d = 400, { color = 0x0c1420, roughness = 0.06 } = {}) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1), new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.9 }));
+  m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+  return m;
+}
+
+// capas de niebla rasante (planos horizontales con ruido), animar con fog.update(t)
+export function fogSheets(R, { n = 6, w = 120, d = 80, y0 = 0.2, y1 = 2.0, color = 0xb8c4dc, opacity = 0.35, x = 0, z = 0 } = {}) {
+  const tex = canvasTex(512, 512, (g, W, H) => {
+    g.clearRect(0, 0, W, H);
+    for (let i = 0; i < 160; i++) { const xx = Math.random() * W, yy = Math.random() * H, r = 30 + Math.random() * 110;
+      const gr = g.createRadialGradient(xx, yy, 0, xx, yy, r); gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(xx - r, yy - r, 2 * r, 2 * r); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const grp = new THREE.Group(); const layers = [];
+  for (let i = 0; i < n; i++) {
+    const t = tex.clone(); t.needsUpdate = true; t.repeat.set(w / 60, d / 60); t.offset.set(R(), R());
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: t, color, transparent: true, opacity: opacity * (0.6 + R() * 0.4),
+      depthWrite: false, fog: true, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y0 + (y1 - y0) * i / Math.max(1, n - 1), z); grp.add(m); layers.push([m, t, 0.004 + R() * 0.008, (R() - 0.5) * 0.004, t.offset.clone()]);
+  }
+  grp.update = (time) => { for (const [, t, sx, sy, o] of layers) t.offset.set(o.x + sx * time, o.y + sy * time); };
+  return grp;
+}
+
+// luna: disco emisivo + halo (sprite aditivo); colocarla lejos en dirección dir
+export function moonDisc(dir, { dist = 700, r = 14, color = 0xe8eeff } = {}) {
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), fog: false }));
+  const haloT = canvasTex(256, 256, (c, W, H) => { const gr = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
+    gr.addColorStop(0, 'rgba(200,215,255,0.5)'); gr.addColorStop(0.25, 'rgba(160,180,240,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(r * 9, r * 9), new THREE.MeshBasicMaterial({ map: haloT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.position.z = -0.5; g.add(halo, disc);
+  g.position.copy(dir.clone().normalize().multiplyScalar(dist));
+  g.lookAt(0, 0, 0);
+  return g;
+}

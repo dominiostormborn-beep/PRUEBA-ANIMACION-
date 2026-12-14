@@ -1,6 +1,6 @@
 // Renderiza una escena three.js cuadro por cuadro en Chromium headless y guarda PNGs.
 //   node engine3d/render.js <escena.html relativa a la raíz del repo> <dir_salida> [--fps 30] [--dur 10]
-//                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k]
+//                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k] [--ranges a-b,c-d] [--skip-existing]
 // La escena debe exponer: window.sceneReady (Promise) y window.renderFrame(t) -> Promise<dataURL PNG>.
 // Opcional: window.frameInfo() -> {charH, charShot, ...} por cuadro; se guarda en <dir_salida>/qa.json para engine3d/qa.py.
 const { chromium } = require('playwright');
@@ -15,7 +15,7 @@ const scene = args[0], out = path.resolve(args[1]);
 const fps = +opt('fps', 30), dur = +opt('dur', 10), W = +opt('w', 1080), H = +opt('h', 1920);
 const n = Math.round(fps * dur);
 const from = +opt('from', 0), to = +opt('to', n);
-const only = opt('only', null);
+const only = opt('only', null), ranges = opt('ranges', null), skip = args.includes('--skip-existing');
 fs.mkdirSync(out, { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json',
@@ -38,17 +38,20 @@ const server = http.createServer((req, res) => {
   await page.goto(`http://127.0.0.1:${port}/${scene}?w=${W}&h=${H}&fps=${fps}`);
   await page.waitForFunction(() => window.sceneReady !== undefined, null, { timeout: 120000 });
   await page.evaluate(() => window.sceneReady);
-  const list = only ? only.split(',').map(Number) : [...Array(to - from).keys()].map(i => i + from);
+  let list = only ? only.split(',').map(Number) : [...Array(to - from).keys()].map(i => i + from);
+  if (ranges) { list = []; for (const r of ranges.split(',')) { const [a, b] = r.split('-').map(Number); for (let i = a; i < b; i++) list.push(i); } }
+  if (skip) list = list.filter(i => !fs.existsSync(path.join(out, `${String(i).padStart(4, '0')}.png`)));
   const t0 = Date.now();
-  const qa = {};
+  const qaPath = path.join(out, 'qa.json');
+  const qa = fs.existsSync(qaPath) ? JSON.parse(fs.readFileSync(qaPath, 'utf8')) : {};
   for (const i of list) {
     const url = await page.evaluate(t => window.renderFrame(t), i / fps);
     const info = await page.evaluate(() => (window.frameInfo ? window.frameInfo() : null));
     if (info) qa[i] = info;
     fs.writeFileSync(path.join(out, `${String(i).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
-    if (i % 15 === 0) console.log(`cuadro ${i}/${n}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    if (i % 15 === 0) console.log(`cuadro ${i}/${list.length}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
-  if (Object.keys(qa).length) fs.writeFileSync(path.join(out, 'qa.json'), JSON.stringify(qa));
+  if (Object.keys(qa).length) fs.writeFileSync(qaPath, JSON.stringify(qa));
   console.log(`listo: ${list.length} cuadros en ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
