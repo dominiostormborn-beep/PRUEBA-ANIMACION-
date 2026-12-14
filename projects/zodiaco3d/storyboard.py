@@ -74,7 +74,7 @@ def label_real(s, t0=0.0, t1=None):
     t1 = s.dur if t1 is None else t1
 
     def fn(c, tl, u):
-        a = min(1.0, (tl - t0) / 0.12) if tl > t0 else 0
+        a = 1.0 if t0 <= 0 else (min(1.0, (tl - t0) / 0.12) if tl > t0 else 0)
         f = skia.Font(typeface(SANS_B), 34)
         txt = "RETRATO REAL · 1969"
         w = f.measureText(txt)
@@ -113,6 +113,7 @@ for sh in plan["shots"]:
     tr = "glitch" if sh["id"] in ("s02",) else "cut"
     s = v.shot(sh["t0"], bg=Frames3D(os.path.join(HERE, ".r3d", sh["set"]), sh["t0"]), cam=Cam(), grade=NEUTRO,
                transition=tr)
+    s.end = sh["t1"]
     S[sh["id"]] = s
     s.desc = sh["desc"]
 

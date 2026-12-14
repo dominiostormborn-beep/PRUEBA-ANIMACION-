@@ -128,6 +128,10 @@ scene.add(dust);
 const env = envelope({ seed: 4 });
 env.group.position.set(-0.05, DESK + 0.0015, 0.3); env.group.rotation.y = Math.PI / 2; scene.add(env.group);
 env.setStamp(0);
+// la carta manuscrita desplegada bajo el sobre (llena el tercio inferior de la toma del sello)
+const carta = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), new THREE.MeshStandardMaterial({ roughness: 0.9,
+  map: canvasTex(300, 392, (g, w, h) => { paperBG(g, w, h, '#ece2cc', 11); scribble(g, 22, 40, w - 44, 13, 26, { seed: 21, width: 2.6, color: '#1e2a52' }); }) }));
+carta.rotation.x = -Math.PI / 2; carta.rotation.z = Math.PI / 2 + 0.12; carta.position.set(0.1, DESK + 0.0005, 0.37); carta.receiveShadow = true; scene.add(carta);
 const hand = glovedHand(); scene.add(hand.group);
 const tela = cloth(); hand.group.add(tela); tela.rotation.x = -Math.PI / 2; tela.position.set(-0.12, -0.012, 0.0);
 // silueta del Zodiaco a contraluz en la ventana
@@ -139,7 +143,7 @@ const STAMP = new THREE.Vector3(-0.05, DESK, 0.3 + 0.062);           // sello (l
 const down = (p, h, dx = 0, dz = 0) => ({ pos: [p.x + dx, p.y + h, p.z + dz], tgt: [p.x, p.y, p.z] });
 const kick = (t, t0) => { const k = t - t0; return k > 0 && k < 0.45 ? Math.sin(k * 60) * 0.004 * Math.exp(-k * 9) : 0; };
 const cams = {
-  s01: { cam(u, t) {                                     // cartel a pantalla completa -> zoom rápido a los retratos
+  s01: { update() { dust.visible = false; }, cam(u, t) {                                     // cartel a pantalla completa -> zoom rápido a los retratos
     const h = lerp(1.08, 0.6, smooth(clamp(u * 1.15)));
     const c = new THREE.Vector3(PX, DESK, lerp(PZ, PZ - PH * 0.055, u));
     return { ...down(c, h, 0, 0.0001), up: [0, 0, -1], fov: 40, focus: h, ap: 0.004, hand: 0.002 }; } },
@@ -153,11 +157,11 @@ const cams = {
     },
     cam(u, t, lin) { const f = lerp(0.85, 2.5, smooth(clamp((lin - 0.55) / 0.3)));
       return { pos: lerp3([0.32, 1.0, 0.97], [0.28, 1.0, 0.92], u), tgt: [-0.46, 1.1, -0.9], fov: 50, focus: f, ap: 0.035, hand: 0.006 }; } },
-  s03: { update(u, t) { zod.visible = false; hand.group.visible = false; env.setStamp(clamp((t - 3.2) / 0.1)); },
+  s03: { update(u, t) { dust.visible = false; zod.visible = false; hand.group.visible = false; env.setStamp(clamp((t - 3.2) / 0.1)); },
     cam(u, t) { const h = lerp(0.3, 0.2, u);
-      return { pos: [STAMP.x + 0.07 + kick(t, 3.2), STAMP.y + h, STAMP.z + 0.03], tgt: [STAMP.x + kick(t, 3.2) * 0.5, STAMP.y, STAMP.z], up: [-1, 0, 0],
+      return { pos: [STAMP.x + 0.105 + kick(t, 3.2), STAMP.y + h, STAMP.z + 0.03], tgt: [STAMP.x + 0.035 + kick(t, 3.2) * 0.5, STAMP.y, STAMP.z], up: [-1, 0, 0],
         fov: 42, focus: h + 0.02, ap: 0.012, hand: 0.0015 }; } },
-  s40: { update() { zod.visible = false; hand.group.visible = false; env.setStamp(1); },
+  s40: { update() { dust.visible = false; zod.visible = false; hand.group.visible = false; env.setStamp(1); },
     cam(u) { const c = new THREE.Vector3(PX, DESK, PZ - PH * 0.04);
       return { pos: lerp3([PX - 0.05, DESK + 0.52, PZ + 0.2], [PX - 0.04, DESK + 0.64, PZ + 0.24], u), tgt: [c.x, c.y, c.z], up: [0, 1, 0], fov: 42,
         focus: 0.6, ap: 0.006, hand: 0.002 }; } },
@@ -166,7 +170,7 @@ const cams = {
       tgt: [STAMP.x, STAMP.y, STAMP.z], fov: 38, focus: 0.16, ap: 0.02, hand: 0.0015 }; } },
 };
 run(ctx, cams, (t) => {
-  hand.group.visible = true; zod.visible = false; tela.visible = true;
+  hand.group.visible = true; zod.visible = false; tela.visible = true; dust.visible = true;
   dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.02;
 });
 </script></body></html>
