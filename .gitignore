@@ -13,3 +13,8 @@ projects/*/.clips/
 projects/*/prev/
 projects/*/ref/
 projects/*/fotos/
+
+# motor 3D
+engine3d/node_modules/
+projects/*/*/sprites/
+projects/*/*/*.mp4

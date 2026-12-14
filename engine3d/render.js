@@ -1,0 +1,49 @@
+// Renderiza una escena three.js cuadro por cuadro en Chromium headless y guarda PNGs.
+//   node engine3d/render.js <escena.html relativa a la raíz del repo> <dir_salida> [--fps 30] [--dur 10]
+//                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k]
+// La escena debe exponer: window.sceneReady (Promise) y window.renderFrame(t) -> Promise<dataURL PNG>.
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const scene = args[0], out = path.resolve(args[1]);
+const fps = +opt('fps', 30), dur = +opt('dur', 10), W = +opt('w', 1080), H = +opt('h', 1920);
+const n = Math.round(fps * dur);
+const from = +opt('from', 0), to = +opt('to', n);
+const only = opt('only', null);
+fs.mkdirSync(out, { recursive: true });
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json',
+  '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  page.on('console', m => { if (m.type() === 'error' || m.text().startsWith('[esc]')) console.log('[page]', m.text()); });
+  page.on('pageerror', e => console.log('[pageerror]', e.message));
+  await page.goto(`http://127.0.0.1:${port}/${scene}?w=${W}&h=${H}&fps=${fps}`);
+  await page.waitForFunction(() => window.sceneReady !== undefined, null, { timeout: 120000 });
+  await page.evaluate(() => window.sceneReady);
+  const list = only ? only.split(',').map(Number) : [...Array(to - from).keys()].map(i => i + from);
+  const t0 = Date.now();
+  for (const i of list) {
+    const url = await page.evaluate(t => window.renderFrame(t), i / fps);
+    fs.writeFileSync(path.join(out, `${String(i).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
+    if (i % 15 === 0) console.log(`cuadro ${i}/${n}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+  console.log(`listo: ${list.length} cuadros en ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  await browser.close(); server.close();
+})().catch(e => { console.error(e); process.exit(1); });
