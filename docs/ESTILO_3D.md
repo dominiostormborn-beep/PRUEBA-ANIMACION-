@@ -80,6 +80,7 @@ projects/<video>/<escena>/sprite_*.json     acciones del personaje -> sprites PN
 4. Composición: grano, viñeta, títulos y SFX, sin fades (ver `projects/pruebas3d/sf1969/componer.py`).
 
 `engine3d/qa.py` falla si:
+- hay cuadros planos, porque la cámara quedó dentro de un objeto (revisa todos los cuadros);
 - el cuadro 0 está oscuro o fundido;
 - un personaje ocupa < 35 % en una toma con personaje;
 - el tercio inferior es negro o vacío.

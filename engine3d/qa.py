@@ -3,6 +3,7 @@
 uso: python3 engine3d/qa.py <dir_cuadros> [--every 10] [--fps 30]
 
 Revisa:
+  0. Ningún cuadro plano (cámara dentro de un objeto): desviación de luminancia >= 0.025 (revisa TODOS).
   1. Cuadro 0 iluminado (nada de fades desde negro): luminancia media >= 0.10 y no más oscuro que el cuadro 3.
   3. Encuadre: en tomas con personaje (qa.json de render.js, charShot=true) el personaje ocupa >= 35 % de la altura.
   4. Tercio inferior: ni negro ni vacío (luminancia media y % de píxeles casi negros).
@@ -46,6 +47,21 @@ if 0 in idx:
     print(f"[1] cuadro 0: luminancia {l0:.3f} (cuadro 3: {l3:.3f})")
     if l0 < 0.10 or l0 < 0.8 * l3:
         fails.append(f"cuadro 0 oscuro/fundido (lum {l0:.3f})")
+
+# 0. cuadros planos (cámara metida en un objeto): se revisan todos, a resolución muy baja
+flat = []
+for i in idx:
+    im = Image.open(os.path.join(src, f"{i:04d}.png")).convert("L").resize((54, 96))
+    if float(np.asarray(im, dtype=np.float32).std() / 255.0) < 0.025:
+        flat.append(i)
+runs = []
+for i in flat:                                   # agrupa en rangos consecutivos
+    if runs and i == runs[-1][1] + 1:
+        runs[-1][1] = i
+    else:
+        runs.append([i, i])
+for a, b in runs:
+    fails.append(f"{a:04d}-{b:04d} ({a / fps:.2f}-{b / fps:.2f}s): cuadros planos: ¿cámara dentro de un objeto?")
 
 # muestreo
 sample = [i for i in idx if i % every == 0] or idx

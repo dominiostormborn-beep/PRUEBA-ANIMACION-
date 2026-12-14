@@ -101,7 +101,7 @@ for (const [x, z] of [[4.0, 15], [4.0, 3], [4.0, -27], [4.0, -42], [4.0, -55], [
 
 // ---------------------------------------------------------------- utilería de primer plano (tercio inferior con vida)
 const RP = rng(77);
-for (const [mk, x, z, ry] of [[hydrant, 5.45, -11.5, 0], [mailbox, 5.55, -4.6, -Math.PI / 2], [newsBox, 5.5, -19.6, -Math.PI / 2],
+for (const [mk, x, z, ry] of [[hydrant, 5.45, -10.2, 0], [mailbox, 5.55, -4.6, -Math.PI / 2], [newsBox, 7.9, -23.5, -Math.PI / 2],
   [trashCan, 5.45, -8.2, 0], [bench, -5.7, -12.5, Math.PI / 2], [hydrant, -5.45, -26, 0], [trashCan, -5.5, -3.5, 0]]) {
   const o = mk(); o.position.set(x, g(z) + 0.15, z); o.rotation.y = ry; scene.add(o);
 }
