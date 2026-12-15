@@ -120,6 +120,7 @@ for sh in plan["shots"]:
 by_id = {sh["id"]: sh for sh in plan["shots"]}
 for k in ("s01", "s40"):
     Video3D.SUB_Y.append((by_id[k]["t0"], by_id[k]["t1"], 0.715))
+Video3D.SUB_Y.append((by_id["s17"]["t0"], by_id["s17"]["t1"], 0.70))      # no tapar el símbolo de la capucha
 
 # 1. HOOK -------------------------------------------------------------------------------------------
 s = S["s01"]
