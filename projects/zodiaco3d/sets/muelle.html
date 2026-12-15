@@ -53,8 +53,8 @@ const fog2 = fogSheets(R, { n: 3, w: 200, d: 80, y0: 3.5, y1: 6.0, x: 0, z: -80,
 // la silueta (de espaldas, sin sombrero, como el retrato de 1969) y su busto para el primer plano
 const ZP = new THREE.Vector3(0.2, 0, -24.5);
 const zb = await ctx.actor('zod_espalda', 1.8, { fill: 0.06, rim: 2.4, rimMax: 1.5 }); zb.group.position.copy(ZP);
-const bust = await ctx.actor('zod_busto', 0.95, { fill: 0.06, rim: 2.4, rimMax: 1.5 }); bust.group.children[1].visible = false;
-bust.group.position.set(ZP.x, 0.95, ZP.z);
+const bust = await ctx.actor('zod_busto', 1.8, { fill: 0.06, rim: 2.4, rimMax: 1.5 });       // cuerpo entero, la cabeza gira
+bust.group.position.set(ZP.x, 0, ZP.z);
 const rimL = new THREE.PointLight(0xffb060, 3, 6, 1.6); rimL.position.set(ZP.x + 1.2, 2.2, ZP.z - 1.8); scene.add(rimL);
 
 // destello en el lente (la cara sigue en sombra): un punto de luz cálida en el borde del perfil
@@ -66,16 +66,16 @@ glint.scale.set(0.12, 0.12, 1); scene.add(glint);
 
 const cams = {
   s38: { char: true, cam(u) { return { pos: lerp3([-0.6, 0.85, -19.0], [-0.45, 0.9, -20.4], u), tgt: [ZP.x + 0.1, 1.35, ZP.z - 6], fov: 46, focus: lerp(5.6, 4.2, u), ap: 0.03, hand: 0.006 }; } },
-  s39: { char: true, cam(u) { return { pos: lerp3([ZP.x - 0.75, 1.62, ZP.z + 1.35], [ZP.x - 0.6, 1.6, ZP.z + 1.15], u), tgt: [ZP.x, 1.5, ZP.z - 0.4], fov: 44, focus: 1.3, ap: 0.03, hand: 0.003 }; } },
+  s39: { char: true, cam(u) { return { pos: lerp3([ZP.x - 1.25, 1.8, ZP.z + 2.3], [ZP.x - 1.05, 1.78, ZP.z + 1.95], u), tgt: [ZP.x + 0.1, 1.2, ZP.z - 0.6], fov: 46, focus: lerp(2.6, 2.25, u), ap: 0.03, hand: 0.003 }; } },
 };
 run(ctx, cams, (t, sh) => {
-  zb.visible = sh.id === 's38'; bust.visible = sh.id === 's39';
+  zb.visible = false; bust.visible = sh.id === 's38' || sh.id === 's39';   // la misma silueta en las dos tomas
   const k = clamp((t - 70.35) / 0.7, 0, 1), giro = 0.55 * k, len = Math.max(0, (k - 0.35) / 0.65);
   glint.visible = sh.id === 's39' && len > 0;
   if (glint.visible) { const cp = cams.s39.cam(clamp((t - 69.95) / 1.5, 0, 1)).pos, a = Math.atan2(cp[0] - ZP.x, cp[2] - ZP.z);
-    const off = (0.9 * (100 + giro * 22)) * 0.95 / 765, up = 0.95 + (1110 - 463.8) * 0.95 / 765;
+    const MPP = 1.8 / 973, off = 0.42 * (100 + giro * 22) * MPP, up = (1110 - (200 - 0.42 * 18)) * MPP;   // BUSTO_Y/BUSTO_S de sprites_gen.py
     glint.position.set(ZP.x + Math.cos(a) * off, up, ZP.z - Math.sin(a) * off + Math.cos(a) * 0.0);
-    const tw = 0.7 + 0.3 * Math.sin(t * 9); glint.material.opacity = len * tw; glint.scale.setScalar(0.07 + 0.08 * len); }
+    const tw = 0.7 + 0.3 * Math.sin(t * 9); glint.material.opacity = len * tw; glint.scale.setScalar(0.05 + 0.06 * len); }
   fog1.update(t); fog2.update(t * 1.3);
 });
 </script></body></html>

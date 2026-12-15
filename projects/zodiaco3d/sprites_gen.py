@@ -138,25 +138,38 @@ def sentado_espalda(c, pelo, ropa, largo):
     c.restore()
 
 
+BUSTO_Y, BUSTO_S = 200, 0.42                         # cabeza (coordenadas locales) -> lienzo; muelle.html usa los mismos valores
+
+
 def busto(c, tl, k):
-    """Busto del Zodiaco en sombra total (sin sombrero, como el retrato de 1969); k 0..1 gira la cabeza y brillan los lentes."""
+    """El Zodiaco de cuerpo entero, de espaldas y en sombra total (sin sombrero, como el retrato de 1969);
+    k 0..1 gira la cabeza: asoma el perfil y la patilla de los lentes (el destello es una luz 3D del set)."""
     giro, lentes = 0.55 * k, max(0.0, (k - 0.35) / 0.65)
-    c.save(); c.translate(CW / 2, 480); c.scale(0.9, 0.9)
-    body = skia.Path()
-    body.moveTo(-330, 700); body.cubicTo(-330, 360, -260, 250, -120, 220)
-    body.lineTo(-70, 150); body.lineTo(70, 150); body.lineTo(120, 220)
-    body.cubicTo(260, 250, 330, 360, 330, 700); body.close()
+    c.save(); c.translate(CW / 2, BUSTO_Y); c.scale(BUSTO_S, BUSTO_S)
+    ink = IL.P(0xFF07080C)
+    body = skia.Path()                               # abrigo largo, con cintura, hasta las pantorrillas
+    body.moveTo(-262, 1900); body.cubicTo(-250, 1400, -195, 1100, -200, 900); body.cubicTo(-205, 650, -250, 420, -240, 330)
+    body.cubicTo(-235, 250, -200, 225, -120, 215); body.lineTo(-70, 150); body.lineTo(70, 150); body.lineTo(120, 215)
+    body.cubicTo(200, 225, 235, 250, 240, 330); body.cubicTo(250, 420, 205, 650, 200, 900); body.cubicTo(195, 1100, 250, 1400, 262, 1900); body.close()
+    for sx in (-1, 1):                               # brazos caídos, separados del torso a la altura de la cintura
+        arm = skia.Path()
+        arm.moveTo(sx * 150, 225); arm.cubicTo(sx * 300, 235, sx * 318, 330, sx * 312, 480); arm.lineTo(sx * 300, 1130)
+        arm.cubicTo(sx * 298, 1185, sx * 232, 1190, sx * 228, 1130); arm.lineTo(sx * 222, 520); arm.close()
+        c.drawPath(arm, ink)
     head = skia.Path(); head.addOval(skia.Rect.MakeXYWH(-115 + giro * 20, -150, 230, 300))
     ear = skia.Path(); ear.addOval(skia.Rect.MakeXYWH(-130 + giro * 30, -30, 40, 80))
     for pth in (body, head, ear):
-        c.drawPath(pth, IL.P(0xFF07080C))
+        c.drawPath(pth, ink)
+    for sx in (-1, 1):                               # piernas y zapatos
+        c.drawRect(skia.Rect.MakeXYWH(sx * 95 - 38, 1880, 76, 260), ink)
+        c.drawOval(skia.Rect.MakeXYWH(sx * 95 - 70, 2110, 140, 60), ink)
     if giro > 0:                                     # el perfil asoma por el borde derecho, siempre en sombra
         nose = skia.Path(); nx = 115 + giro * 20
         nose.moveTo(nx - 30, -40); nose.cubicTo(nx + 8 + 40 * giro, 0, nx + 10 + 40 * giro, 30, nx - 20, 50); nose.close()
-        c.drawPath(nose, IL.P(0xFF07080C))
-    if lentes > 0:                                   # sólo la patilla de los lentes; el destello es una luz 3D en el set (muelle.html)
+        c.drawPath(nose, ink)
+    if lentes > 0:
         gx = 112 + giro * 22
-        c.drawLine(gx - 8, -22, gx - 80, -18, IL.S(0xFF8A7A5A, 3, 0.5 * lentes))
+        c.drawLine(gx - 8, -22, gx - 80, -18, IL.S(0xFF8A7A5A, 4, 0.5 * lentes))
     c.restore()
 
 
