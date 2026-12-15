@@ -146,9 +146,10 @@ s.ambient = "tension_fria"
 s.sfx(2.6 - s.start, "footsteps", -30)                         # se aleja sobre el adoquín
 s.sfx(2.76 - s.start, "golpe_grave", -18)                      # golpe grave al desaparecer
 s.sfx(2.76 - s.start, "subboom", -22)
+v.SUB_Y.append((s.start, s.end, 0.74))                         # subtítulo sobre las piernas, no tapa el sombrero
 # 2. LONDRES 1888 -------------------------------------------------------------------------------------
 s = S["j03"]
-typewriter(s, 0.12, s.dur, "WHITECHAPEL · LONDRES · 1888")
+big_text(s, 0.0, s.dur, ["WHITECHAPEL", "LONDRES · 1888"], y=0.25, size=104, cols=[AMARILLO, BLANCO])
 s.ambient = "wind"
 s.sfx(0.0, "whoosh", -28)
 s.sfx(0.3, "campana_iglesia", -31)
