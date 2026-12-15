@@ -138,7 +138,7 @@ const poolT = canvasTex(128, 512, (g, w, h) => { const im = g.createImageData(w,
   g.putImageData(im, 0, 0); });
 for (const [x, z, c] of [[-2.3, -1.0, 0xffb050], [1.0, -2.2, 0xffc070], [-2.5, 3.6, 0xffb050], [0.6, 2.8, 0x9ab8ff], [-0.4, 4.6, 0xffb868]]) {
   const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6.5), new THREE.MeshBasicMaterial({ map: poolT, color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-  pm.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.add(pm); sg.position.set(x, 0.025, z); scene.add(sg); streaks.push(sg); }
+  pm.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.add(pm); sg.position.set(x, 0.025, z); sg.rotation.y = Math.PI / 2 + (x > 0 ? 0.25 : -0.25); scene.add(sg); }   // charcos anchos, fijos
 const NEAR = { s21: [[-0.8, 1.5, -0.4], 30], s22: [[-6.6, 3.0, -8.4], 11], s30: [[-1.2, 2.6, 0.5], 6] };
 function tearAt(t) {
   const k = smooth(clamp((t - 42.0) / 1.2));                        // tira y se lleva el trozo
