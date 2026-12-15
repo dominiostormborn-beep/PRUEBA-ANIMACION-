@@ -120,6 +120,7 @@ for sh in plan["shots"]:
 by_id = {sh["id"]: sh for sh in plan["shots"]}
 for k in ("s01", "s40"):
     Video3D.SUB_Y.append((by_id[k]["t0"], by_id[k]["t1"], 0.715))
+Video3D.SUB_Y.append((by_id["s31"]["t0"] + 1.0, by_id["s32"]["t1"], 0.75))   # bajo el retrato y el contador
 Video3D.SUB_Y.append((by_id["s17"]["t0"], by_id["s17"]["t1"], 0.70))      # no tapar el símbolo de la capucha
 
 # 1. HOOK -------------------------------------------------------------------------------------------
@@ -234,7 +235,7 @@ S["s30"].sfx(0.0, "footsteps", -30)
 S["s30"].sfx(0.6, "bocina_niebla", -31)
 # 8. LAS VÍCTIMAS ----------------------------------------------------------------------------------------
 S["s31"].ambient = S["s32"].ambient = "room"
-label_real(S["s31"], 0.0, S["s31"].dur)
+label_real(S["s31"], 1.0, S["s31"].dur)                 # cuando el retrato entra en cuadro
 label_real(S["s32"])
 T_CINCO, T_37 = 54.9, 56.8
 s = S["s31"]

@@ -115,6 +115,8 @@ function drawSketch(k) {
 }
 const artist = await ctx.actor('dibujante', 1.75, { fill: 0.3, rim: 1.6, rimMax: 1.2 });
 artist.group.position.set(AX, 0, AZ);
+const rug = box(2.2, 0.01, 1.8, mat(0x7a5236, { roughness: 0.95 }), AX + 0.1, 0.006, AZ + 0.1); scene.add(rug);   // alfombra gastada bajo el restirador
+const floorL = new THREE.PointLight(0xffa860, 4, 4, 1.4); floorL.position.set(AX + 0.5, 0.18, AZ + 1.2); scene.add(floorL);   // la lámpara del restirador baña el piso
 const aLamp = new THREE.SpotLight(0xffb468, 7, 4, 0.7, 0.6, 1.5); aLamp.position.set(AX + 0.9, 2.1, AZ + 0.9); aLamp.target.position.set(AX + 0.6, 1.0, AZ + 0.3); scene.add(aLamp, aLamp.target);
 
 // ---------------------------------------------------------------- tomas
@@ -122,10 +124,10 @@ const cams = {
   s29: { char: true, cam(u) { return { pos: lerp3([AX + 1.9, 1.35, AZ + 2.0], [AX + 1.7, 1.32, AZ + 1.75], u), tgt: [AX + 0.35, 1.15, AZ + 0.1], fov: 48, focus: 1.9, ap: 0.03, hand: 0.005 }; } },
   s31: { cam(u) { const a = onBoard(-0.35, 0.05), b = onBoard(0.75, 0.02);
     return { pos: lerp3([a.x + 0.25, a.y - 0.05, BZ + 1.25], [b.x, b.y - 0.12, BZ + 1.2], u), tgt: lerp3([a.x, a.y, BZ], [b.x, b.y - 0.06, BZ], u), fov: 50, focus: 1.2, ap: 0.012, hand: 0.004 }; } },
-  s32: { cam(u) { return { pos: lerp3([BX + 0.05, BY - 0.12, BZ + 1.45], [BX + 0.12, BY - 0.2, BZ + 2.15], u), tgt: [BX + 0.12, BY - 0.1, BZ], fov: 50, focus: lerp(1.4, 2.05, u), ap: 0.01, hand: 0.004 }; } },
+  s32: { cam(u) { return { pos: lerp3([BX + 0.6, BY - 0.12, BZ + 1.9], [BX + 0.5, BY - 0.2, BZ + 2.6], u), tgt: lerp3([BX + 0.6, BY, BZ], [BX + 0.5, BY - 0.05, BZ], u), fov: 50, focus: lerp(1.9, 2.6, u), ap: 0.01, hand: 0.004 }; } },
 };
 run(ctx, cams, (t, sh) => {
-  artist.visible = sh.id === 's29';
+  artist.visible = sh.id === 's29'; floorL.intensity = sh.id === "s29" ? 4 : 0;
   drawSketch(clamp((t - 50.35) / 1.4));
   extra.forEach((p, i) => { const t0 = 55.8 + i * 0.038; p.visible = t > t0; p.scale.setScalar(t > t0 ? 1 + 0.6 * Math.max(0, 1 - (t - t0) / 0.12) : 1); });
 });
