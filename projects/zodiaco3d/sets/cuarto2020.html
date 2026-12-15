@@ -65,6 +65,19 @@ const backL = new THREE.PointLight(0xa040ff, 1.6, 1.5, 1.6); backL.position.set(
 const chair = new THREE.Group(); chair.position.set(1.25, 0, 0.55); chair.rotation.y = -0.9; scene.add(chair);
 chair.add(box(0.5, 0.08, 0.5, mat(0x1a1a20), 0, 0.48, 0), box(0.5, 0.6, 0.08, mat(0x1a1a20), 0, 0.85, 0.24), box(0.06, 0.45, 0.06, mat(0x3a3a40, { metalness: 0.6 }), 0, 0.22, 0));
 // los aficionados
+// pared de atrás (s35): guirnalda de luces cálidas, lámpara de pie y un póster
+scene.add(box(6, 3, 0.1, wallM, 0.2, 1.5, 3.4));
+{ const bulbs = new THREE.Group();
+  for (let i = 0; i <= 26; i++) { const u = i / 26, x = -1.9 + 3.8 * u, y = 2.35 - 0.28 * Math.sin(Math.PI * ((u * 3) % 1));
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), emis(i % 5 === 2 ? 0xffd890 : 0xffb050, 5)); b.position.set(x, y, 3.32); bulbs.add(b); }
+  scene.add(bulbs);
+  const gL = new THREE.PointLight(0xffb060, 5, 4.5, 1.5); gL.position.set(0, 2.1, 3.0); scene.add(gL);
+  const pole = box(0.03, 1.5, 0.03, mat(0x1a1a1e), 1.55, 0.75, 2.9); scene.add(pole);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.3, 16, 1, true), emis(0xffc070, 1.6)); shade.material.side = THREE.DoubleSide; shade.position.set(1.55, 1.6, 2.9); scene.add(shade);
+  const fl = new THREE.PointLight(0xffb468, 6, 4, 1.4); fl.position.set(1.55, 1.5, 2.85); scene.add(fl);
+  const posterT = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#1c2a44'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d8b0'; g.font = 'bold 34px sans-serif'; g.fillText('CIPHER', 50, 70); g.fillText('CLUB', 78, 110);
+    g.strokeStyle = '#e8d8b0'; g.lineWidth = 4; for (let i = 0; i < 6; i++) { g.strokeRect(40 + (i % 3) * 62, 160 + Math.floor(i / 3) * 70, 46, 46); } });
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), new THREE.MeshStandardMaterial({ map: posterT, roughness: 0.8 })); poster.rotation.y = Math.PI; poster.position.set(-0.9, 1.6, 3.34); scene.add(poster); }
 const f1 = await ctx.actor('aficionado1', 1.76, { fill: 0.28, rim: 1.8, rimMax: 1.2 });
 const f2 = await ctx.actor('aficionado2', 1.72, { fill: 0.28, rim: 1.8, rimMax: 1.2 });
 f1.group.position.set(-0.3, 0, 0.55); f2.group.position.set(0.42, 0, 0.75);
@@ -101,7 +114,7 @@ const cams = {
   s33: { cam(u) { return { pos: lerp3([-0.4, 1.55, 2.7], [-0.3, 1.42, 2.1], u), tgt: [0.55, 1.05, -0.6], fov: 50, focus: lerp(3.2, 2.6, u), ap: 0.02, hand: 0.01 }; } },
   s34: { cam(u) { const p = S(lerp(0.12, 0.05, u), lerp(-0.02, 0.0, u), lerp(0.5, 0.4, u)); return { pos: p, tgt: S(0.0, 0.0), fov: 46, focus: lerp(0.5, 0.4, u), ap: 0.01, hand: 0.002 }; } },
   s35: { char: true, cam(u) { return { pos: lerp3([0.0, 1.5, -0.8], [0.06, 1.48, -0.68], u), tgt: [0.06, 1.45, 0.7], fov: 60, focus: 1.35, ap: 0.025, hand: 0.004 }; } },
-  s36: { cam(u) { const p = S(lerp(-0.06, 0.0, u), 0.0, lerp(0.6, 0.5, u)); return { pos: p, tgt: S(0.0, -0.01), fov: 46, focus: lerp(0.6, 0.5, u), ap: 0.01, hand: 0.002 }; } },
+  s36: { cam(u) { const p = S(lerp(-0.05, 0.0, u), lerp(-0.1, -0.12, u), lerp(0.78, 0.92, u)); return { pos: p, tgt: S(0.0, -0.13), fov: 46, focus: lerp(0.78, 0.92, u), ap: 0.01, hand: 0.002 }; } },
 };
 run(ctx, cams, (t, sh) => {
   drawScreen(t);
