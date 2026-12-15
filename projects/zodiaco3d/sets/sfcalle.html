@@ -136,7 +136,7 @@ const poolT = canvasTex(128, 512, (g, w, h) => { const im = g.createImageData(w,
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (x / w - 0.5) / 0.22, dy = (y / h - 0.5) / 0.3, i = (y * w + x) * 4;
     const a = Math.exp(-dx * dx - dy * dy) * (0.65 + 0.35 * Math.sin(y * 0.3) ** 2); im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(255 * a); }
   g.putImageData(im, 0, 0); });
-for (const [x, z, c] of [[-2.3, -1.0, 0xffb050], [1.0, -2.2, 0xffc070], [-2.5, 3.6, 0xffb050], [0.6, 2.8, 0x9ab8ff]]) {
+for (const [x, z, c] of [[-2.3, -1.0, 0xffb050], [1.0, -2.2, 0xffc070], [-2.5, 3.6, 0xffb050], [0.6, 2.8, 0x9ab8ff], [-0.4, 4.6, 0xffb868]]) {
   const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6.5), new THREE.MeshBasicMaterial({ map: poolT, color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   pm.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.add(pm); sg.position.set(x, 0.025, z); scene.add(sg); streaks.push(sg); }
 const NEAR = { s21: [[-0.8, 1.5, -0.4], 30], s22: [[-6.6, 3.0, -8.4], 11], s30: [[-1.2, 2.6, 0.5], 6] };
