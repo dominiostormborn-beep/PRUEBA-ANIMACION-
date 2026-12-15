@@ -1049,7 +1049,34 @@ def bocina_niebla(d=2.6):
     return _norm(reverb(_lp_fast(y, 500), 3.0, 0.6), 0.6)
 
 
-LIB = dict(olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
+
+def cascos(d=3.0, bpm=150):
+    """Cascos de caballo al trote sobre adoquines (clip-clop) con ruedas de madera."""
+    t = _t(d); y = np.zeros_like(t)
+    step = 60.0 / bpm
+    k = 0
+    while k * step < d - 0.1:
+        for off, f in ((0.0, 1900), (0.11, 1500)):
+            o = int(SR * (k * step + off + _rng.uniform(-0.01, 0.01)))
+            n = int(SR * 0.06)
+            if o + n < len(y):
+                y[o:o + n] += _bp(_noise(0.06), f * 0.6, f * 1.6)[:n] * np.exp(-np.arange(n) / (SR * 0.012))
+        k += 1
+    y += 0.15 * _lp_fast(_noise(d), 300)
+    return _norm(reverb(y, 1.2, 0.3), 0.6)
+
+
+def silbato(d=1.6):
+    """Silbato de policía victoriano a lo lejos (trino agudo con eco)."""
+    t = _t(d)
+    f = 2350 + 120 * np.sign(np.sin(2 * np.pi * 26 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sin(ph) * (0.7 + 0.3 * np.sin(2 * np.pi * 26 * t)) + 0.15 * _bp(_noise(d), 1800, 3200)
+    y *= np.minimum(1, t / 0.05) * np.clip((d - t) / 0.2, 0, 1)
+    return _norm(reverb(_lp_fast(y, 3500), 2.4, 0.55), 0.5)
+
+
+LIB = dict(cascos=cascos, silbato=silbato, olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
            heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,

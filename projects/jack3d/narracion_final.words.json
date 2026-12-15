@@ -1,0 +1,825 @@
+{
+ "language": "es",
+ "words": [
+  {
+   "w": "Desvivió",
+   "start": 0.0,
+   "end": 0.38
+  },
+  {
+   "w": "a",
+   "start": 0.38,
+   "end": 0.5
+  },
+  {
+   "w": "cinco",
+   "start": 0.5,
+   "end": 0.7
+  },
+  {
+   "w": "mujeres",
+   "start": 0.7,
+   "end": 1.16
+  },
+  {
+   "w": "y",
+   "start": 1.16,
+   "end": 1.64
+  },
+  {
+   "w": "nunca",
+   "start": 1.64,
+   "end": 1.98
+  },
+  {
+   "w": "supieron",
+   "start": 1.98,
+   "end": 2.54
+  },
+  {
+   "w": "quién",
+   "start": 2.54,
+   "end": 2.76
+  },
+  {
+   "w": "fue.",
+   "start": 2.76,
+   "end": 3.02
+  },
+  {
+   "w": "Londres,",
+   "start": 3.46,
+   "end": 3.92
+  },
+  {
+   "w": "1888,",
+   "start": 4.24,
+   "end": 5.42
+  },
+  {
+   "w": "Whitechapel,",
+   "start": 6.04,
+   "end": 6.84
+  },
+  {
+   "w": "calles",
+   "start": 7.06,
+   "end": 7.38
+  },
+  {
+   "w": "estrechas,",
+   "start": 7.38,
+   "end": 7.9
+  },
+  {
+   "w": "niebla",
+   "start": 8.1,
+   "end": 8.32
+  },
+  {
+   "w": "espesa",
+   "start": 8.32,
+   "end": 8.9
+  },
+  {
+   "w": "y",
+   "start": 8.9,
+   "end": 9.34
+  },
+  {
+   "w": "faroles",
+   "start": 9.34,
+   "end": 9.64
+  },
+  {
+   "w": "de",
+   "start": 9.64,
+   "end": 9.82
+  },
+  {
+   "w": "gas",
+   "start": 9.82,
+   "end": 10.0
+  },
+  {
+   "w": "que",
+   "start": 10.0,
+   "end": 10.12
+  },
+  {
+   "w": "apenas",
+   "start": 10.12,
+   "end": 10.44
+  },
+  {
+   "w": "iluminaban.",
+   "start": 10.44,
+   "end": 11.12
+  },
+  {
+   "w": "Ese",
+   "start": 11.38,
+   "end": 11.62
+  },
+  {
+   "w": "otoño,",
+   "start": 11.62,
+   "end": 12.04
+  },
+  {
+   "w": "cinco",
+   "start": 12.3,
+   "end": 12.5
+  },
+  {
+   "w": "mujeres",
+   "start": 12.5,
+   "end": 12.96
+  },
+  {
+   "w": "aparecieron",
+   "start": 12.96,
+   "end": 13.62
+  },
+  {
+   "w": "sin",
+   "start": 13.62,
+   "end": 13.86
+  },
+  {
+   "w": "vida",
+   "start": 13.86,
+   "end": 14.2
+  },
+  {
+   "w": "en",
+   "start": 14.2,
+   "end": 14.36
+  },
+  {
+   "w": "los",
+   "start": 14.36,
+   "end": 14.5
+  },
+  {
+   "w": "callejones",
+   "start": 14.5,
+   "end": 15.08
+  },
+  {
+   "w": "del",
+   "start": 15.08,
+   "end": 15.36
+  },
+  {
+   "w": "barrio.",
+   "start": 15.36,
+   "end": 15.9
+  },
+  {
+   "w": "Todas",
+   "start": 16.1,
+   "end": 16.5
+  },
+  {
+   "w": "de",
+   "start": 16.5,
+   "end": 16.72
+  },
+  {
+   "w": "noche,",
+   "start": 16.72,
+   "end": 17.02
+  },
+  {
+   "w": "todas",
+   "start": 17.46,
+   "end": 17.82
+  },
+  {
+   "w": "en",
+   "start": 17.82,
+   "end": 18.36
+  },
+  {
+   "w": "silencio,",
+   "start": 18.36,
+   "end": 19.14
+  },
+  {
+   "w": "nadie",
+   "start": 19.56,
+   "end": 19.86
+  },
+  {
+   "w": "vio",
+   "start": 19.86,
+   "end": 20.22
+  },
+  {
+   "w": "nada.",
+   "start": 20.22,
+   "end": 20.74
+  },
+  {
+   "w": "La",
+   "start": 21.2,
+   "end": 21.28
+  },
+  {
+   "w": "ciudad",
+   "start": 21.28,
+   "end": 21.48
+  },
+  {
+   "w": "entró",
+   "start": 21.48,
+   "end": 21.86
+  },
+  {
+   "w": "en",
+   "start": 21.86,
+   "end": 21.98
+  },
+  {
+   "w": "pánico",
+   "start": 21.98,
+   "end": 22.46
+  },
+  {
+   "w": "y",
+   "start": 22.46,
+   "end": 22.84
+  },
+  {
+   "w": "entonces",
+   "start": 22.84,
+   "end": 23.1
+  },
+  {
+   "w": "llegó",
+   "start": 23.1,
+   "end": 23.38
+  },
+  {
+   "w": "una",
+   "start": 23.38,
+   "end": 23.6
+  },
+  {
+   "w": "carta",
+   "start": 23.6,
+   "end": 23.9
+  },
+  {
+   "w": "a",
+   "start": 23.9,
+   "end": 24.06
+  },
+  {
+   "w": "una",
+   "start": 24.06,
+   "end": 24.16
+  },
+  {
+   "w": "agencia",
+   "start": 24.16,
+   "end": 24.48
+  },
+  {
+   "w": "de",
+   "start": 24.48,
+   "end": 24.62
+  },
+  {
+   "w": "noticias.",
+   "start": 24.62,
+   "end": 25.1
+  },
+  {
+   "w": "El",
+   "start": 25.58,
+   "end": 25.66
+  },
+  {
+   "w": "asesino",
+   "start": 25.66,
+   "end": 26.02
+  },
+  {
+   "w": "se",
+   "start": 26.02,
+   "end": 26.2
+  },
+  {
+   "w": "burlaba",
+   "start": 26.2,
+   "end": 26.56
+  },
+  {
+   "w": "de",
+   "start": 26.56,
+   "end": 26.7
+  },
+  {
+   "w": "la",
+   "start": 26.7,
+   "end": 26.8
+  },
+  {
+   "w": "policía",
+   "start": 26.8,
+   "end": 27.38
+  },
+  {
+   "w": "y",
+   "start": 27.38,
+   "end": 27.74
+  },
+  {
+   "w": "firmaba",
+   "start": 27.74,
+   "end": 28.12
+  },
+  {
+   "w": "con",
+   "start": 28.12,
+   "end": 28.34
+  },
+  {
+   "w": "un",
+   "start": 28.34,
+   "end": 28.44
+  },
+  {
+   "w": "nombre,",
+   "start": 28.44,
+   "end": 28.76
+  },
+  {
+   "w": "Jack,",
+   "start": 29.16,
+   "end": 29.52
+  },
+  {
+   "w": "el",
+   "start": 29.9,
+   "end": 30.0
+  },
+  {
+   "w": "destripador.",
+   "start": 30.0,
+   "end": 30.76
+  },
+  {
+   "w": "Otra",
+   "start": 31.14,
+   "end": 31.38
+  },
+  {
+   "w": "carta",
+   "start": 31.38,
+   "end": 31.68
+  },
+  {
+   "w": "llegó",
+   "start": 31.68,
+   "end": 31.88
+  },
+  {
+   "w": "con",
+   "start": 31.88,
+   "end": 32.16
+  },
+  {
+   "w": "un",
+   "start": 32.16,
+   "end": 32.26
+  },
+  {
+   "w": "remitente",
+   "start": 32.26,
+   "end": 32.76
+  },
+  {
+   "w": "escalofriante",
+   "start": 32.76,
+   "end": 33.56
+  },
+  {
+   "w": "desde",
+   "start": 33.56,
+   "end": 34.16
+  },
+  {
+   "w": "el",
+   "start": 34.16,
+   "end": 34.4
+  },
+  {
+   "w": "infierno.",
+   "start": 34.4,
+   "end": 34.96
+  },
+  {
+   "w": "La",
+   "start": 35.4,
+   "end": 35.48
+  },
+  {
+   "w": "policía",
+   "start": 35.48,
+   "end": 35.78
+  },
+  {
+   "w": "investigó",
+   "start": 35.78,
+   "end": 36.2
+  },
+  {
+   "w": "a",
+   "start": 36.2,
+   "end": 36.3
+  },
+  {
+   "w": "decenas",
+   "start": 36.3,
+   "end": 36.58
+  },
+  {
+   "w": "de",
+   "start": 36.58,
+   "end": 36.76
+  },
+  {
+   "w": "sospechosos,",
+   "start": 36.76,
+   "end": 37.7
+  },
+  {
+   "w": "médicos,",
+   "start": 38.0,
+   "end": 38.58
+  },
+  {
+   "w": "a",
+   "start": 39.1,
+   "end": 39.18
+  },
+  {
+   "w": "barberos,",
+   "start": 39.18,
+   "end": 39.78
+  },
+  {
+   "w": "hasta",
+   "start": 40.1,
+   "end": 40.32
+  },
+  {
+   "w": "miembros",
+   "start": 40.32,
+   "end": 40.7
+  },
+  {
+   "w": "de",
+   "start": 40.7,
+   "end": 40.86
+  },
+  {
+   "w": "la",
+   "start": 40.86,
+   "end": 41.0
+  },
+  {
+   "w": "realeza,",
+   "start": 41.0,
+   "end": 41.64
+  },
+  {
+   "w": "pero",
+   "start": 41.9,
+   "end": 42.04
+  },
+  {
+   "w": "los",
+   "start": 42.04,
+   "end": 42.2
+  },
+  {
+   "w": "crímenes",
+   "start": 42.2,
+   "end": 42.76
+  },
+  {
+   "w": "se",
+   "start": 42.76,
+   "end": 43.04
+  },
+  {
+   "w": "detuvieron",
+   "start": 43.04,
+   "end": 43.66
+  },
+  {
+   "w": "y",
+   "start": 43.66,
+   "end": 44.08
+  },
+  {
+   "w": "él",
+   "start": 44.08,
+   "end": 44.28
+  },
+  {
+   "w": "desapareció.",
+   "start": 44.28,
+   "end": 45.5
+  },
+  {
+   "w": "Más",
+   "start": 46.06,
+   "end": 46.2
+  },
+  {
+   "w": "de",
+   "start": 46.2,
+   "end": 46.32
+  },
+  {
+   "w": "un",
+   "start": 46.32,
+   "end": 46.42
+  },
+  {
+   "w": "siglo",
+   "start": 46.42,
+   "end": 46.62
+  },
+  {
+   "w": "después,",
+   "start": 46.62,
+   "end": 47.02
+  },
+  {
+   "w": "un",
+   "start": 47.46,
+   "end": 47.64
+  },
+  {
+   "w": "investigador",
+   "start": 47.64,
+   "end": 48.1
+  },
+  {
+   "w": "compró",
+   "start": 48.1,
+   "end": 48.42
+  },
+  {
+   "w": "un",
+   "start": 48.42,
+   "end": 48.56
+  },
+  {
+   "w": "chal",
+   "start": 48.56,
+   "end": 48.7
+  },
+  {
+   "w": "encontrado",
+   "start": 48.7,
+   "end": 49.18
+  },
+  {
+   "w": "en",
+   "start": 49.18,
+   "end": 49.36
+  },
+  {
+   "w": "una",
+   "start": 49.36,
+   "end": 49.52
+  },
+  {
+   "w": "de",
+   "start": 49.52,
+   "end": 49.64
+  },
+  {
+   "w": "las",
+   "start": 49.64,
+   "end": 49.76
+  },
+  {
+   "w": "escenas,",
+   "start": 49.76,
+   "end": 50.2
+  },
+  {
+   "w": "lo",
+   "start": 50.6,
+   "end": 50.82
+  },
+  {
+   "w": "analizó",
+   "start": 50.82,
+   "end": 51.64
+  },
+  {
+   "w": "y",
+   "start": 51.64,
+   "end": 51.92
+  },
+  {
+   "w": "aseguró",
+   "start": 51.92,
+   "end": 52.28
+  },
+  {
+   "w": "que",
+   "start": 52.28,
+   "end": 52.38
+  },
+  {
+   "w": "el",
+   "start": 52.38,
+   "end": 52.5
+  },
+  {
+   "w": "ADN",
+   "start": 52.5,
+   "end": 53.22
+  },
+  {
+   "w": "coincidía",
+   "start": 53.22,
+   "end": 53.78
+  },
+  {
+   "w": "con",
+   "start": 53.78,
+   "end": 53.96
+  },
+  {
+   "w": "un",
+   "start": 53.96,
+   "end": 54.08
+  },
+  {
+   "w": "barbero",
+   "start": 54.08,
+   "end": 54.4
+  },
+  {
+   "w": "polaco,",
+   "start": 54.4,
+   "end": 54.82
+  },
+  {
+   "w": "Aaron",
+   "start": 54.82,
+   "end": 55.34
+  },
+  {
+   "w": "Kosminski,",
+   "start": 55.34,
+   "end": 56.04
+  },
+  {
+   "w": "que",
+   "start": 56.24,
+   "end": 56.44
+  },
+  {
+   "w": "murió",
+   "start": 56.44,
+   "end": 56.68
+  },
+  {
+   "w": "encerrado",
+   "start": 56.68,
+   "end": 57.1
+  },
+  {
+   "w": "en",
+   "start": 57.1,
+   "end": 57.22
+  },
+  {
+   "w": "un",
+   "start": 57.22,
+   "end": 57.32
+  },
+  {
+   "w": "manicomio,",
+   "start": 57.32,
+   "end": 57.96
+  },
+  {
+   "w": "pero",
+   "start": 58.32,
+   "end": 58.58
+  },
+  {
+   "w": "otros",
+   "start": 58.58,
+   "end": 58.8
+  },
+  {
+   "w": "científicos",
+   "start": 58.8,
+   "end": 59.52
+  },
+  {
+   "w": "dicen",
+   "start": 59.52,
+   "end": 59.74
+  },
+  {
+   "w": "que",
+   "start": 59.74,
+   "end": 59.98
+  },
+  {
+   "w": "la",
+   "start": 59.98,
+   "end": 60.14
+  },
+  {
+   "w": "prueba",
+   "start": 60.14,
+   "end": 60.4
+  },
+  {
+   "w": "tiene",
+   "start": 60.4,
+   "end": 60.7
+  },
+  {
+   "w": "errores",
+   "start": 60.7,
+   "end": 61.6
+  },
+  {
+   "w": "y",
+   "start": 61.6,
+   "end": 61.78
+  },
+  {
+   "w": "que",
+   "start": 61.78,
+   "end": 61.9
+  },
+  {
+   "w": "el",
+   "start": 61.9,
+   "end": 62.02
+  },
+  {
+   "w": "caso",
+   "start": 62.02,
+   "end": 62.4
+  },
+  {
+   "w": "sigue",
+   "start": 62.4,
+   "end": 63.08
+  },
+  {
+   "w": "sin",
+   "start": 63.08,
+   "end": 63.28
+  },
+  {
+   "w": "resolverse.",
+   "start": 63.28,
+   "end": 63.92
+  },
+  {
+   "w": "¿Tú",
+   "start": 64.26,
+   "end": 64.4
+  },
+  {
+   "w": "crees",
+   "start": 64.4,
+   "end": 64.58
+  },
+  {
+   "w": "que",
+   "start": 64.58,
+   "end": 64.68
+  },
+  {
+   "w": "fue",
+   "start": 64.68,
+   "end": 64.86
+  },
+  {
+   "w": "él?",
+   "start": 64.86,
+   "end": 65.04
+  }
+ ]
+}

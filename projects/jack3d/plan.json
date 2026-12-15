@@ -1,0 +1,265 @@
+{
+ "fps": 30,
+ "dur": 66.437,
+ "shots": [
+  {
+   "id": "j01",
+   "set": "whitechapel",
+   "t0": 0.0,
+   "t1": 1.64,
+   "desc": "Callejón de Whitechapel con niebla y faroles de gas; la figura de sombrero de copa y capa al fondo, a contraluz; la cámara avanza · 5 MUJERES"
+  },
+  {
+   "id": "j02",
+   "set": "whitechapel",
+   "t0": 1.64,
+   "t1": 3.46,
+   "desc": "Más cerca: la figura gira y se disuelve en la niebla (golpe grave) · NUNCA SUPIERON QUIÉN FUE"
+  },
+  {
+   "id": "j03",
+   "set": "whitechapel",
+   "t0": 3.46,
+   "t1": 5.3,
+   "desc": "Plano aéreo de Londres victoriano: tejados, chimeneas, humo y niebla · WHITECHAPEL · LONDRES · 1888"
+  },
+  {
+   "id": "j04",
+   "set": "whitechapel",
+   "t0": 5.3,
+   "t1": 7.06,
+   "desc": "La grúa baja de los tejados a las calles"
+  },
+  {
+   "id": "j05",
+   "set": "whitechapel",
+   "t0": 7.06,
+   "t1": 8.9,
+   "desc": "Calle estrecha: pasa un carruaje de caballo sobre los adoquines mojados"
+  },
+  {
+   "id": "j06",
+   "set": "whitechapel",
+   "t0": 8.9,
+   "t1": 11.38,
+   "desc": "Un farolero enciende un farol de gas"
+  },
+  {
+   "id": "j07",
+   "set": "whitechapel",
+   "t0": 11.38,
+   "t1": 12.9,
+   "desc": "Callejón 1: arco de ladrillo con niebla · 1"
+  },
+  {
+   "id": "j08",
+   "set": "whitechapel",
+   "t0": 12.9,
+   "t1": 14.4,
+   "desc": "Callejón 2: patio interior con ropa tendida · 2"
+  },
+  {
+   "id": "j09",
+   "set": "whitechapel",
+   "t0": 14.4,
+   "t1": 15.95,
+   "desc": "Callejón 3: escalera de piedra hacia un pasaje · 3"
+  },
+  {
+   "id": "j10",
+   "set": "whitechapel",
+   "t0": 15.95,
+   "t1": 17.46,
+   "desc": "Callejón 4: esquina con farol · 4"
+  },
+  {
+   "id": "j11",
+   "set": "whitechapel",
+   "t0": 17.46,
+   "t1": 19.0,
+   "desc": "Callejón 5: puerta entreabierta con luz cálida · 5"
+  },
+  {
+   "id": "j12",
+   "set": "whitechapel",
+   "t0": 19.0,
+   "t1": 21.2,
+   "desc": "Un policía victoriano corre con su linterna; silbato lejano"
+  },
+  {
+   "id": "j13",
+   "set": "whitechapel",
+   "t0": 21.2,
+   "t1": 22.84,
+   "desc": "Multitud victoriana con periódicos: WHITECHAPEL MURDERS"
+  },
+  {
+   "id": "j14",
+   "set": "agencia",
+   "t0": 22.84,
+   "t1": 24.5,
+   "desc": "Agencia de noticias: un sobre cae sobre el escritorio"
+  },
+  {
+   "id": "j15",
+   "set": "agencia",
+   "t0": 24.5,
+   "t1": 26.2,
+   "desc": "Agencia de noticias: escritorios, lámparas, un empleado lee"
+  },
+  {
+   "id": "j16",
+   "set": "agencia",
+   "t0": 26.2,
+   "t1": 27.7,
+   "desc": "Una mano abre la carta escrita con tinta roja oscura"
+  },
+  {
+   "id": "j17",
+   "set": "agencia",
+   "t0": 27.7,
+   "t1": 29.2,
+   "desc": "Primer plano de la escritura a mano"
+  },
+  {
+   "id": "j18",
+   "set": "agencia",
+   "t0": 29.2,
+   "t1": 31.14,
+   "desc": "La firma aparece en rojo · JACK EL DESTRIPADOR"
+  },
+  {
+   "id": "j19",
+   "set": "agencia",
+   "t0": 31.14,
+   "t1": 33.0,
+   "desc": "Otro sobre sobre una mesa con una vela"
+  },
+  {
+   "id": "j20",
+   "set": "agencia",
+   "t0": 33.0,
+   "t1": 35.4,
+   "desc": "Zoom a la frase escrita a mano: «Desde el infierno»; la vela se apaga"
+  },
+  {
+   "id": "j21",
+   "set": "yard",
+   "t0": 35.4,
+   "t1": 37.6,
+   "desc": "Scotland Yard: detectives frente al tablero de sospechosos"
+  },
+  {
+   "id": "j22",
+   "set": "yard",
+   "t0": 37.6,
+   "t1": 39.02,
+   "desc": "Silueta de un médico con maletín"
+  },
+  {
+   "id": "j23",
+   "set": "yard",
+   "t0": 39.02,
+   "t1": 40.75,
+   "desc": "Silueta de un barbero con la navaja cerrada"
+  },
+  {
+   "id": "j24",
+   "set": "yard",
+   "t0": 40.75,
+   "t1": 42.3,
+   "desc": "Silueta con corona"
+  },
+  {
+   "id": "j25",
+   "set": "whitechapel",
+   "t0": 42.3,
+   "t1": 44.08,
+   "desc": "Amanecer: la calle vacía, el farolero apaga los faroles"
+  },
+  {
+   "id": "j26",
+   "set": "whitechapel",
+   "t0": 44.08,
+   "t1": 46.06,
+   "desc": "La figura de sombrero de copa camina hacia la niebla y se disuelve"
+  },
+  {
+   "id": "j27",
+   "set": "lab",
+   "t0": 46.06,
+   "t1": 47.6,
+   "desc": "Laboratorio moderno: luces frías, mesas, el chal bajo una lámpara"
+  },
+  {
+   "id": "j28",
+   "set": "lab",
+   "t0": 47.6,
+   "t1": 49.2,
+   "desc": "Un investigador con guantes desenvuelve el chal antiguo"
+  },
+  {
+   "id": "j29",
+   "set": "lab",
+   "t0": 49.2,
+   "t1": 50.8,
+   "desc": "El chal bajo una luz ultravioleta"
+  },
+  {
+   "id": "j30",
+   "set": "lab",
+   "t0": 50.8,
+   "t1": 52.4,
+   "desc": "Una pipeta toma una muestra"
+  },
+  {
+   "id": "j31",
+   "set": "lab",
+   "t0": 52.4,
+   "t1": 54.0,
+   "desc": "Pantalla con cadenas de ADN · UN CHAL · ADN"
+  },
+  {
+   "id": "j32",
+   "set": "whitechapel",
+   "t0": 54.0,
+   "t1": 56.24,
+   "desc": "Silueta de un joven barbero victoriano en la ventana de una barbería"
+  },
+  {
+   "id": "j33",
+   "set": "manicomio",
+   "t0": 56.24,
+   "t1": 58.32,
+   "desc": "Manicomio victoriano de piedra con rejas en las ventanas, de noche"
+  },
+  {
+   "id": "j34",
+   "set": "lab",
+   "t0": 58.32,
+   "t1": 60.1,
+   "desc": "La pantalla de ADN: ERROR con glitch"
+  },
+  {
+   "id": "j35",
+   "set": "lab",
+   "t0": 60.1,
+   "t1": 62.0,
+   "desc": "Dos científicos comparan los resultados, dudosos"
+  },
+  {
+   "id": "j36",
+   "set": "lab",
+   "t0": 62.0,
+   "t1": 64.26,
+   "desc": "Caja de archivo: WHITECHAPEL 1888 · SIN RESOLVER"
+  },
+  {
+   "id": "j37",
+   "set": "whitechapel",
+   "t0": 64.26,
+   "t1": 66.437,
+   "desc": "Callejón: la figura bajo un farol a contraluz; el farol parpadea y ya no está · ¿FUE ÉL?"
+  }
+ ]
+}
