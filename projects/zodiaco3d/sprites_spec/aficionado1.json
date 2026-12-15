@@ -1,0 +1,27 @@
+{
+ "name": "aficionado1",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hair": "corto_h:#6A4A2A",
+  "glasses": "redondas",
+  "body_color": 4282014346,
+  "legs_color": 4280953392,
+  "seed": 61
+ },
+ "actions": [
+  [
+   61.8,
+   64.0,
+   "pose",
+   {
+    "name": "point",
+    "extra": {
+     "look_x": 0.9,
+     "look_y": 0.1
+    }
+   }
+  ]
+ ]
+}

@@ -798,7 +798,8 @@ class Character:
                 canvas.drawCircle(bx + 64, -96, 9, paint_fill(0xFFB8893A)); canvas.drawCircle(bx + 64, -96, 9, paint_stroke(ink, 3))
             if layer == "espalda":
                 p = skia.Path(); p.moveTo(-112, 0); p.cubicTo(-124, -118, 124, -118, 112, 0)
-                p.cubicTo(114, 40 if kind == "corto" else 10, -114, 40 if kind == "corto" else 10, -112, 0); p.close()
+                lo = {"corto": 40, "corto_h": 62}.get(kind, 10)          # de espaldas el pelo tapa la nuca
+                p.cubicTo(114, lo, -114, lo, -112, 0); p.close()
                 canvas.drawPath(p, paint_fill(col)); canvas.drawPath(p, paint_stroke(ink, 7, boil))
             return
         p = skia.Path()
@@ -911,8 +912,9 @@ class Character:
                     canvas.drawOval(skia.Rect.MakeXYWH(-80, -36, 18, 18), paint_fill(argb(WHITE, 0.3)))
             canvas.restore()
         canvas.drawPath(head, paint_stroke(self._ink(), 8, boil))
-        if self.espalda and not self.hair:      # de espaldas sin cabello largo: sólo nuca (y sombrero)
-            canvas.drawOval(skia.Rect.MakeXYWH(-70, -90, 140, 70), paint_fill(argb(shade(col, -0.5), 0.9)))
+        if self.espalda:                        # de espaldas: nunca rasgos (sin cabello: sólo nuca y sombrero)
+            if not self.hair:
+                canvas.drawOval(skia.Rect.MakeXYWH(-70, -90, 140, 70), paint_fill(argb(shade(col, -0.5), 0.9)))
             if self.hat:
                 from props import draw_hat
                 draw_hat(canvas, self.hat, t)

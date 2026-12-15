@@ -1,0 +1,24 @@
+{
+ "name": "zod_espalda",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "silhouette": true,
+  "eyes": "ninguno",
+  "rim": 0,
+  "garment": "abrigo:101218",
+  "hair": "corto_h:#000000",
+  "espalda": true,
+  "seed": 9
+ },
+ "actions": [
+  [
+   68.4,
+   70.0,
+   "pose",
+   {
+    "name": "neutral"
+   }
+  ]
+ ]
+}

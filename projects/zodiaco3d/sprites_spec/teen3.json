@@ -1,0 +1,27 @@
+{
+ "name": "teen3",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hair": "corto_h:#C89A5A",
+  "body_color": 4290275898,
+  "legs_color": 4282006088,
+  "glasses": "redondas",
+  "seed": 43
+ },
+ "actions": [
+  [
+   48.6,
+   50.4,
+   "pose",
+   {
+    "name": "asomarse",
+    "extra": {
+     "look_x": 0.9,
+     "look_y": 0.4
+    }
+   }
+  ]
+ ]
+}

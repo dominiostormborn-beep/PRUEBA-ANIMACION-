@@ -1,0 +1,171 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "redaccion": la redacción del San Francisco Chronicle en 1969, de noche (lámparas cálidas, ciudad azul tras las ventanas).
+// Tomas: s10 (dolly) s11 (llegan las cartas) s12 (abre la carta) s13 (cenital: el símbolo se dibuja) s14 (reflejo en la ventana)
+//        s25 (llega el sobre) s26 (la tela) s27 (cenital: carta y tela)
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { envelope, cloth, letter, typewriter, bankerLamp, rotaryPhone, paperBG, scribble } from './zlib.js';
+
+const ctx = await stage('zodiaco3d', 'redaccion', { exposure: 1.0, bloom: [0.5, 0.5, 0.86] });
+const { scene } = ctx;
+const R = rng(1969);
+scene.fog = new THREE.FogExp2(0x2a2834, 0.045);                 // humo de cigarro en el aire
+
+// ---------------------------------------------------------------- sala
+const linoT = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#2e3a30' : '#8a8268'; g.fillRect(i * 64, j * 64, 64, 64); }
+  for (let k = 0; k < 3000; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } });
+linoT.wrapS = linoT.wrapT = THREE.RepeatWrapping; linoT.repeat.set(9, 12);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), new THREE.MeshStandardMaterial({ map: linoT, roughness: 0.35, metalness: 0.1 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wallM = mat(0x6a6a5a, { roughness: 0.9 }), trimM = mat(0x3a3428, { roughness: 0.7 });
+const WZ = -7;
+// pared del fondo con tres ventanales (huecos)
+const WINS = [[-4.1, 2.2], [0.0, 2.2], [4.1, 2.2]];                 // centro x, ancho
+{ let x = -8; for (const [cx, w] of WINS) { const a = cx - w / 2; scene.add(box(a - x, 3.4, 0.2, wallM, (a + x) / 2, 1.7, WZ)); x = cx + w / 2; } scene.add(box(8 - x, 3.4, 0.2, wallM, (8 + x) / 2, 1.7, WZ));
+  for (const [cx, w] of WINS) { scene.add(box(w, 0.9, 0.2, wallM, cx, 0.45, WZ), box(w, 0.4, 0.2, wallM, cx, 3.2, WZ));
+    scene.add(box(w + 0.1, 0.06, 0.32, trimM, cx, 0.92, WZ + 0.04));                                  // alféizar
+    for (const fx of [-0.5, 0, 0.5]) scene.add(box(0.05, 2.1, 0.08, trimM, cx + fx * w, 1.95, WZ));   // marcos
+    scene.add(box(w, 0.05, 0.08, trimM, cx, 1.95, WZ));
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.1), new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.18, depthWrite: false }));
+    glass.position.set(cx, 1.95, WZ + 0.02); scene.add(glass); } }
+for (const sx of [-1, 1]) scene.add(box(0.2, 3.4, 22, wallM, sx * 8, 1.7, 4));
+scene.add(box(16, 0.2, 22, mat(0x3a3a36, { roughness: 1 }), 0, 3.5, 4));
+scene.add(box(16, 0.9, 0.05, mat(0x4a5a4a, { roughness: 0.8 }), 0, 0.45, WZ + 0.12));    // zócalo
+// la ciudad de noche tras las ventanas
+const cityT = canvasTex(2048, 1024, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#060a1c'); gr.addColorStop(0.45, '#1a2050'); gr.addColorStop(0.62, '#4a3a5a'); gr.addColorStop(1, '#0a0a12');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  let x = 0; const r = rng(5);
+  while (x < w) { const bw = 60 + r() * 140, bh = 180 + r() * 420; g.fillStyle = `rgb(${14 + r() * 14},${16 + r() * 14},${28 + r() * 20})`; g.fillRect(x, h - bh, bw, bh);
+    for (let yy = h - bh + 14; yy < h - 10; yy += 22) for (let xx = x + 8; xx < x + bw - 10; xx += 16) if (r() < 0.32) {
+      g.fillStyle = r() < 0.8 ? `rgba(255,${190 + r() * 50},${110 + r() * 60},${0.55 + r() * 0.45})` : `rgba(120,200,255,0.8)`; g.fillRect(xx, yy, 8, 10); }
+    x += bw + 6; }
+  for (const [cx, cy, col] of [[380, 640, '#ff5ab0'], [1240, 560, '#5ae8ff'], [1700, 700, '#ffb040']]) { g.fillStyle = col; g.globalAlpha = 0.85; g.fillRect(cx, cy, 90, 22); g.globalAlpha = 1; }
+});
+const city = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ map: cityT, color: new THREE.Color(1.5, 1.5, 1.6), fog: false }));
+city.position.set(0, 2.0, -22); scene.add(city);
+
+// ---------------------------------------------------------------- escritorios en filas
+const deskTop = mat(0x5a3e28, { roughness: 0.45 }), steel = mat(0x4a5a50, { roughness: 0.5, metalness: 0.35 });
+const DESK = 0.76, HX = 1.2, HZ = -2.0;
+function desk(x, z, hero = false) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  g.add(box(1.5, 0.04, 0.8, deskTop, 0, DESK - 0.02, 0));
+  g.add(box(0.42, DESK - 0.05, 0.74, steel, 0.5, (DESK - 0.05) / 2, 0), box(1.4, 0.4, 0.03, steel, 0, DESK - 0.25, -0.36));
+  g.add(box(0.04, DESK - 0.05, 0.7, steel, -0.7, (DESK - 0.05) / 2, 0));
+  for (let i = 0; i < 3; i++) g.add(box(0.36, 0.005, 0.01, mat(0xc8ccd4, { metalness: 1, roughness: 0.3 }), 0.5, 0.15 + i * 0.22, 0.375, false));
+  if (!hero) {
+    const tw = typewriter({ seed: Math.floor(R() * 99) }); tw.position.set(-0.15 + R() * 0.2, DESK, 0.05); tw.rotation.y = (R() - 0.5) * 0.4; g.add(tw);
+    if (R() < 0.6) { const ph = rotaryPhone(); ph.position.set(0.55, DESK, -0.15); ph.rotation.y = -0.4; g.add(ph); }
+  }
+  for (let i = 0; i < 3 + R() * 3; i++) { const t = canvasTex(128, 166, (c, W, H) => { paperBG(c, W, H, '#e4dcc8', i); scribble(c, 12, 22, W - 24, 7, 18, { seed: i + 3, width: 1.6, color: '#2a2a30' }); });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); p.rotation.x = -Math.PI / 2; p.rotation.z = (R() - 0.5) * 1.2;
+    p.position.set(hero ? [-0.55, 0.55, 0.45][i % 3] : -0.5 + R() * 1.0, DESK + 0.001 + i * 0.0004, hero ? [0.2, -0.2, 0.25][i % 3] : -0.25 + R() * 0.5); p.receiveShadow = true; g.add(p); }
+  // silla
+  const ch = new THREE.Group(); ch.position.set(0, 0, -0.75); ch.rotation.y = (R() - 0.5) * 0.6;
+  ch.add(box(0.45, 0.06, 0.45, mat(0x3a2a20), 0, 0.46, 0), box(0.45, 0.45, 0.05, mat(0x3a2a20), 0, 0.72, -0.22), box(0.05, 0.43, 0.05, steel, 0, 0.22, 0));
+  g.add(ch);
+  scene.add(g); return g;
+}
+for (const x of [-3.4, -1.1, 1.2, 3.5]) for (const z of [3.2, 0.6, -2.0, -4.6]) { if (x === HX && z === HZ) continue; desk(x, z); }
+const hero = desk(HX, HZ, true);
+// lámparas colgantes (cálidas) y fluorescente fría al fondo
+const shadeM = new THREE.MeshStandardMaterial({ color: 0x2a4a3a, roughness: 0.3, metalness: 0.4, side: THREE.DoubleSide });
+for (const [x, z, li] of [[-2.25, 2.0, 1], [2.35, 2.0, 1], [-2.25, -3.2, 1], [2.35, -3.2, 0], [-2.25, -6.0, 0], [2.35, -6.0, 0]]) {
+  const sh = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 20, 1, true), shadeM); sh.position.set(x, 2.75, z); scene.add(sh);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), emis(0xffd8a0, 6)); b.position.set(x, 2.66, z); scene.add(b);
+  scene.add(box(0.01, 0.6, 0.01, mat(0x111111), x, 3.1, z, false));
+  if (li) { const L = new THREE.PointLight(0xffb870, 5.5, 9, 1.6); L.position.set(x, 2.55, z); scene.add(L); }
+}
+const hl = new THREE.PointLight(0xffb870, 3.5, 7, 1.6); hl.position.set(1.8, 2.5, -3.5); scene.add(hl);
+scene.add(new THREE.HemisphereLight(0x4a5480, 0x2a2018, 0.55));
+const winL = new THREE.DirectionalLight(0x6a80d0, 0.7); winL.position.set(-2, 6, -20); winL.target.position.set(0, 0, 0); scene.add(winL, winL.target);
+// archiveros, reloj, perchero, tablero de corcho (lado izquierdo)
+for (let i = 0; i < 5; i++) { const fc = box(0.5, 1.35, 0.6, mat(0x5a6a5e, { roughness: 0.5, metalness: 0.3 }), -7.55, 0.675, 2 - i * 0.62); scene.add(fc); }
+const clockT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f0ead8'; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 10; g.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.fillStyle = '#222'; g.fillRect(124 + Math.sin(a) * 96, 124 - Math.cos(a) * 96, 8, 8); }
+  g.lineWidth = 8; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 50, 128 - 30); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(128, 128); g.lineTo(100, 40); g.stroke(); });
+const clock = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), new THREE.MeshStandardMaterial({ map: clockT, roughness: 0.6 })); clock.position.set(-2.05, 2.75, WZ + 0.12); scene.add(clock);
+
+// ---------------------------------------------------------------- utilería del escritorio principal
+const lamp = bankerLamp({ intensity: 2.2 }); lamp.position.set(HX - 0.55, DESK, HZ - 0.22); lamp.rotation.y = 0.5; scene.add(lamp);
+const phone = rotaryPhone(); phone.position.set(HX + 0.55, DESK, HZ - 0.2); phone.rotation.y = -0.5; scene.add(phone);
+const tw0 = typewriter({ seed: 3 }); tw0.position.set(HX + 0.42, DESK, HZ + 0.12); tw0.rotation.y = -0.35; scene.add(tw0);
+const ash = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.025, 16), new THREE.MeshStandardMaterial({ color: 0x2a3a4a, roughness: 0.1, metalness: 0.4 }));
+ash.position.set(HX - 0.62, DESK + 0.012, HZ + 0.25); scene.add(ash);
+// cartas que llegan (s11): sobres que caen sobre el escritorio
+const LAND = [[-0.12, 0.02, 0.3], [0.05, -0.04, -0.5], [-0.02, 0.1, 1.1], [0.1, 0.06, -0.2], [-0.06, 0.0, 0.15]];
+const mail = LAND.map((l, i) => { const e = envelope({ seed: 10 + i }); e.setStamp(0); e.flap.rotation.x = 0; scene.add(e.group); return e; });
+function mailAt(t) {
+  mail.forEach((e, i) => { const t0 = 18.32 + i * 0.17, k = clamp((t - t0) / 0.42), [lx, lz, ry] = LAND[i];
+    const y = DESK + 0.006 * i + 0.9 * (1 - k * k) * (k < 1 ? 1 : 0);
+    e.group.position.set(HX + lx + (1 - k) * 0.08 * Math.sin(i * 2), y, HZ + 0.08 + lz);
+    e.group.rotation.set((1 - k) * 0.8 * Math.sin(i + 1), ry + (1 - k) * 1.5, (1 - k) * 0.6 * Math.cos(i));
+    e.group.visible = t > t0 - 0.05 && t < 21.0;
+    if (i === 4 && t > 19.65) { const q = smooth(clamp((t - 19.65) / 0.6));           // el periodista toma la última
+      e.group.position.lerp(new THREE.Vector3(HX + 0.05, 1.22, HZ - 0.55), q); e.group.rotation.x = -1.2 * q; } });
+}
+// la carta (s12/s13/s27)
+const L1 = letter({ seed: 7 }); L1.group.position.set(HX - 0.06, DESK + 0.002, HZ + 0.1); L1.group.rotation.y = 0.08; scene.add(L1.group);
+// el sobre con la tela (s25/s26/s27)
+const env2 = envelope({ seed: 21 }); env2.setStamp(0); scene.add(env2.group);
+const tela = cloth(0.1, 0.07); tela.rotation.x = -Math.PI / 2; scene.add(tela);
+const ENV_REST = new THREE.Vector3(HX - 0.02, DESK + 0.002, HZ + 0.12);
+function envAt(t) {
+  const k = clamp((t - 44.08) / 0.5); const b = k < 1 ? (1 - k * k) : Math.max(0, Math.sin((t - 44.58) * 18) * 0.02 * Math.exp(-(t - 44.58) * 8));
+  env2.group.position.copy(ENV_REST).add(new THREE.Vector3(0.05 * (1 - k), 0.7 * b, -0.04 * (1 - k)));
+  env2.group.rotation.set(0.5 * (1 - k), 0.25 + (1 - k) * 0.9, 0.3 * (1 - k));
+  env2.flap.rotation.x = t > 45.5 ? -0.35 - 1.4 * smooth(clamp((t - 45.5) / 0.4)) : 0;
+  const tk = smooth(clamp((t - 45.75) / 0.5));                                      // la tela asoma y queda sobre el escritorio
+  tela.position.set(ENV_REST.x + 0.02 + 0.12 * tk, DESK + 0.004 + 0.02 * Math.sin(tk * Math.PI), ENV_REST.z + 0.14 + 0.03 * tk);
+  tela.rotation.z = 0.3 + 0.4 * tk; tela.visible = t > 45.7;
+}
+// escritorio junto a la ventana (s14): lámpara encendida y máquina de escribir en el tercio inferior
+{ const wd = desk(0.55, WZ + 0.62); wd.rotation.y = Math.PI; const wl = bankerLamp({ intensity: 1.6, shadow: false }); wl.position.set(0.05, DESK, WZ + 0.5); wl.rotation.y = Math.PI - 0.4; scene.add(wl); }
+// el reflejo encapuchado en la ventana (s14)
+const hood = await ctx.actor('encapuchado', 1.95, { fill: 0.5, rim: 0.6, rimMax: 0.5 });
+hood.group.children[1].visible = false;
+hood.group.position.set(0.5, -0.12, WZ - 0.6);
+hood.mesh.material.transparent = true; hood.mesh.material.alphaTest = 0.15; hood.mesh.material.depthWrite = false;
+// el periodista
+const pa = await ctx.actor('periodista_a', 1.76, { fill: 0.34, rim: 1.6, rimMax: 1.1 });
+const pb = await ctx.actor('periodista_b', 1.76, { fill: 0.34, rim: 1.6, rimMax: 1.1 });
+for (const a of [pa, pb]) a.group.position.set(HX + 0.12, 0, HZ - 0.62);
+
+// ---------------------------------------------------------------- tomas
+const D = (x, z) => [HX + x, DESK, HZ + z];
+const cams = {
+  s10: { cam(u) { return { pos: lerp3([2.45, 1.22, 3.6], [2.35, 1.18, 0.9], u), tgt: lerp3([1.0, 0.95, -3.0], [1.1, 1.0, -3.2], u), fov: 50, focus: lerp(5.5, 3.0, u), ap: 0.03, hand: 0.012 }; } },
+  s11: { char: true, cam(u) { return { pos: lerp3([HX - 0.45, 1.22, HZ + 1.75], [HX - 0.3, 1.18, HZ + 1.45], u), tgt: [HX + 0.02, 1.0, HZ - 0.3], fov: 50, focus: 1.75, ap: 0.025, hand: 0.006 }; } },
+  s12: { char: true, cam(u) { const p = lerp3([HX + 0.38, 1.12, HZ + 0.95], [HX + 0.3, 1.06, HZ + 0.8], u);
+    return { pos: p, tgt: [HX - 0.02, 1.0, HZ - 0.35], fov: 52, focus: lerp(0.95, 0.8, u), ap: 0.03, hand: 0.004 }; } },
+  s13: { cam(u) { const h = lerp(0.42, 0.32, u), c = D(-0.02, 0.2);
+    return { pos: [c[0], c[1] + h, c[2] + 0.0001], tgt: c, up: [0.08, 0, -1], fov: 42, focus: h, ap: 0.006, hand: 0.0015 }; } },
+  s14: { cam(u) { return { pos: lerp3([0.68, 1.42, WZ + 1.85], [0.6, 1.47, WZ + 1.45], u), tgt: [0.55, 1.5, WZ - 0.6], fov: 46, focus: 1.6, ap: 0.02, hand: 0.004 }; } },
+  s25: { cam(u) { return { pos: lerp3([HX + 0.5, DESK + 0.32, HZ + 0.62], [HX + 0.42, DESK + 0.27, HZ + 0.55], u), tgt: D(-0.02, 0.1), fov: 46, focus: 0.62, ap: 0.025, hand: 0.003 }; } },
+  s26: { char: true, cam(u) { return { pos: lerp3([HX - 0.5, 1.2, HZ + 1.4], [HX - 0.38, 1.15, HZ + 1.2], u), tgt: [HX + 0.04, 0.98, HZ - 0.3], fov: 50, focus: 1.35, ap: 0.025, hand: 0.005 }; } },
+  s27: { cam(u) { const h = lerp(0.62, 0.5, u), c = D(-0.04, 0.16), a = lerp(-0.25, 0.1, u);
+    return { pos: [c[0], c[1] + h, c[2] + 0.0001], tgt: c, up: [Math.sin(a), 0, -Math.cos(a)], fov: 44, focus: h, ap: 0.008, hand: 0.0015 }; } },
+};
+run(ctx, cams, (t, sh) => {
+  const id = sh.id, late = t > 40;
+  pa.visible = !late && ['s10', 's11', 's12'].includes(id);
+  pb.visible = late && ['s25', 's26'].includes(id);
+  hood.visible = id === 's14';
+  hood.mesh.material.opacity = 0.6 * smooth(clamp((t - 24.55) / 0.7));
+  mailAt(t);
+  // carta: doblada antes de s12; se abre en s12; símbolo en s13; completa en s27
+  L1.group.visible = (t > 19.9 && t < 26.5) || late;
+  if (late) { L1.unfold(1); L1.draw(1); L1.group.position.set(HX - 0.16, DESK + 0.002, HZ + 0.12); L1.group.rotation.y = 0.18; }
+  else { L1.unfold(smooth(clamp((t - 20.55) / 1.2))); L1.draw(clamp((t - 22.35) / 1.0)); L1.group.position.set(HX - 0.06, DESK + 0.002, HZ + 0.1); L1.group.rotation.y = 0.08; }
+  env2.group.visible = late; tela.visible = false;
+  if (late) envAt(t);
+  if (id === 's27') { env2.group.position.set(HX + 0.12, DESK + 0.002, HZ + 0.02); env2.group.rotation.set(0, 0.5, 0); env2.flap.rotation.x = -1.75;
+    tela.visible = true; tela.position.set(HX - 0.0, DESK + 0.006, HZ + 0.24); tela.rotation.z = 0.7; }
+});
+</script></body></html>

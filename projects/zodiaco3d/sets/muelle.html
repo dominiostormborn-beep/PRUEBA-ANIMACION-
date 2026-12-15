@@ -1,0 +1,81 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "muelle": muelle de madera con niebla, de noche, frente a las luces de San Francisco al otro lado de la bahía.
+// Tomas: s38 (la silueta de espaldas al final del muelle) s39 (gira un poco la cabeza: brillo en sus lentes)
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex, skyDome, envFromSky, water, fogSheets, streetLamp, wetStreak } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+
+const ctx = await stage('zodiaco3d', 'muelle', { exposure: 1.0, bloom: [0.55, 0.5, 0.84] });
+const { scene, renderer, camera } = ctx;
+const R = rng(1971);
+scene.fog = new THREE.FogExp2(0x262c48, 0.022);
+
+const sky = skyDome([0x070a1a, 0x1c2244, 0x4a3a58], new THREE.Vector3(0, 0.05, -1), 0x3a3050);
+scene.add(sky); scene.environment = envFromSky(renderer, sky);
+scene.add(new THREE.HemisphereLight(0x4a5890, 0x1a1820, 0.7));
+const moon = new THREE.DirectionalLight(0x8a9ad8, 0.6); moon.position.set(10, 20, -30); scene.add(moon);
+// agua de la bahía
+const bay = water(800, 800, { color: 0x0a1222, roughness: 0.12 }); bay.position.set(0, -0.6, -300); scene.add(bay);
+// la ciudad al otro lado: siluetas de edificios con ventanas encendidas (cálidas, algunas de color)
+const skyT = canvasTex(2048, 512, (g, w, h) => { g.clearRect(0, 0, w, h); let x = 0; const r = rng(9);
+  while (x < w) { const bw = 30 + r() * 90, bh = 60 + r() * (Math.abs(x - w * 0.55) < 400 ? 380 : 160);
+    g.fillStyle = '#0c0e1c'; g.fillRect(x, h - bh, bw, bh);
+    for (let yy = h - bh + 8; yy < h - 6; yy += 12) for (let xx = x + 4; xx < x + bw - 6; xx += 9) if (r() < 0.35) { g.fillStyle = r() < 0.85 ? `rgba(255,${190 + r() * 50},${110 + r() * 50},0.9)` : 'rgba(120,200,255,0.9)'; g.fillRect(xx, yy, 4, 5); }
+    x += bw + 2; } });
+const skyline = new THREE.Mesh(new THREE.PlaneGeometry(600, 150), new THREE.MeshBasicMaterial({ map: skyT, transparent: true, color: new THREE.Color(1.6, 1.6, 1.7), fog: false }));
+skyline.position.set(20, 25, -520); scene.add(skyline);
+// reflejos de la ciudad en el agua
+for (let i = 0; i < 26; i++) { const st = wetStreak(R() < 0.8 ? 0xffb050 : 0x70c0ff, 60 + R() * 60, 3 + R() * 4, 0.35); const g = new THREE.Group(); g.add(st); g.position.set(-200 + i * 17 + R() * 8, -0.55, -330); scene.add(g); }
+// el muelle: tablones, pilotes, barandas y faroles
+const plankT = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = `rgb(${70 + Math.random() * 30},${54 + Math.random() * 20},${40 + Math.random() * 14})`; g.fillRect(0, i * 32, w, 30); g.fillStyle = '#1a140e'; g.fillRect(0, i * 32 + 30, w, 2); }
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.15})`; g.fillRect(Math.random() * w, Math.random() * h, 6, 1); } });
+plankT.wrapS = plankT.wrapT = THREE.RepeatWrapping; plankT.repeat.set(1, 14);
+const deck = new THREE.Mesh(new THREE.PlaneGeometry(4, 40), new THREE.MeshStandardMaterial({ map: plankT, roughness: 0.35, metalness: 0.15 })); deck.rotation.x = -Math.PI / 2; deck.rotation.z = Math.PI / 2; deck.position.set(0, 0, -10);
+deck.geometry = new THREE.PlaneGeometry(40, 4); deck.rotation.z = Math.PI / 2; deck.receiveShadow = true; scene.add(deck);
+const woodM = mat(0x3a2c20, { roughness: 0.8 });
+scene.add(box(4.2, 0.2, 40, woodM, 0, -0.11, -10));
+for (let z = 9; z > -30; z -= 3) for (const x of [-2.0, 2.0]) { scene.add(box(0.22, 3.2, 0.22, woodM, x, -1.5, z)); scene.add(box(0.1, 1.0, 0.1, woodM, x, 0.5, z)); }
+for (const x of [-2.0, 2.0]) { scene.add(box(0.08, 0.08, 40, woodM, x, 1.0, -10)); scene.add(box(0.06, 0.06, 40, woodM, x, 0.55, -10)); }
+scene.add(box(4.2, 0.08, 0.08, woodM, 0, 1.0, -29.9));
+const lamps = [];
+for (const [x, z] of [[-1.9, 4], [1.9, -6], [-1.9, -15], [1.9, -28.6]]) { const L = streetLamp({ height: 3.6, intensity: 26, distance: 12 }); L.group.position.set(x, 0, z); L.group.rotation.y = x < 0 ? Math.PI : 0; scene.add(L.group); lamps.push(L); }
+// cuerdas, bolardo y una lancha amarrada (primer plano con vida)
+const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.4, 12), mat(0x1a1c20, { metalness: 0.6, roughness: 0.4 })); bol.position.set(1.4, 0.2, -18.8); scene.add(bol);
+const rope = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 20), mat(0x8a7a5a)); rope.rotation.x = Math.PI / 2; rope.position.set(1.4, 0.05, -18.2); scene.add(rope);
+const crates = [[-1.3, -17.2], [-1.0, -17.7]]; for (const [x, z] of crates) { const c = box(0.6, 0.5, 0.6, mat(0x5a4a34, { roughness: 0.9 }), x, 0.25, z); c.rotation.y = R(); scene.add(c); }
+// niebla sobre el agua y sobre el muelle
+const fog1 = fogSheets(R, { n: 4, w: 240, d: 160, y0: -0.5, y1: -0.15, x: 0, z: -110, color: 0x8a96bc, opacity: 0.22 }); scene.add(fog1);
+const fog2 = fogSheets(R, { n: 3, w: 200, d: 80, y0: 3.5, y1: 6.0, x: 0, z: -80, color: 0x6a74a0, opacity: 0.14 }); scene.add(fog2);
+// la silueta (de espaldas, sin sombrero, como el retrato de 1969) y su busto para el primer plano
+const ZP = new THREE.Vector3(0.2, 0, -24.5);
+const zb = await ctx.actor('zod_espalda', 1.8, { fill: 0.06, rim: 2.4, rimMax: 1.5 }); zb.group.position.copy(ZP);
+const bust = await ctx.actor('zod_busto', 0.95, { fill: 0.06, rim: 2.4, rimMax: 1.5 }); bust.group.children[1].visible = false;
+bust.group.position.set(ZP.x, 0.95, ZP.z);
+const rimL = new THREE.PointLight(0xffb060, 3, 6, 1.6); rimL.position.set(ZP.x + 1.2, 2.2, ZP.z - 1.8); scene.add(rimL);
+
+// destello en el lente (la cara sigue en sombra): un punto de luz cálida en el borde del perfil
+const glT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,236,190,0.9)'); gr.addColorStop(0.4, 'rgba(255,200,120,0.25)'); gr.addColorStop(1, 'rgba(255,180,90,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,240,210,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); });
+const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glT, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, toneMapped: false, color: new THREE.Color(2.2, 2.0, 1.7) }));
+glint.scale.set(0.12, 0.12, 1); scene.add(glint);
+
+const cams = {
+  s38: { char: true, cam(u) { return { pos: lerp3([-0.6, 0.85, -19.0], [-0.45, 0.9, -20.4], u), tgt: [ZP.x + 0.1, 1.35, ZP.z - 6], fov: 46, focus: lerp(5.6, 4.2, u), ap: 0.03, hand: 0.006 }; } },
+  s39: { char: true, cam(u) { return { pos: lerp3([ZP.x - 0.75, 1.62, ZP.z + 1.35], [ZP.x - 0.6, 1.6, ZP.z + 1.15], u), tgt: [ZP.x, 1.5, ZP.z - 0.4], fov: 44, focus: 1.3, ap: 0.03, hand: 0.003 }; } },
+};
+run(ctx, cams, (t, sh) => {
+  zb.visible = sh.id === 's38'; bust.visible = sh.id === 's39';
+  const k = clamp((t - 70.35) / 0.7, 0, 1), giro = 0.55 * k, len = Math.max(0, (k - 0.35) / 0.65);
+  glint.visible = sh.id === 's39' && len > 0;
+  if (glint.visible) { const cp = cams.s39.cam(clamp((t - 69.95) / 1.5, 0, 1)).pos, a = Math.atan2(cp[0] - ZP.x, cp[2] - ZP.z);
+    const off = (0.9 * (100 + giro * 22)) * 0.95 / 765, up = 0.95 + (1110 - 463.8) * 0.95 / 765;
+    glint.position.set(ZP.x + Math.cos(a) * off, up, ZP.z - Math.sin(a) * off + Math.cos(a) * 0.0);
+    const tw = 0.7 + 0.3 * Math.sin(t * 9); glint.material.opacity = len * tw; glint.scale.setScalar(0.07 + 0.08 * len); }
+  fog1.update(t); fog2.update(t * 1.3);
+});
+</script></body></html>

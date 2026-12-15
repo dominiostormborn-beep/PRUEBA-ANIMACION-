@@ -1,5 +1,5 @@
 // Piezas propias del video del Zodiaco (se comparten entre escenarios).
-import { THREE, mat, canvasTex, clamp } from '/engine3d/lib/kit.js';
+import { THREE, mat, emis, box, canvasTex, clamp } from '/engine3d/lib/kit.js';
 
 export const ROJO = '#c4141c';          // sólo el símbolo y el sello SE BUSCA
 
@@ -122,4 +122,79 @@ export function glovedHand() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return { group: g, fingers, thumb,
     pose(pinch = 0) { fingers.forEach((f, i) => { f.rotation.z = 0.35 + pinch * (0.5 + i * 0.12); }); thumb.rotation.y = -0.6 + pinch * 0.45; } };
+}
+
+// ------------------------------------------------------------------ utilería de oficina 1969 (redacción, comisaría, archivo)
+// máquina de escribir: frente hacia +Z local, origen en la mesa. paper: hoja en el rodillo
+export function typewriter({ color = 0x1c1e22, paper = true, seed = 1 } = {}) {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.25 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, roughness: 0.2, metalness: 1 });
+  g.add(box(0.4, 0.07, 0.34, m, 0, 0.035, 0));
+  const top = box(0.38, 0.06, 0.2, m, 0, 0.1, -0.06); g.add(top);
+  const keysT = canvasTex(256, 128, (c, W, H) => { c.fillStyle = '#111'; c.fillRect(0, 0, W, H);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 11; k++) { const x = 14 + k * 21.5 + r * 6, y = 14 + r * 27;
+      c.fillStyle = '#ddd8c8'; c.beginPath(); c.arc(x, y, 8.5, 0, 7); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+    c.fillStyle = '#ddd8c8'; c.fillRect(70, 112, 120, 10); });
+  const kb = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.16), new THREE.MeshStandardMaterial({ map: keysT, roughness: 0.4 }));
+  kb.rotation.x = -Math.PI / 2 + 0.38; kb.position.set(0, 0.09, 0.1); g.add(kb);
+  const platen = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.46, 14), mat(0x0a0a0a, { roughness: 0.6 }));
+  platen.rotation.z = Math.PI / 2; platen.position.set(0, 0.15, -0.12); g.add(platen);
+  for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 10), chrome); k.rotation.z = Math.PI / 2; k.position.set(sx * 0.245, 0.15, -0.12); g.add(k); }
+  g.add(box(0.06, 0.012, 0.012, chrome, -0.22, 0.17, -0.08));                   // palanca de retorno
+  if (paper) { const pt = canvasTex(256, 320, (c, W, H) => { paperBG(c, W, H, '#f0ead8', seed); for (let l = 0; l < 9; l++) { c.fillStyle = 'rgba(30,30,40,0.7)'; c.fillRect(24, 30 + l * 18, 140 + ((l * 37 + seed * 11) % 70), 5); } });
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.26), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.9, side: THREE.DoubleSide }));
+    sh.position.set(0, 0.27, -0.15); sh.rotation.x = -0.25; g.add(sh); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// lámpara de banquero (pantalla verde) con su luz; origen en la mesa, mira hacia +Z
+export function bankerLamp({ intensity = 2.0, color = 0xffb468, shadow = true } = {}) {
+  const g = new THREE.Group();
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.3, metalness: 0.9 });
+  g.add(box(0.2, 0.02, 0.12, brass, 0, 0.01, 0));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 8), brass); stem.position.y = 0.16; g.add(stem);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.13, 0.08, 24, 1, true, 0, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0x0e3a22, roughness: 0.2, metalness: 0.2, emissive: 0x1a6a3a, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
+  shade.rotation.z = Math.PI / 2; shade.rotation.y = Math.PI / 2; shade.position.y = 0.32; g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), emis(0xffd8a0, 8)); bulb.position.y = 0.3; g.add(bulb);
+  const L = new THREE.SpotLight(color, intensity, 4, 1.1, 0.75, 1.6); L.position.set(0, 0.29, 0); L.target.position.set(0, -0.3, 0.45);
+  L.castShadow = shadow; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -0.0002; L.shadow.radius = 4; L.shadow.camera.near = 0.02;
+  g.add(L, L.target); g.userData.light = L;
+  return g;
+}
+// teléfono de disco negro; origen en la mesa, frente +Z
+export function rotaryPhone() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.25, metalness: 0.1 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.09, 16), m); base.scale.z = 0.85; base.position.y = 0.045; g.add(base);
+  const dial = new THREE.Mesh(new THREE.CircleGeometry(0.045, 20), new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.5 }));
+  dial.rotation.x = -Math.PI / 2 + 0.6; dial.position.set(0, 0.075, 0.055); g.add(dial);
+  const hs = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.16, 4, 10), m); hs.rotation.z = Math.PI / 2; hs.position.set(0, 0.12, -0.01); g.add(hs);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), m); e.scale.y = 0.7; e.position.set(sx * 0.1, 0.115, -0.01); g.add(e); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// carta manuscrita doblada en tres: unfold(k) 0 cerrada .. 1 abierta; draw(k) dibuja el símbolo con tinta roja.
+// Origen: centro del panel central sobre la mesa; el panel de arriba gira sobre +Z, el de abajo sobre -Z.
+export function letter({ w = 0.2, h = 0.26, seed = 7 } = {}) {
+  const g = new THREE.Group(), ph = h / 3;
+  const cv = document.createElement('canvas'); cv.width = 600; cv.height = 780;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const base = document.createElement('canvas'); base.width = 600; base.height = 780;
+  { const c = base.getContext('2d'); paperBG(c, 600, 780, '#efe6d0', seed); c.strokeStyle = 'rgba(120,140,180,0.25)'; c.lineWidth = 2;
+    for (let y = 60; y < 780; y += 40) { c.beginPath(); c.moveTo(20, y); c.lineTo(580, y); c.stroke(); }
+    scribble(c, 40, 92, 520, 13, 40, { seed: seed + 3, width: 3.4, color: '#1e2a52' });
+    c.fillStyle = 'rgba(80,60,30,0.18)'; c.fillRect(0, 258, 600, 3); c.fillRect(0, 518, 600, 3); }
+  const paint = (k) => { const c = cv.getContext('2d'); c.drawImage(base, 0, 0);
+    if (k > 0) drawSymbol(c, 440, 690, 52, { color: ROJO, w: 9, k }); tex.needsUpdate = true; };
+  paint(0);
+  const pm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
+  const panel = (i) => { const geo = new THREE.PlaneGeometry(w, ph); const uv = geo.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setY(j, (2 - i + uv.getY(j)) / 3);
+    const m = new THREE.Mesh(geo, pm); m.rotation.x = -Math.PI / 2; m.castShadow = true; m.receiveShadow = true; return m; };
+  const mid = panel(1); mid.position.y = 0.001; g.add(mid);
+  const hTop = new THREE.Group(); hTop.position.set(0, 0.0012, -ph / 2); const pTop = panel(0); pTop.position.z = -ph / 2; hTop.add(pTop); g.add(hTop);
+  const hBot = new THREE.Group(); hBot.position.set(0, 0.0014, ph / 2); const pBot = panel(2); pBot.position.z = ph / 2; hBot.add(pBot); g.add(hBot);
+  return { group: g, draw: paint,
+    unfold(k) { hTop.rotation.x = Math.PI * 0.985 * (1 - clamp(k * 1.6)); hBot.rotation.x = -Math.PI * 0.97 * (1 - clamp(k * 1.6 - 0.6));
+      hBot.position.y = 0.0014 + 0.002 * (1 - clamp(k * 1.6 - 0.6)); } };
 }

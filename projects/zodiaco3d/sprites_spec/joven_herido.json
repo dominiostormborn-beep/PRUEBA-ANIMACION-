@@ -1,0 +1,23 @@
+{
+ "name": "joven_herido",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hair": "corto_h:#2A1A10",
+  "body_color": 4285172400,
+  "legs_color": 4282006088,
+  "espalda": true,
+  "seed": 31
+ },
+ "actions": [
+  [
+   34.8,
+   36.7,
+   "talk",
+   {
+    "gesture": 0.8
+   }
+  ]
+ ]
+}

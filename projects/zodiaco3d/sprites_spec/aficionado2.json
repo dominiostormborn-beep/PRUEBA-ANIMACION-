@@ -1,0 +1,26 @@
+{
+ "name": "aficionado2",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4291334238,
+  "hair": "corto_h:#1A1410",
+  "body_color": 4284111458,
+  "legs_color": 4280953392,
+  "seed": 62
+ },
+ "actions": [
+  [
+   61.8,
+   64.0,
+   "pose",
+   {
+    "name": "surprise",
+    "extra": {
+     "look_x": 0.9,
+     "look_y": 0.2
+    }
+   }
+  ]
+ ]
+}

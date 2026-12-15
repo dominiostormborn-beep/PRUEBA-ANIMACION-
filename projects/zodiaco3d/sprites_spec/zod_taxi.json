@@ -1,0 +1,22 @@
+{
+ "name": "zod_taxi",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "silhouette": true,
+  "eyes": "ninguno",
+  "rim": 0,
+  "garment": "abrigo:101218",
+  "hat": "fedora:0A0B10",
+  "espalda": true,
+  "seed": 9
+ },
+ "actions": [
+  [
+   38.0,
+   40.2,
+   "walk",
+   {}
+  ]
+ ]
+}

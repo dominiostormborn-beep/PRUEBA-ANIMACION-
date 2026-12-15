@@ -488,8 +488,9 @@ export function billboard(meta, alto = 1.75, { fill = 0.18, rim = 1.0, rimMax = 
     // fracción de la altura del cuadro que ocupa el personaje (para la regla de encuadre 35-40 %)
     screenFrac(camera) {
       group.getWorldPosition(_p); const a = _p.clone().project(camera), b = _p.clone().setY(_p.y + alto).project(camera);
-      const vis = Math.max(a.x, b.x) > -1 && Math.min(a.x, b.x) < 1 && b.y < 1.2 && a.y > -1.2 && a.z < 1;
-      return vis ? Math.abs(b.y - a.y) / 2 : 0;
+      // fracción de la altura del cuadro que ocupa la parte VISIBLE del personaje (en primeros planos los pies quedan fuera)
+      const vis = Math.max(a.x, b.x) > -1 && Math.min(a.x, b.x) < 1 && a.z < 1 && b.z < 1 && Math.max(a.y, b.y) > -1 && Math.min(a.y, b.y) < 1;
+      return vis ? (Math.min(1, Math.max(a.y, b.y)) - Math.max(-1, Math.min(a.y, b.y))) / 2 : 0;
     },
   };
   return self;

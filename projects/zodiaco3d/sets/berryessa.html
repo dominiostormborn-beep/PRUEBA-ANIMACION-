@@ -1,0 +1,170 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "berryessa": península del lago Berryessa al atardecer (sept. 1969): colinas doradas, robles, el lago.
+// Tomas: s15 (grúa) s16 (manta, pareja de espaldas) s17 (el encapuchado entre los árboles) s18 (manta vacía, viento)
+//        s19 (el policía dibuja en su libreta) s20 (el joven, de espaldas, describe al atacante)
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex, skyDome, envFromSky, car, lowTree, hills, water } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { drawSymbol } from './zlib.js';
+
+const ctx = await stage('zodiaco3d', 'berryessa', { exposure: 0.95, bloom: [0.45, 0.5, 0.85] });
+const { scene, renderer } = ctx;
+const R = rng(927);
+scene.fog = new THREE.FogExp2(0xc89a78, 0.012);
+
+// ---------------------------------------------------------------- cielo y sol bajo (contraluz sobre el lago)
+const SUN = new THREE.Vector3(0.28, 0.1, -1).normalize();
+const sky = skyDome([0x3a5a8c, 0xc88a6a, 0xffc070], SUN, 0xffb050);
+scene.add(sky); scene.environment = envFromSky(renderer, sky);
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.2, 2.2), fog: false }));
+sunDisc.position.copy(SUN).multiplyScalar(650); sunDisc.lookAt(0, 0, 0); scene.add(sunDisc);
+scene.add(new THREE.HemisphereLight(0x8aa0d0, 0x6a4a28, 1.1));
+const sun = new THREE.DirectionalLight(0xffb060, 2.6);
+sun.position.copy(SUN).multiplyScalar(60); sun.target.position.set(0, 0, 0);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 160 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+
+// ---------------------------------------------------------------- terreno dorado, lago, colinas
+const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#b8904a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const v = Math.random(); g.fillStyle = v < 0.5 ? 'rgba(220,180,100,0.5)' : v < 0.8 ? 'rgba(120,90,40,0.4)' : 'rgba(90,100,50,0.35)';
+    g.fillRect(Math.random() * w, Math.random() * h, 2, 6 + Math.random() * 8); } });
+grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(40, 40);
+const groundGeo = new THREE.PlaneGeometry(260, 160, 80, 50); groundGeo.rotateX(-Math.PI / 2);
+const gy = (x, z) => { let y = 0.35 * Math.sin(x * 0.11) * Math.cos(z * 0.13) + 0.2 * Math.sin(x * 0.31 + z * 0.2);
+  if (z < -12) y -= (z + 12) * (z + 12) * 0.02;                     // baja hacia la orilla
+  if (z > 25) y += (z - 25) * 0.25;                                  // sube hacia las colinas de atrás
+  return y; };
+{ const p = groundGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, gy(p.getX(i), p.getZ(i) + 30)); groundGeo.computeVertexNormals(); }
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: grassT, roughness: 0.95 })); ground.position.z = 30; ground.receiveShadow = true; scene.add(ground);
+const lake = water(900, 600, { color: 0x3a5a7a, roughness: 0.08 }); lake.position.set(0, -1.6, -330); scene.add(lake);
+scene.add(hills(R, { w: 1400, h: 95, depth: 160, z: -420, color: 0x9a7a52 }));
+scene.add(hills(R, { w: 1400, h: 55, depth: 120, z: -300, color: 0xb08a58, seg: 60 }));
+scene.add(hills(R, { w: 1400, h: 60, depth: 100, z: 220, color: 0xb88e54 }));
+// pasto alto (se mece con el viento)
+const bladeGeo = new THREE.PlaneGeometry(0.05, 0.55, 1, 3); bladeGeo.translate(0, 0.27, 0);
+{ const p = bladeGeo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (1 - y / 0.6)); } }
+const bladeM = new THREE.MeshStandardMaterial({ color: 0xd8b06a, roughness: 0.9, side: THREE.DoubleSide });
+const CLEAR = [[0.6, 2.6, 3.4, 5.8], [5.2, 7.0, -3.6, -0.6], [5.8, 7.0, -7.4, -5.8], [0.7, 2.2, 0.7, 2.4]];
+const NBL = 9000, blades = new THREE.InstancedMesh(bladeGeo, bladeM, NBL), bp = [];
+const o3 = new THREE.Object3D(), colB = new THREE.Color();
+for (let i = 0; i < NBL; i++) {
+  let x, z; const r = R();
+  if (r < 0.45) { x = -6 + R() * 16; z = -6 + R() * 12; } else if (r < 0.75) { x = 2 + R() * 10; z = -10 + R() * 8; } else { x = -18 + R() * 12; z = -2 + R() * 10; }
+  if (Math.abs(x) < 1.1 && Math.abs(z) < 0.9) continue;                // la manta
+  if (CLEAR.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) continue;     // pasillos de cámara
+  bp.push([x, z, R() * 6.28, 0.5 + R() * 0.6, R() * 6]);
+  colB.setHSL(0.1 + R() * 0.03, 0.45 + R() * 0.2, 0.45 + R() * 0.2); blades.setColorAt(bp.length - 1, colB);
+}
+blades.count = bp.length; blades.castShadow = true; blades.receiveShadow = true; scene.add(blades);
+function wind(t, k = 1) {
+  bp.forEach(([x, z, ry, s, ph], i) => { o3.position.set(x, gy(x, z), z); const w = (0.18 + 0.12 * Math.sin(t * 2.1 + ph + x * 0.4)) * k;
+    o3.rotation.set(w * 0.9, ry, w * 0.4); o3.scale.set(1, s, 1); o3.updateMatrix(); blades.setMatrixAt(i, o3.matrix); });
+  blades.instanceMatrix.needsUpdate = true;
+}
+// robles (copas olivo) y algunos pinos
+const OAK = [[-5, -7, 7], [-8.5, -4, 8], [5.2, -7.6, 6.5], [8.5, -4.6, 7.5], [6.6, -9.8, 6], [10.5, -8.2, 7], [-12, 3, 8], [4.2, 6, 9], [-3, 8, 7], [12, 2, 8], [-16, -6, 7], [16, -10, 9], [-9, 12, 9], [9, 12, 8]];
+const trees = [];
+for (const [x, z, h] of OAK) { const tr = lowTree(R, { h, leaf: [0x5a6a2e, 0x6a7034, 0x4a5a28][trees.length % 3], trunk: 0x3a2a1a }); tr.position.set(x, gy(x, z), z); tr.rotation.y = R() * 6;
+  tr.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(tr); trees.push(tr); }
+for (let i = 0; i < 40; i++) { const x = -60 + R() * 120, z = 14 + R() * 30; const tr = lowTree(R, { h: 5 + R() * 5, leaf: 0x5a6a30 }); tr.position.set(x, gy(x, z), z); scene.add(tr); }
+for (let i = 0; i < 30; i++) { const x = -80 + R() * 160, z = -20 - R() * 8; const tr = lowTree(R, { h: 4 + R() * 4, leaf: 0x4a5a2a }); tr.position.set(x, gy(x, z), z); scene.add(tr); }
+// rayos de sol entre las ramas + polvo dorado
+const dustN = 900, dp = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i++) { dp[i * 3] = 2 + R() * 10; dp[i * 3 + 1] = 0.2 + R() * 3; dp[i * 3 + 2] = -10 + R() * 9; }
+const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffd890, size: 0.02, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(dust);
+
+// ---------------------------------------------------------------- la manta de picnic, canasta, botella
+const blanketT = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 64) { g.fillStyle = 'rgba(40,80,140,0.55)'; g.fillRect(x, 0, 30, h); }
+  for (let y = 0; y < h; y += 64) { g.fillStyle = 'rgba(40,80,140,0.45)'; g.fillRect(0, y, w, 30); } });
+const blGeo = new THREE.PlaneGeometry(1.9, 1.4, 12, 10); blGeo.rotateX(-Math.PI / 2);
+{ const p = blGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.02 + 0.015 * Math.sin(p.getX(i) * 5) * Math.cos(p.getZ(i) * 4)); }
+blGeo.computeVertexNormals();
+const blanket = new THREE.Mesh(blGeo, new THREE.MeshStandardMaterial({ map: blanketT, roughness: 0.95 })); blanket.position.set(0, gy(0, 0), 0); blanket.rotation.y = 0.1; blanket.receiveShadow = true; scene.add(blanket);
+const basket = new THREE.Group(); basket.position.set(0.62, gy(0.6, 0.4) + 0.02, 0.42); basket.rotation.y = 0.4;
+basket.add(box(0.42, 0.24, 0.28, mat(0x9a6a36, { roughness: 0.95 }), 0, 0.12, 0)); const hdl = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 6, 16, Math.PI), mat(0x7a4a22)); hdl.position.y = 0.24; basket.add(hdl);
+basket.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(basket);
+const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.28, 12), new THREE.MeshStandardMaterial({ color: 0x2a5a3a, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.85 }));
+bottle.position.set(-0.55, gy(-0.5, 0.3) + 0.16, 0.38); bottle.castShadow = true; scene.add(bottle);
+// la pareja, de espaldas, mirando al lago
+const pm = await ctx.actor('picnic_m', 0.86, { fill: 0.3, rim: 2.2, rimMax: 1.6 });
+const ph = await ctx.actor('picnic_h', 0.9, { fill: 0.3, rim: 2.2, rimMax: 1.6 });
+for (const a of [pm, ph]) a.group.children[1].visible = false;
+pm.group.position.set(-0.32, gy(0, 0) + 0.02, 0.05); ph.group.position.set(0.34, gy(0, 0) + 0.02, 0.1);
+// el encapuchado entre los robles (contraluz)
+const HOOD = new THREE.Vector3(6.4, 0, -6.6); HOOD.y = gy(HOOD.x, HOOD.z);
+const hood = await ctx.actor('encapuchado', 1.9, { fill: 0.22, rim: 3.0, rimMax: 2.2 });
+hood.group.position.copy(HOOD);
+
+// ---------------------------------------------------------------- policía y el joven (al caer la tarde, junto a la patrulla)
+const PX = -14, PZ = 4;
+const patrol = car({ color: 0xe8e2d2, lights: false, R }); patrol.group.position.set(PX - 2.6, gy(PX - 2.6, PZ - 2.5), PZ - 2.5); patrol.group.rotation.y = 0.9;
+patrol.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8, 0, 6.3, 0, 1.6), emis(0xffa020, 3)); beacon.position.set(0, 1.72, -0.1); patrol.group.add(beacon);
+const beaconL = new THREE.PointLight(0xffa030, 3, 9, 1.6); beaconL.position.set(0, 1.9, -0.1); patrol.group.add(beaconL);
+patrol.group.add(box(2.0, 0.08, 1.0, mat(0x1a1a1e), 0, 0.62, -1.1, false));
+scene.add(patrol.group);
+const cop = await ctx.actor('policia', 1.8, { fill: 0.3, rim: 1.6, rimMax: 1.2 });
+cop.group.position.set(PX, gy(PX, PZ), PZ);
+const boy = await ctx.actor('joven_herido', 1.78, { fill: 0.3, rim: 1.6, rimMax: 1.2 });
+boy.group.position.set(PX + 1.05, gy(PX + 1.0, PZ + 0.75), PZ + 0.75);
+// libreta del policía (s19): el boceto de la capucha se va trazando a lápiz
+const nbCv = document.createElement('canvas'); nbCv.width = 512; nbCv.height = 640;
+const nbTex = new THREE.CanvasTexture(nbCv); nbTex.colorSpace = THREE.SRGBColorSpace;
+function drawNotebook(k) {
+  const g = nbCv.getContext('2d'); g.fillStyle = '#f2ecd8'; g.fillRect(0, 0, 512, 640);
+  g.strokeStyle = 'rgba(90,120,170,0.35)'; g.lineWidth = 2; for (let y = 70; y < 640; y += 34) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+  g.strokeStyle = 'rgba(170,60,60,0.35)'; g.beginPath(); g.moveTo(60, 0); g.lineTo(60, 640); g.stroke();
+  g.strokeStyle = '#3a3a40'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+  const P = [[190, 120], [330, 120], [338, 290], [400, 330], [410, 520], [120, 520], [130, 330], [182, 290], [190, 120]];   // capucha cuadrada + peto
+  const segs = P.length - 1, kk = clamp(k / 0.7) * segs;
+  g.beginPath(); g.moveTo(...P[0]); let end = P[0];
+  for (let i = 0; i < segs; i++) { const f = clamp(kk - i); if (f <= 0) break; const a = P[i], b = P[i + 1]; end = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; g.lineTo(...end); }
+  g.stroke();
+  if (k > 0.55) { g.lineWidth = 4; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(260 + sx * 18, 200); g.lineTo(260 + sx * 58, 196); g.stroke(); } }
+  if (k > 0.7) drawSymbol(g, 265, 420, 46, { color: '#3a3a40', w: 5, k: clamp((k - 0.7) / 0.3) });
+  nbTex.needsUpdate = true; return end;
+}
+const notebook = new THREE.Group(); scene.add(notebook);
+const nbPage = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.19), new THREE.MeshStandardMaterial({ map: nbTex, roughness: 0.9, side: THREE.DoubleSide })); notebook.add(nbPage);
+notebook.add(box(0.155, 0.012, 0.004, mat(0x9a9aa0, { metalness: 0.8, roughness: 0.3 }), 0, 0.097, -0.002));
+notebook.add(box(0.16, 0.2, 0.006, mat(0x3a2a20), 0, 0, -0.005));
+const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 6), mat(0xd8a020, { roughness: 0.5 })); pencil.geometry.translate(0, 0.08, 0); notebook.add(pencil);
+const NB = new THREE.Vector3(PX + 0.2, gy(PX, PZ) + 1.12, PZ + 0.34);
+notebook.position.copy(NB); notebook.rotation.set(-0.75, 0.45, 0);
+
+// ---------------------------------------------------------------- tomas
+const T = (v, dx = 0, dy = 0, dz = 0) => [v.x + dx, v.y + dy, v.z + dz];
+const cams = {
+  s15: { cam(u) { return { pos: lerp3([1.6, 1.2, 4.6], [3.0, 5.6, 7.5], u), tgt: lerp3([1.0, 1.2, -6], [0.5, -2, -40], u), fov: 52, focus: lerp(6, 20, u), ap: 0.015, hand: 0.01 }; } },
+  s16: { char: true, cam(u) { return { pos: lerp3([0.25, 0.95, 2.4], [0.15, 0.9, 1.9], u), tgt: [0.0, 0.55, -3], fov: 46, focus: lerp(2.3, 1.85, u), ap: 0.03, hand: 0.006 }; } },
+  s17: { char: true, cam(u, t) { const p = lerp3([6.0, 0.8, -1.4], [6.12, 0.85, -2.5], u);          // contrapicado, empuje lento
+    return { pos: p, tgt: T(HOOD, 0, 1.25, 0), fov: 44, focus: Math.hypot(p[0] - HOOD.x, p[2] - HOOD.z), ap: 0.04, hand: 0.004 }; } },
+  s18: { cam(u) { return { pos: lerp3([1.55, 0.85, 1.95], [1.3, 0.8, 1.55], u), tgt: [-0.1, 0.05, -0.2], fov: 46, focus: 2.0, ap: 0.035, hand: 0.004 }; } },
+  s19: { char: true, cam(u, t) { const p = lerp3([PX + 0.62, NB.y + 0.32, PZ + 0.92], [PX + 0.52, NB.y + 0.26, PZ + 0.82], u);
+    return { pos: p, tgt: T(NB, -0.04, 0.12, -0.1), fov: 46, focus: Math.hypot(p[0] - NB.x, p[1] - NB.y, p[2] - NB.z), ap: 0.03, hand: 0.003 }; } },
+  s20: { char: true, cam(u) { return { pos: lerp3([PX + 1.75, gy(PX, PZ) + 1.4, PZ + 3.3], [PX + 1.6, gy(PX, PZ) + 1.38, PZ + 2.95], u), tgt: [PX + 0.35, gy(PX, PZ) + 1.0, PZ], fov: 46, focus: 3.1, ap: 0.025, hand: 0.006 }; } },
+};
+run(ctx, cams, (t, sh) => {
+  const id = sh.id;
+  // el sol baja: en las tomas del policía ya es el crepúsculo
+  const dusk = ['s19', 's20'].includes(id) ? 1 : 0;
+  sun.intensity = lerp(2.6, 1.2, dusk); sun.color.setHex(dusk ? 0xff8040 : 0xffb060);
+  wind(t, id === 's18' ? 1.8 : 1);
+  pm.visible = ph.visible = ['s15', 's16'].includes(id);
+  hood.visible = id === 's17';
+  cop.visible = ['s19', 's20'].includes(id); boy.visible = id === 's20';
+  notebook.visible = id === 's19';
+  const end = drawNotebook(clamp((t - 33.45) / 1.35));
+  pencil.position.set((end[0] / 512 - 0.5) * 0.15, (0.5 - end[1] / 640) * 0.19, 0.004); pencil.rotation.set(0.5, 0, -0.5);
+  beacon.material.emissiveIntensity = 1.5 + 2.5 * Math.max(0, Math.sin(t * 7)); beaconL.intensity = 1 + 3 * Math.max(0, Math.sin(t * 7));
+  dust.rotation.y = t * 0.01; dust.position.y = Math.sin(t * 0.4) * 0.1;
+});
+</script></body></html>

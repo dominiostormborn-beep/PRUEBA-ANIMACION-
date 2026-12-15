@@ -1,0 +1,111 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "cuarto2020": habitación moderna de noche (2020), escritorio con computadora, tiras LED de color.
+// Tomas: s33 (la habitación) s34 (pantalla: los símbolos se vuelven letras) s35 (los aficionados) s36 (las letras se borran: ???)
+// Las letras de la pantalla son aleatorias: no se muestra ninguna frase del asesino.
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+
+const ctx = await stage('zodiaco3d', 'cuarto2020', { exposure: 1.0, bloom: [0.55, 0.5, 0.82] });
+const { scene } = ctx;
+const R = rng(2020);
+scene.fog = new THREE.FogExp2(0x1a1626, 0.06);
+
+// ---------------------------------------------------------------- habitación
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x4a3a2e, roughness: 0.35, metalness: 0.05 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), mat(0x3a3450, { roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, 1.0); scene.add(rug);
+const wallM = mat(0x2e3040, { roughness: 0.9 });
+const WZ = -0.75;
+scene.add(box(5.8, 3, 0.1, wallM, -2.1, 1.5, WZ), box(5, 3, 0.1, wallM, 4.9, 1.5, WZ), box(1.6, 0.9, 0.1, wallM, 1.6, 0.45, WZ), box(1.6, 0.8, 0.1, wallM, 1.6, 2.6, WZ));
+scene.add(box(0.1, 3, 10, wallM, -2.6, 1.5, 3), box(10, 0.1, 10, mat(0x24242c), 0, 3.0, 3));
+// ventana (derecha) con la ciudad de noche
+const cityT = canvasTex(1024, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a0c22'); gr.addColorStop(1, '#3a2a4a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const x = Math.random() * w, y = 220 + Math.random() * 280, r = 8 + Math.random() * 26; const c = Math.random() < 0.6 ? '255,190,110' : Math.random() < 0.5 ? '110,200,255' : '255,110,200';
+    const cg = g.createRadialGradient(x, y, 0, x, y, r); cg.addColorStop(0, `rgba(${c},0.8)`); cg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = cg; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+const city = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: cityT, color: new THREE.Color(1.3, 1.3, 1.4), fog: false })); city.position.set(1.6, 1.7, WZ - 0.6); scene.add(city);
+for (const [w, h, x, y] of [[1.6, 0.05, 1.6, 0.92], [1.6, 0.05, 1.6, 2.2], [0.05, 1.3, 0.8, 1.56], [0.05, 1.3, 2.4, 1.56], [0.04, 1.3, 1.6, 1.56]]) scene.add(box(w, h, 0.08, mat(0xd8d8dc), x, y, WZ));
+// estantería con libros
+const shelf = new THREE.Group(); shelf.position.set(-2.35, 0, 0.6); shelf.rotation.y = Math.PI / 2; scene.add(shelf);
+for (let i = 0; i < 5; i++) shelf.add(box(1.4, 0.03, 0.3, mat(0x2a2420), 0, 0.3 + i * 0.4, 0));
+for (let i = 0; i < 5; i++) for (let k = 0; k < 14; k++) if (R() < 0.85) { const hgt = 0.22 + R() * 0.12; shelf.add(box(0.06 + R() * 0.03, hgt, 0.22, mat([0x6a2a2a, 0x2a4a6a, 0x3a5a3a, 0x8a7a5a, 0x4a3a6a][Math.floor(R() * 5)], { roughness: 0.8 }), -0.64 + k * 0.095, 0.32 + i * 0.4 + hgt / 2, 0)); }
+
+// ---------------------------------------------------------------- escritorio, monitor, teclado, lámpara, taza
+const DESK = 0.75;
+scene.add(box(1.8, 0.04, 0.75, mat(0x1e1e22, { roughness: 0.4 }), 0, DESK - 0.02, -0.25), box(0.05, DESK, 0.7, mat(0x2a2a30), -0.85, DESK / 2, -0.25), box(0.05, DESK, 0.7, mat(0x2a2a30), 0.85, DESK / 2, -0.25));
+const SW = 0.62, SH = 0.36;
+const mon = new THREE.Group(); mon.position.set(0, DESK, -0.42); scene.add(mon);
+mon.add(box(SW + 0.03, SH + 0.03, 0.03, mat(0x0c0c0e, { roughness: 0.3 }), 0, 0.42, 0), box(SW - 0.06, SH - 0.08, 0.02, mat(0x6a6a74, { roughness: 0.35, metalness: 0.3 }), 0, 0.42, -0.022),
+  box(SW - 0.04, 0.012, 0.012, emis(0xa040ff, 2.5), 0, 0.42 - SH / 2 + 0.02, -0.035, false), box(SW - 0.04, 0.012, 0.012, emis(0x30d8ff, 2.5), 0, 0.42 + SH / 2 - 0.02, -0.035, false), box(0.05, 0.25, 0.05, mat(0x1a1a1e), 0, 0.14, -0.04), box(0.25, 0.015, 0.18, mat(0x1a1a1e), 0, 0.008, -0.02));
+const scrCv = document.createElement('canvas'); scrCv.width = 1024; scrCv.height = 600;
+const scrTex = new THREE.CanvasTexture(scrCv); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.anisotropy = 8;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: scrTex, color: new THREE.Color(1.25, 1.25, 1.25), toneMapped: true })); screen.position.set(0, 0.42, 0.017); mon.add(screen);
+const kb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.14), mat(0x18181c, { roughness: 0.5 })); kb.position.set(-0.02, DESK + 0.01, -0.02); scene.add(kb);
+const keysT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#121216'; g.fillRect(0, 0, w, h); for (let r = 0; r < 5; r++) for (let k = 0; k < 15; k++) { g.fillStyle = '#2a2a34'; g.fillRect(6 + k * 33.5, 6 + r * 30, 29, 25); } });
+const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.13), new THREE.MeshStandardMaterial({ map: keysT, roughness: 0.6, emissive: 0x3a2aff, emissiveIntensity: 0.15 })); keys.rotation.x = -Math.PI / 2; keys.position.set(-0.02, DESK + 0.021, -0.02); scene.add(keys);
+const mouse = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.04, 4, 8), mat(0x18181c, { roughness: 0.4 })); mouse.rotation.x = Math.PI / 2; mouse.scale.y = 0.6; mouse.position.set(0.32, DESK + 0.015, 0.0); scene.add(mouse);
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.1, 16), mat(0xd8c8a8, { roughness: 0.4 })); mug.position.set(-0.5, DESK + 0.05, 0.02); scene.add(mug);
+for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.29), mat(0xe8e4dc, { roughness: 0.9 })); p.rotation.x = -Math.PI / 2; p.rotation.z = 0.3 + i * 0.25; p.position.set(0.55, DESK + 0.001 + i * 0.0005, -0.1); scene.add(p); }
+// lámpara de escritorio cálida
+const lampL = new THREE.SpotLight(0xffb070, 9, 3, 0.8, 0.6, 1.5); lampL.position.set(-0.7, DESK + 0.55, -0.4); lampL.target.position.set(-0.2, DESK, 0.1); lampL.castShadow = true; scene.add(lampL, lampL.target);
+const lshade = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a30, side: THREE.DoubleSide, roughness: 0.4 })); lshade.position.set(-0.7, DESK + 0.56, -0.4); lshade.rotation.z = -0.6; scene.add(lshade);
+scene.add(box(0.012, 0.5, 0.012, mat(0x2a2a30), -0.78, DESK + 0.3, -0.42), box(0.14, 0.012, 0.12, mat(0x2a2a30), -0.78, DESK + 0.006, -0.42));
+// tiras LED (morado y cian) y luz de la pantalla
+const ledM1 = emis(0xa040ff, 3), ledM2 = emis(0x30d8ff, 3);
+scene.add(box(1.8, 0.015, 0.015, ledM1, 0, DESK - 0.05, 0.12, false), box(3.6, 0.02, 0.02, ledM2, -1.3, 2.9, WZ + 0.06, false));
+const led1 = new THREE.PointLight(0xa040ff, 3, 4, 1.6); led1.position.set(0, DESK - 0.1, 0.4); scene.add(led1);
+const led2 = new THREE.PointLight(0x30d8ff, 3, 5, 1.6); led2.position.set(-1.2, 2.6, WZ + 0.3); scene.add(led2);
+const scrL = new THREE.PointLight(0x9ad8ff, 2.2, 3, 1.6); scrL.position.set(0, DESK + 0.45, -0.2); scene.add(scrL);
+scene.add(new THREE.HemisphereLight(0x3a3a6a, 0x1a1418, 0.5));
+const backL = new THREE.PointLight(0xa040ff, 1.6, 1.5, 1.6); backL.position.set(0, DESK + 0.42, -0.62); scene.add(backL);
+// silla
+const chair = new THREE.Group(); chair.position.set(1.25, 0, 0.55); chair.rotation.y = -0.9; scene.add(chair);
+chair.add(box(0.5, 0.08, 0.5, mat(0x1a1a20), 0, 0.48, 0), box(0.5, 0.6, 0.08, mat(0x1a1a20), 0, 0.85, 0.24), box(0.06, 0.45, 0.06, mat(0x3a3a40, { metalness: 0.6 }), 0, 0.22, 0));
+// los aficionados
+const f1 = await ctx.actor('aficionado1', 1.76, { fill: 0.28, rim: 1.8, rimMax: 1.2 });
+const f2 = await ctx.actor('aficionado2', 1.72, { fill: 0.28, rim: 1.8, rimMax: 1.2 });
+f1.group.position.set(-0.3, 0, 0.55); f2.group.position.set(0.42, 0, 0.75);
+
+// ---------------------------------------------------------------- pantalla: cifra de símbolos -> letras -> ???
+const COLS = 12, ROWS = 7, GL = '△▽◁▷◇○●□■+×/\\|⊥⊢Ʇ⅃ꟼƎ'.split('');
+const cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ c, r, sym: GL[Math.floor(R() * GL.length)], let: String.fromCharCode(65 + Math.floor(R() * 26)),
+  t1: 59.95 + R() * 1.7, t2: 63.95 + R() * 0.9 });
+function drawScreen(t) {
+  const g = scrCv.getContext('2d'), w = 1024, h = 600;
+  g.fillStyle = '#0a0e14'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#16202c'; g.fillRect(0, 0, w, 40); g.fillStyle = '#5a6a7a'; g.font = '22px monospace'; g.fillText('cipher_340.txt   —   solver', 16, 28);
+  const cw = 70, ch = 70, ox = (w - COLS * cw) / 2 + cw / 2, oy = 92;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const e of cells) { const x = ox + e.c * cw, y = oy + e.r * ch;
+    const sw = t >= e.t1, flash = Math.max(0, 1 - Math.abs(t - e.t1) / 0.12), gone = clamp((t - e.t2) / 0.15);
+    if (gone >= 1) continue;
+    g.globalAlpha = 1 - gone;
+    if (flash > 0) { g.fillStyle = `rgba(80,220,255,${0.35 * flash})`; g.fillRect(x - 30, y - 30, 60, 60); }
+    g.fillStyle = sw ? '#e8f4ff' : '#7ae0a0'; g.font = sw ? 'bold 46px monospace' : '44px DejaVu Sans, sans-serif';
+    g.fillText(sw ? e.let : e.sym, x, y); }
+  g.globalAlpha = 1;
+  const q = clamp((t - 64.75) / 0.35);
+  if (q > 0) { g.fillStyle = `rgba(240,240,250,${q})`; g.font = 'bold 170px monospace'; g.fillText('???', w / 2, h / 2 + 20); }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  if (Math.floor(t * 2.5) % 2 === 0) { g.fillStyle = '#7ae0a0'; g.fillRect(24, h - 40, 14, 24); }
+  scrTex.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- tomas
+const S = (x, y, z = 0) => [x, DESK + 0.42 + y, -0.42 + 0.017 + z];
+const cams = {
+  s33: { cam(u) { return { pos: lerp3([-0.4, 1.55, 2.7], [-0.3, 1.42, 2.1], u), tgt: [0.55, 1.05, -0.6], fov: 50, focus: lerp(3.2, 2.6, u), ap: 0.02, hand: 0.01 }; } },
+  s34: { cam(u) { const p = S(lerp(0.12, 0.05, u), lerp(-0.02, 0.0, u), lerp(0.5, 0.4, u)); return { pos: p, tgt: S(0.0, 0.0), fov: 46, focus: lerp(0.5, 0.4, u), ap: 0.01, hand: 0.002 }; } },
+  s35: { char: true, cam(u) { return { pos: lerp3([0.0, 1.5, -0.8], [0.06, 1.48, -0.68], u), tgt: [0.06, 1.45, 0.7], fov: 60, focus: 1.35, ap: 0.025, hand: 0.004 }; } },
+  s36: { cam(u) { const p = S(lerp(-0.06, 0.0, u), 0.0, lerp(0.6, 0.5, u)); return { pos: p, tgt: S(0.0, -0.01), fov: 46, focus: lerp(0.6, 0.5, u), ap: 0.01, hand: 0.002 }; } },
+};
+run(ctx, cams, (t, sh) => {
+  drawScreen(t);
+  f1.visible = f2.visible = sh.id === 's35';
+  scrL.intensity = 2.2 + 0.3 * Math.sin(t * 13);
+});
+</script></body></html>

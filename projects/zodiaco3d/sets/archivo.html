@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "archivo": archivo policial de casos sin resolver. Toma s37: la caja "ZODIAC · CASO ABIERTO" con un periódico
+// genérico encima (titular "ZODIAC: NUEVA CARTA"; ninguna frase del asesino).
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex, volumeCone } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { paperBG } from './zlib.js';
+
+const ctx = await stage('zodiaco3d', 'archivo', { exposure: 1.0, bloom: [0.5, 0.5, 0.85] });
+const { scene } = ctx;
+const R = rng(66);
+scene.fog = new THREE.FogExp2(0x221e26, 0.07);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat(0x3a3a3c, { roughness: 0.6 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+scene.add(box(14, 3.2, 0.1, mat(0x4a4a46, { roughness: 0.9 }), 0, 1.6, -5), box(0.1, 3.2, 14, mat(0x4a4a46), -4, 1.6, 0), box(14, 0.1, 14, mat(0x2a2a2a), 0, 3.2, 0));
+// estanterías metálicas con cajas de cartón
+const steel = mat(0x5a6468, { roughness: 0.45, metalness: 0.6 });
+const cardT = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#a8865a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1200; i++) { g.fillStyle = `rgba(60,40,20,${Math.random() * 0.15})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 1); }
+  g.fillStyle = '#f0e8d4'; g.fillRect(70, 60, 116, 60); g.fillStyle = '#222'; for (let l = 0; l < 3; l++) g.fillRect(80, 72 + l * 16, 60 + l * 10, 6); });
+const cardM = new THREE.MeshStandardMaterial({ map: cardT, roughness: 0.9 }), cardPlain = mat(0x9a7a50, { roughness: 0.9 });
+for (const [x, z, ry] of [[-2.2, -3.6, 0], [1.4, -3.6, 0], [-3.4, -1.0, Math.PI / 2], [-3.4, 1.8, Math.PI / 2], [2.9, -1.2, -Math.PI / 2]]) {
+  const sh = new THREE.Group(); sh.position.set(x, 0, z); sh.rotation.y = ry; scene.add(sh);
+  for (const sx of [-1.2, 1.2]) for (const sz of [-0.3, 0.3]) sh.add(box(0.04, 2.6, 0.04, steel, sx, 1.3, sz));
+  for (let i = 0; i < 5; i++) { sh.add(box(2.44, 0.03, 0.64, steel, 0, 0.12 + i * 0.6, 0));
+    let bx = -1.15; while (bx < 1.0) { const w = 0.38 + R() * 0.08; if (R() < 0.88) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, 0.5), [cardPlain, cardPlain, cardPlain, cardPlain, cardM, cardPlain]);
+      b.position.set(bx + w / 2, 0.29 + i * 0.6, (R() - 0.5) * 0.06); b.rotation.y = (R() - 0.5) * 0.05; b.castShadow = true; b.receiveShadow = true; sh.add(b); } bx += w + 0.03; } }
+}
+// mesa con la caja del caso
+const TX = 0, TZ = 0, TY = 0.8;
+scene.add(box(1.6, 0.05, 0.85, mat(0x5a4632, { roughness: 0.6 }), TX, TY - 0.025, TZ));
+for (const [x, z] of [[-0.75, -0.38], [0.75, -0.38], [-0.75, 0.38], [0.75, 0.38]]) scene.add(box(0.05, TY - 0.05, 0.05, steel, TX + x, (TY - 0.05) / 2, TZ + z));
+const labelT = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#b08e60'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(60,40,20,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 4, 1); }
+  g.fillStyle = '#efe7d2'; g.fillRect(120, 110, 784, 300); g.strokeStyle = '#2a2a2a'; g.lineWidth = 6; g.strokeRect(120, 110, 784, 300);
+  g.fillStyle = '#1a1a1e'; g.textAlign = 'center'; g.font = 'bold 120px Courier New'; g.fillText('ZODIAC', 512, 235);
+  g.font = 'bold 74px Courier New'; g.fillText('CASO ABIERTO', 512, 340); g.font = '30px Courier New'; g.fillText('SFPD · HOMICIDIOS · 1969 —', 512, 390); });
+const boxM = mat(0xa8865a, { roughness: 0.9 }), labelM = new THREE.MeshStandardMaterial({ map: labelT, roughness: 0.85 });
+const cbox = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.32, 0.42), [boxM, boxM, boxM, boxM, labelM, boxM]); cbox.position.set(TX - 0.05, TY + 0.16, TZ + 0.02); cbox.rotation.y = 0.12; cbox.castShadow = true; cbox.receiveShadow = true; scene.add(cbox);
+const lid = box(0.62, 0.05, 0.44, boxM, 0, 0.18, 0); cbox.add(lid);
+// periódico genérico doblado encima de la caja
+const newsT = canvasTex(1024, 720, (g, w, h) => { paperBG(g, w, h, '#ddd6c4', 4); g.fillStyle = '#1e1e1e'; g.textAlign = 'center';
+  g.font = 'bold 70px Georgia'; g.fillText('THE DAILY NEWS', w / 2, 90); g.fillRect(40, 110, w - 80, 5); g.font = '24px Georgia'; g.fillText('SAN FRANCISCO, 1969', w / 2, 145);
+  g.font = 'bold 84px Georgia'; g.fillText('ZODIAC: NUEVA CARTA', w / 2, 270);
+  g.textAlign = 'left'; for (let c = 0; c < 4; c++) for (let l = 0; l < 20; l++) { g.fillStyle = 'rgba(40,40,40,0.55)'; g.fillRect(50 + c * 240, 320 + l * 18, 200 - ((l * 37 + c * 13) % 50), 6); }
+  g.fillStyle = '#5a5a5a'; g.fillRect(540, 320, 400, 260); });
+const news = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.39), new THREE.MeshStandardMaterial({ map: newsT, roughness: 0.95 }));
+news.rotation.x = -Math.PI / 2; news.rotation.z = -0.18; news.position.set(0.02, 0.208, 0.02); news.castShadow = true; cbox.add(news);
+// carpetas y fotos sobre la mesa
+for (let i = 0; i < 3; i++) { const f = box(0.24, 0.012, 0.32, mat([0xc8a858, 0x7a8a6a, 0xb89868][i], { roughness: 0.8 }), TX + 0.5 + i * 0.03, TY + 0.006 + i * 0.012, TZ + 0.08 - i * 0.04); f.rotation.y = -0.3 + i * 0.2; scene.add(f); }
+// bombilla colgante + haz de la ventana alta
+const bulbL = new THREE.PointLight(0xffb468, 5, 7, 1.5); bulbL.position.set(TX + 0.2, 2.3, TZ - 0.1); bulbL.castShadow = true; bulbL.shadow.mapSize.set(1024, 1024); scene.add(bulbL);
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), emis(0xffd8a0, 8)); bulb.position.copy(bulbL.position).add(new THREE.Vector3(0, 0.08, 0)); scene.add(bulb);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a3a2a, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.4 })); shade.position.copy(bulb.position).add(new THREE.Vector3(0, 0.07, 0)); scene.add(shade);
+scene.add(box(0.01, 0.8, 0.01, mat(0x111111), bulb.position.x, 2.85, bulb.position.z, false));
+const winSp = new THREE.SpotLight(0x7a8ad8, 14, 12, 0.28, 0.5, 1.2); winSp.position.set(-3.5, 3.0, -4.5); winSp.target.position.set(TX, TY, TZ); scene.add(winSp, winSp.target);
+const beam = volumeCone(6.5, 0.3, 1.1, 0x7a8ad8, 0.05); beam.position.copy(winSp.position); beam.lookAt(winSp.target.position); beam.rotateX(-Math.PI / 2); scene.add(beam);
+scene.add(new THREE.HemisphereLight(0x4a5070, 0x2a2018, 0.45));
+const keyL = new THREE.SpotLight(0xffa860, 9, 5, 0.6, 0.7, 1.5); keyL.position.set(TX + 1.2, TY + 1.1, TZ + 1.4); keyL.target.position.set(TX, TY + 0.15, TZ); keyL.castShadow = true; scene.add(keyL, keyL.target);
+const lampG = new THREE.Group(); lampG.position.set(TX + 0.62, TY, TZ - 0.25); scene.add(lampG);
+const dN = 600, dp = new Float32Array(dN * 3); for (let i = 0; i < dN; i++) { dp[i * 3] = -2 + R() * 4; dp[i * 3 + 1] = 0.5 + R() * 2.4; dp[i * 3 + 2] = -3.5 + R() * 3.6; }
+const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xd8d0ff, size: 0.005, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(dust);
+
+const cams = {
+  s37: { cam(u) { return { pos: lerp3([0.6, 1.75, 1.6], [0.32, 1.6, 1.12], u), tgt: [TX - 0.04, TY + 0.14, TZ + 0.0], fov: 46, focus: lerp(1.75, 1.3, u), ap: 0.02, hand: 0.005 }; } },
+};
+run(ctx, cams, (t) => { dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.03; });
+</script></body></html>

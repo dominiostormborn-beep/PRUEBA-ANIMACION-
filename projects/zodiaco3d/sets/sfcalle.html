@@ -1,0 +1,177 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "sfcalle": calle de San Francisco (Presidio Heights) de noche con lluvia, octubre de 1969.
+// Tomas: s21 (llega el taxi) s22 (la silueta sube atrás) s23 (destello lejano) s24 (la mano arranca la tela)
+//        s28 (tres adolescentes en una ventana) s30 (la silueta se aleja en la niebla y desaparece)
+import { THREE, rng, clamp, smooth, lerp, lerp3, mat, emis, box, canvasTex, skyDome, envFromSky, victorian, streetLamp, wetStreak,
+  car, mailbox, trashCan, newsBox, leaves, lowTree, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { cloth, glovedHand } from './zlib.js';
+
+const ctx = await stage('zodiaco3d', 'sfcalle', { exposure: 1.0, bloom: [0.5, 0.5, 0.85] });
+const { scene, renderer, camera } = ctx;
+const R = rng(1011);
+const FOG0 = 0.022;
+scene.fog = new THREE.FogExp2(0x2a3050, FOG0);
+
+// ---------------------------------------------------------------- cielo nocturno con nubes bajas iluminadas por la ciudad
+const sky = skyDome([0x070a18, 0x1a1c3a, 0x4a3a52], new THREE.Vector3(0, 0.1, -1), 0x2a2440);
+scene.add(sky); scene.environment = envFromSky(renderer, sky);
+scene.add(new THREE.HemisphereLight(0x4a5890, 0x1a1820, 0.75));
+const moonL = new THREE.DirectionalLight(0x7a8ac8, 0.45); moonL.position.set(-20, 30, -40); scene.add(moonL);
+
+// ---------------------------------------------------------------- calle mojada, aceras, casas victorianas
+const asphalt = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.12, metalness: 0.45 });
+const road = new THREE.Mesh(new THREE.PlaneGeometry(10, 300), asphalt); road.rotation.x = -Math.PI / 2; road.position.z = -100; road.receiveShadow = true; scene.add(road);
+for (const sx of [-1, 1]) {
+  const sw = new THREE.Mesh(new THREE.PlaneGeometry(4, 300), mat(0x4a4846, { roughness: 0.35, metalness: 0.2 })); sw.rotation.x = -Math.PI / 2; sw.position.set(sx * 7, 0.15, -100); sw.receiveShadow = true; scene.add(sw);
+  scene.add(box(0.24, 0.16, 300, mat(0x7a7874, { roughness: 0.5 }), sx * 5, 0.08, -100));
+}
+for (let z = 30; z > -220; z -= 6) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 2.6), mat(0xd8c890, { roughness: 0.4 })); l.rotation.x = -Math.PI / 2; l.position.set(0, 0.012, z); scene.add(l); }
+for (const [x, z, w, d] of [[1.2, -6, 2.4, 1.2], [-2.0, -16, 3.2, 1.5], [2.6, -24, 2.0, 1.0], [-1.0, -34, 2.6, 1.0], [2.0, 4, 2.2, 1.1], [-3.8, -2, 1.6, 0.8]]) {
+  const p = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0x07080c, roughness: 0.02, metalness: 0.95 }));
+  p.scale.set(w, d, 1); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.01, z); scene.add(p); }
+const COLS = [0x8a9aa8, 0xb8a07a, 0x7a8a6a, 0x9a8ab0, 0xc8b89a, 0x6a8a9a, 0xb89a8a, 0x8aa08a];
+for (const s of [-1, 1]) { let z = 30;
+  while (z > -200) { const w = 6 + R() * 1.6, zc = z - w / 2;
+    if (!(s > 0 && zc < -16 && zc > -24)) {                          // hueco para la casa de los testigos (se arma aparte)
+      const hs = victorian(R, { w, h: 9 + R() * 3, depth: 12, color: COLS[Math.floor(R() * COLS.length)], trim: 0xe8e2d4, litProb: 0.45, base: 1.2 });
+      hs.position.set(s * 9, 0.15, zc); hs.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; scene.add(hs); }
+    z -= w + 0.08; } }
+// árboles de la acera y utilería
+for (const [x, z] of [[6.0, 2], [-6.2, -4], [6.1, -30], [-6.0, -26], [-6.2, -46], [6.0, -52]]) { const t = lowTree(R, { h: 6, leaf: 0x2a3a2a }); t.position.set(x, 0.15, z); scene.add(t); }
+for (const [mk, x, z, ry] of [[mailbox, -5.55, -12.2, Math.PI / 2], [trashCan, -5.5, -6.5, 0], [newsBox, 5.6, -5.0, -Math.PI / 2], [trashCan, 5.5, -27, 0]]) { const o = mk(); o.position.set(x, 0.15, z); o.rotation.y = ry; scene.add(o); }
+scene.add(leaves(R, 200, [-8.6, -5.15], [4, -30], () => 0.15), leaves(R, 200, [5.15, 8.6], [4, -40], () => 0.15), leaves(R, 120, [-4.95, -3.9], [4, -30], () => 0));
+// farolas de sodio + reflejos alargados en el asfalto mojado
+const streaks = [];
+for (const [s, z] of [[-1, -1], [1, -12], [-1, -24], [1, -36], [-1, -50], [1, -64], [-1, -80]]) {
+  const L = streetLamp({ intensity: 70, distance: 24 }); L.group.position.set(s * 5.6, 0.15, z); L.group.rotation.y = s > 0 ? 0 : Math.PI; scene.add(L.group);
+  const st = wetStreak(0xffb050, 8, 1.3, 0.6); const sg = new THREE.Group(); sg.add(st); sg.position.set(s * 4.0, 0.02, z); scene.add(sg); streaks.push(sg); }
+// autos estacionados
+const PARK = [0x4a5a6a, 0x2a3a2a, 0xd8d0c0, 0x8a7a5a, 0x3a3a4a, 0x5a6a8a];
+for (const [x, z] of [[4.0, 6], [4.0, -6], [4.0, -21], [4.0, -33], [-4.0, 4], [-4.0, -20], [-4.0, -32], [-4.0, -44]]) {
+  const c = car({ color: PARK[Math.floor(R() * PARK.length)], R }); c.group.position.set(x, 0, z); c.group.rotation.y = x > 0 ? Math.PI : 0; scene.add(c.group); }
+
+// ---------------------------------------------------------------- el taxi amarillo
+const TX = -3.0, TZ = -9.0;
+const taxi = car({ color: 0xf5d21e, taxi: true, lights: true });
+taxi.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+scene.add(taxi.group);
+const door = new THREE.Group(); door.position.set(-0.99, 0, -0.95); taxi.group.add(door);          // puerta trasera derecha (bisagra adelante)
+door.add(box(0.05, 0.62, 0.95, new THREE.MeshStandardMaterial({ color: 0xf5d21e, roughness: 0.32, metalness: 0.35 }), 0, 0.62, -0.47));
+door.add(box(0.04, 0.5, 0.85, new THREE.MeshStandardMaterial({ color: 0x0a1018, roughness: 0.05, metalness: 0.8 }), 0, 1.22, -0.47));
+const cabL = new THREE.PointLight(0xfff0d0, 0, 14, 1.2); cabL.position.set(0, 2.2, -0.2); taxi.group.add(cabL);
+const taxiGlass = []; taxi.group.traverse(o => { if (o.isMesh && o.material.metalness === 0.8 && o.material.roughness === 0.05) taxiGlass.push(o.material); });
+const tStreak = [wetStreak(0xfff0d0, 9, 1.0, 0.5), wetStreak(0xfff0d0, 9, 1.0, 0.5)].map(s => { const g = new THREE.Group(); g.add(s); scene.add(g); return g; });
+function taxiZ(t) { if (t >= 38.0) return TZ; const u = clamp((t - 36.3) / 1.7); return lerp(-60, TZ, 1 - (1 - u) * (1 - u)); }
+
+// ---------------------------------------------------------------- la casa de los testigos (s28): ventana iluminada con tres adolescentes
+const house = new THREE.Group(); house.position.set(8.95, 0.15, -20); house.rotation.y = -Math.PI / 2; scene.add(house);
+{ const wallM = mat(0x9a8ab0, { roughness: 0.9 }), trim = mat(0xe8e2d4, { roughness: 0.6 });
+  // fachada (local: +Z hacia la calle, X a lo largo de la calle) con hueco de ventana x -1.1..1.1, y 1.6..3.4
+  house.add(box(8, 1.6, 0.3, wallM, 0, 0.8, 0), box(8, 6.6, 0.3, wallM, 0, 6.7, 0), box(2.9, 1.8, 0.3, wallM, -2.55, 2.5, 0), box(2.9, 1.8, 0.3, wallM, 2.55, 2.5, 0));
+  house.add(box(2.4, 0.1, 0.45, trim, 0, 1.6, 0.1), box(2.4, 0.14, 0.4, trim, 0, 3.45, 0.08));
+  for (const x of [-1.15, 1.15]) house.add(box(0.12, 1.9, 0.38, trim, x, 2.5, 0.06));
+  house.add(box(0.06, 1.8, 0.1, trim, 0, 2.5, 0.12), box(2.2, 0.06, 0.1, trim, 0, 2.5, 0.12));
+  // interior cálido
+  const inT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c89860'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(120,70,30,0.35)'; g.fillRect(x, 0, 10, h); } });
+  house.add(Object.assign(box(4, 4, 0.1, new THREE.MeshStandardMaterial({ map: inT, roughness: 0.9 }), 0, 2.3, -3.2)));
+  house.add(box(4, 0.1, 3.4, mat(0x5a3a24), 0, 0.5, -1.6), box(4, 0.1, 3.4, mat(0xd8c8a8), 0, 4.0, -1.6), box(0.1, 4, 3.4, mat(0xb88a58), -2, 2.3, -1.6), box(0.1, 4, 3.4, mat(0xb88a58), 2, 2.3, -1.6));
+  for (const x of [-1.0, 1.0]) house.add(box(0.35, 1.9, 0.08, mat(0x7a2a3a, { roughness: 1 }), x, 2.5, -0.3));          // cortinas (borgoña oscuro)
+  const lampIn = new THREE.PointLight(0xffb060, 6, 8, 1.4); lampIn.position.set(0.6, 3.2, -1.4); house.add(lampIn);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 0.25, 16, 1, true), emis(0xffc070, 1.8)); shade.position.set(0.9, 3.5, -2.2); house.add(shade);
+  house.add(box(0.8, 1.2, 0.4, trim, -3.3, 0.6, 0.6));                                                                       // escalones
+}
+const teens = [];
+for (const [nm, x, z] of [['teen1', -0.55, -0.9], ['teen2', 0.05, -1.15], ['teen3', 0.62, -0.85]]) {
+  const a = await ctx.actor(nm, 1.6, { fill: 0.3, rim: 1.4, rimMax: 1.0 }); a.group.children[1].visible = false;
+  const p = new THREE.Vector3(x, 0.55, z); house.updateMatrixWorld(); a.group.position.copy(house.localToWorld(p)); teens.push(a); }
+
+// ---------------------------------------------------------------- la silueta (sube al taxi / se aleja en la niebla)
+const zt = await ctx.actor('zod_taxi', 1.8, { fill: 0.08, rim: 2.2, rimMax: 1.4 });
+const zn = await ctx.actor('zod_niebla', 1.8, { fill: 0.08, rim: 2.2, rimMax: 1.4 });
+zn.mesh.material.transparent = true; zn.mesh.material.alphaTest = 0.1;
+const fogNear = fogSheets(R, { n: 4, w: 40, d: 30, y0: 0.2, y1: 2.6, x: 0, z: -2, color: 0x9aa4c8, opacity: 0.0 }); scene.add(fogNear);
+
+// ---------------------------------------------------------------- lluvia
+const RN = 5000, rp = new Float32Array(RN * 6), rs = [];
+for (let i = 0; i < RN; i++) rs.push([R() * 24 - 12, R() * 9, R() * 30 - 22, 7 + R() * 3]);
+const rgeo = new THREE.BufferGeometry(); rgeo.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+const rain = new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({ color: 0xaab8e0, transparent: true, opacity: 0.35, fog: true }));
+rain.frustumCulled = false; scene.add(rain);
+function rainAt(t, c) {
+  for (let i = 0; i < RN; i++) { const [x, y0, z, v] = rs[i]; const y = ((y0 - t * v) % 9 + 9) % 9;
+    const X = c.x + x, Z = c.z + z; rp.set([X, y, Z, X + 0.02, y + 0.28, Z], i * 6); }
+  rgeo.attributes.position.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- inserto (s24): dentro del taxi, la mano enguantada arranca un trozo de tela
+const ins = new THREE.Group(); ins.position.set(200, 0, 0); scene.add(ins);
+const seat = box(1.6, 0.5, 0.9, mat(0x1e1a18, { roughness: 0.4 }), 0, 0.25, 0); ins.add(seat);
+ins.add(box(1.6, 0.8, 0.2, mat(0x1e1a18, { roughness: 0.4 }), 0, 0.75, -0.5));
+const shirtT = canvasTex(512, 512, (c, W, H) => { c.fillStyle = '#c8ccd2'; c.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 22) { c.fillStyle = '#6a7a92'; c.fillRect(x, 0, 7, H); }
+  c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(260, 512); c.lineTo(250, 380); for (let i = 0; i < 24; i++) c.lineTo(250 + i * 9 + (i % 2) * 6, 380 + (i % 3) * 5 - 4); c.lineTo(470, 512); c.closePath(); c.fill(); });
+const shirt = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7, 10, 10), new THREE.MeshStandardMaterial({ map: shirtT, alphaTest: 0.4, roughness: 0.9, side: THREE.DoubleSide }));
+{ const p = shirt.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.02 * Math.sin(p.getX(i) * 14) + 0.015 * Math.cos(p.getY(i) * 11)); shirt.geometry.computeVertexNormals(); }
+shirt.rotation.x = -Math.PI / 2; shirt.position.set(0, 0.515, 0.05); shirt.receiveShadow = true; ins.add(shirt);
+const piece = cloth(0.2, 0.13); ins.add(piece);
+const ghand = glovedHand(); ins.add(ghand.group);
+const winT = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1024'); gr.addColorStop(1, '#1a1a30'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 30; i++) { const x = Math.random() * w, y = 200 + Math.random() * 280, r = 14 + Math.random() * 40; const cg = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = Math.random() < 0.7 ? '255,180,90' : '120,180,255'; cg.addColorStop(0, `rgba(${col},0.75)`); cg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = cg; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  for (let i = 0; i < 200; i++) { g.strokeStyle = 'rgba(200,220,255,0.18)'; g.lineWidth = 1 + Math.random() * 2; const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 4, y + 10 + Math.random() * 40); g.stroke(); } });
+const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), new THREE.MeshBasicMaterial({ map: winT, color: new THREE.Color(1.6, 1.6, 1.7), fog: false })); win.position.set(0, 1.2, -1.2); ins.add(win);
+const insL = new THREE.SpotLight(0xffa050, 14, 5, 0.6, 0.6, 1.5); insL.position.set(-0.8, 1.8, -0.9); insL.target.position.set(0, 0.5, 0.1); insL.castShadow = true; insL.shadow.mapSize.set(1024, 1024);
+ins.add(insL, insL.target);
+const insF = new THREE.PointLight(0x6a80c0, 1.2, 3, 2); insF.position.set(0.8, 1.2, 0.8); ins.add(insF);
+function tearAt(t) {
+  const k = smooth(clamp((t - 42.0) / 1.2));                        // tira y se lleva el trozo
+  const base = new THREE.Vector3(0.12, 0.53, 0.18);
+  const handP = base.clone().add(new THREE.Vector3(0.18 * k, 0.32 * k + 0.02 * Math.sin(t * 30) * (k > 0 && k < 0.3 ? 1 : 0), 0.06 * k));
+  ghand.group.position.copy(handP).add(new THREE.Vector3(0.04, 0.03, 0)); ghand.group.rotation.set(0, 0.5, -0.25 - 0.6 * k); ghand.pose(0.9);
+  piece.position.copy(handP).add(new THREE.Vector3(-0.03, -0.035 - 0.05 * k, 0)); piece.rotation.set(-Math.PI / 2 + 1.1 * k, 0.4 * k, 0.3);
+}
+
+// ---------------------------------------------------------------- tomas
+const cams = {
+  s21: { cam(u, t) { const tz = taxiZ(t);
+    return { pos: lerp3([-0.6, 0.45, 2.5], [-0.9, 0.4, 1.8], u), tgt: [TX + 0.2, 0.8, tz - 4], fov: 48, focus: Math.max(3, Math.abs(tz - 2.2) - 2.5), ap: 0.04, hand: 0.006 }; } },
+  s22: { char: true, cam(u) { return { pos: lerp3([-7.6, 1.45, -5.6], [-7.3, 1.42, -6.2], u), tgt: [TX - 1.1, 1.0, TZ - 1.6], fov: 46, focus: 4.6, ap: 0.025, hand: 0.006 }; } },
+  s23: { cam(u) { return { pos: lerp3([3.2, 1.8, 24], [3.0, 1.85, 22.5], u), tgt: [TX, 1.0, TZ], fov: 36, focus: 32, ap: 0.008, hand: 0.008 }; } },
+  s24: { cam(u) { const c = ins.position; return { pos: [c.x + lerp(-0.25, -0.2, u), 1.08, c.z + lerp(0.95, 0.85, u)], tgt: [c.x + 0.2, 0.68, c.z + 0.12], fov: 40, focus: 0.95, ap: 0.03, hand: 0.003 }; } },
+  s28: { char: true, cam(u) { return { pos: lerp3([5.1, 2.0, -19.3], [5.4, 2.05, -19.7], u), tgt: [9.5, 2.15, -19.8], fov: 30, focus: 4.5, ap: 0.02, hand: 0.004 }; } },
+  s30: { char: true, cam(u) { return { pos: lerp3([-1.4, 1.35, 6.2], [-1.3, 1.3, 5.6], u), tgt: [-0.7, 1.0, -6], fov: 44, focus: lerp(4.0, 6.5, u), ap: 0.025, hand: 0.006 }; } },
+};
+const ZN0 = new THREE.Vector3(-0.7, 0, 2.2);
+run(ctx, cams, (t, sh) => {
+  const id = sh.id;
+  // taxi
+  const tz = taxiZ(t); taxi.group.position.set(TX, 0, tz);
+  for (const w of taxi.wheels) w.rotation.x = (tz + 60) / 0.36;
+  door.rotation.y = -1.1 * (smooth(clamp((t - 38.75) / 0.45)) - smooth(clamp((t - 39.75) / 0.3)));
+  const flash = id === 's23' ? Math.max(0, 1 - Math.abs(t - 40.47) / 0.05) : 0;
+  cabL.intensity = 120 * flash; taxiGlass.forEach(m => { m.emissive.setHex(0xfff2d8); m.emissiveIntensity = 6 * flash; });
+  taxi.group.visible = id !== 's24' && id !== 's28' && id !== 's30';
+  // silueta que sube al taxi
+  zt.visible = id === 's22' && t < 39.55;
+  { const k = clamp((t - 38.08) / 1.35); zt.group.position.set(lerp(-6.4, TX - 1.25, k), lerp(0.15, 0.0, clamp(k * 3 - 2)), lerp(TZ - 3.4, TZ - 1.35, k)); }
+  // la silueta se aleja en la niebla
+  zn.visible = id === 's30';
+  { const k = clamp((t - 51.85) / 2.05); zn.group.position.set(ZN0.x, 0, ZN0.z - 2.9 * k);
+    zn.mesh.material.opacity = 1 - smooth(clamp((t - 52.7) / 1.0)); }
+  const fogK = id === 's30' ? smooth(clamp((t - 52.0) / 1.6)) : 0;
+  scene.fog.density = FOG0 * (1 + 2.2 * fogK);
+  fogNear.children.forEach(m => { if (m.material) m.material.opacity = 0.16 * fogK; }); fogNear.update && fogNear.update(t);
+  teens.forEach(a => a.visible = id === 's28');
+  // lluvia alrededor de lo que mira la cámara
+  const c = cams[id].cam(clamp((t - sh.t0) / (sh.t1 - sh.t0)), t);
+  if (id === 's24') { rain.visible = false; } else { rain.visible = true; rainAt(t, new THREE.Vector3(c.pos[0], 0, c.pos[2])); }
+  tearAt(t);
+  for (const s of streaks) s.rotation.y = Math.atan2(camera.position.x - s.position.x, camera.position.z - s.position.z);
+  tStreak.forEach((s, i) => { s.position.set(TX + (i ? 0.7 : -0.7), 0.02, tz + 2.9); s.rotation.y = Math.atan2(camera.position.x - s.position.x, camera.position.z - s.position.z); s.visible = taxi.group.visible; });
+});
+</script></body></html>

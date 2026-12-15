@@ -1,0 +1,41 @@
+{
+ "name": "periodista_a",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hair": "corto_h:#5A3E28",
+  "glasses": "redondas",
+  "body_color": 4293452498,
+  "neckwear": "corbata:negro",
+  "legs_color": 4281216566,
+  "seed": 11
+ },
+ "actions": [
+  [
+   18.2,
+   20.36,
+   "pose",
+   {
+    "name": "hold",
+    "extra": {
+     "look_x": 0.5,
+     "look_y": 0.6
+    }
+   }
+  ],
+  [
+   20.36,
+   23.9,
+   "pose",
+   {
+    "name": "hold",
+    "extra": {
+     "look_x": 0.2,
+     "look_y": 0.8,
+     "brow": 0.5
+    }
+   }
+  ]
+ ]
+}

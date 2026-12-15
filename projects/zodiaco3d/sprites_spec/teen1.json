@@ -1,0 +1,26 @@
+{
+ "name": "teen1",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hair": "largo:#5A3A20",
+  "body_color": 4287257264,
+  "legs_color": 4281219674,
+  "seed": 41
+ },
+ "actions": [
+  [
+   48.6,
+   50.4,
+   "pose",
+   {
+    "name": "surprise",
+    "extra": {
+     "look_x": 0.8,
+     "look_y": 0.4
+    }
+   }
+  ]
+ ]
+}

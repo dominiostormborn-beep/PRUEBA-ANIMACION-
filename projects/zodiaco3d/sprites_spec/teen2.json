@@ -1,0 +1,27 @@
+{
+ "name": "teen2",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4291334238,
+  "hair": "corto_h:#1E140C",
+  "body_color": 4283071066,
+  "legs_color": 4281216566,
+  "seed": 42
+ },
+ "actions": [
+  [
+   48.6,
+   50.4,
+   "pose",
+   {
+    "name": "point",
+    "extra": {
+     "look_x": 0.9,
+     "look_y": 0.4,
+     "mouth": "o"
+    }
+   }
+  ]
+ ]
+}
