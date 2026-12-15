@@ -1031,7 +1031,25 @@ def destello_lejano():
     return _norm(reverb(y, 1.6, 0.5), 0.5)
 
 
-LIB = dict(grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
+def olas(d=8.0):
+    """Agua de la bahía chocando suave contra los pilotes de un muelle."""
+    t = _t(d)
+    y = _lp_fast(_noise(d), 700) * (0.45 + 0.55 * np.sin(2 * np.pi * 0.23 * t) ** 4)
+    for i in range(int(d * 1.2)):
+        o = int(SR * _rng.uniform(0, d - 0.6)); n = int(SR * 0.5)
+        y[o:o + n] += _lp_fast(_noise(0.5), 1200)[:n] * np.exp(-np.arange(n) / (SR * 0.12)) * 0.6
+    return _norm(y * np.minimum(1, t / 0.5) * np.minimum(1, (d - t) / 0.5), 0.6)
+
+
+def bocina_niebla(d=2.6):
+    """Sirena de niebla muy lejana en la bahía (grave, con eco)."""
+    t = _t(d)
+    ph = 2 * np.pi * 132 * t
+    y = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * np.minimum(1, t / 0.25) * np.clip((d - 0.6 - t) / 0.5, 0, 1)
+    return _norm(reverb(_lp_fast(y, 500), 3.0, 0.6), 0.6)
+
+
+LIB = dict(olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
            heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
@@ -1054,7 +1072,7 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            ropa=ropa, campana_iglesia=campana_iglesia, carreta=carreta,
            campana_templo=campana_templo, incienso=incienso, tijeras=tijeras, susurro_nina=susurro_nina,
            vela_apagar=vela_apagar)
-AMBIENT = {"grillos", "wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
+AMBIENT = {"olas", "grillos", "wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
            "fuego", "tension_fria", "tren_lejano", "multitud", "incienso"}
 _cache = {}

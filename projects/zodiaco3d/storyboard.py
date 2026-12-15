@@ -144,6 +144,139 @@ s.ambient = "grillos"
 for k in ("s05", "s06", "s07", "s08", "s09"):
     S[k].ambient = "grillos"
 S["s05"].sfx(0.1, "wind", -31)
+S["s04"].sfx(0.25, "motor", -29)
+S["s05"].sfx(0.0, "grava_corta", -29)
+S["s07"].sfx(0.0, "static", -30)                # la radio del auto
+S["s07"].sfx(0.3, "hum", -32)
+S["s08"].sfx(0.4, "motor", -29)                 # el otro auto se acerca
+S["s09"].sfx(0.0, "motor", -27)
+S["s09"].sfx(S["s09"].dur - 0.12, "golpe_grave", -21)   # corte seco, sin mostrar nada
+
+
+def counter(s, t0, t1, num_fn, label_fn, y=0.64):
+    """Contador de víctimas: número grande + etiqueta que siempre coincide con el número mostrado."""
+    def fn(c, tl, u):
+        n = num_fn(tl)
+        lab = label_fn(n)
+        a = min(1.0, (tl - t0) / 0.1) if tl > t0 else 0.0
+        if a <= 0:
+            return
+        fn_ = skia.Font(typeface(FONT_ANTON), 190)
+        fl = skia.Font(typeface(SANS_B), 54)
+        txt = str(n)
+        wn, wl = fn_.measureText(txt), (fl.measureText(lab) if lab else 0)
+        tw = wn + (36 + wl if lab else 0)
+        x = W * CX - tw / 2
+        c.drawRoundRect(skia.Rect.MakeXYWH(x - 34, H * y - 178, tw + 68, 214), 14, 14, paint(0xB0000000, a))
+        col = ROJO if n == 37 else BLANCO
+        stroke = skia.Paint(AntiAlias=True, Color=0xFF000000, Style=skia.Paint.kStroke_Style, StrokeWidth=12)
+        stroke.setAlphaf(a)
+        c.drawString(txt, x, H * y, fn_, stroke)
+        c.drawString(txt, x, H * y, fn_, paint(col, a))
+        if lab:
+            c.drawString(lab, x + wn + 36, H * y - 62, fl, paint(BLANCO, a))
+    s.overlay(t0, t1, fn, space="top")
+
+
+def big_text(s, t0, t1, txt, y=0.70, size=120):
+    def fn(c, tl, u):
+        a = min(1.0, (tl - t0) / 0.15) if tl > t0 else 0.0
+        f = skia.Font(typeface(FONT_ANTON), size)
+        w = f.measureText(txt)
+        x = W * CX - w / 2
+        c.drawRoundRect(skia.Rect.MakeXYWH(x - 36, H * y - size - 10, w + 72, size + 50), 14, 14, paint(0xB0000000, a))
+        st = skia.Paint(AntiAlias=True, Color=0xFF000000, Style=skia.Paint.kStroke_Style, StrokeWidth=10)
+        st.setAlphaf(a)
+        c.drawString(txt, x, H * y, f, st)
+        c.drawString(txt, x, H * y, f, paint(BLANCO, a))
+    s.overlay(t0, t1, fn, space="top")
+
+
+# 3. LAS CARTAS (redacción) ----------------------------------------------------------------------------
+for k in ("s10", "s11", "s12", "s13", "s25", "s26", "s27"):
+    S[k].ambient = "room"
+S["s10"].sfx(0.0, "maquina_escribir", -28)
+S["s10"].sfx(0.9, "typing", -30)
+S["s10"].sfx(1.1, "telefono", -30)
+S["s11"].sfx(0.25, "papel", -28)
+S["s11"].sfx(0.9, "papel", -29)
+S["s12"].sfx(0.2, "papel", -27)
+S["s13"].sfx(0.1, "pluma", -28)
+S["s14"].ambient = "tension_fria"
+S["s14"].sfx(0.85, "subboom", -26)
+# 4. BERRYESSA -------------------------------------------------------------------------------------------
+for k in ("s15", "s16", "s17", "s18", "s19", "s20"):
+    S[k].ambient = "wind"
+S["s15"].sfx(0.0, "whoosh", -30)
+S["s17"].sfx(0.0, "subboom", -24)
+S["s18"].sfx(0.0, "viento_alto", -30)
+S["s19"].sfx(0.15, "pluma", -28)
+# 5. EL TAXI ----------------------------------------------------------------------------------------------
+for k in ("s21", "s22", "s23", "s24", "s28", "s30"):
+    S[k].ambient = "rain"
+S["s21"].sfx(0.0, "motor", -27)
+S["s21"].sfx(0.2, "city", -31)
+S["s22"].sfx(0.1, "footsteps", -30)
+S["s22"].sfx(38.75 - S["s22"].start, "creak", -29)    # la puerta trasera
+S["s23"].sfx(40.47 - S["s23"].start, "destello_lejano", -24)   # sólo fuera de cuadro y lejano
+S["s24"].sfx(42.0 - S["s24"].start, "rasgar", -26)
+# 6. LA CARTA CON LA TELA ---------------------------------------------------------------------------------
+S["s25"].sfx(0.08, "papel", -28)
+S["s25"].sfx(45.5 - S["s25"].start, "papel", -28)
+S["s26"].sfx(0.1, "ropa", -29)
+S["s27"].sfx(0.0, "typing", -31)
+# 7. TESTIGOS, RETRATO Y DESAPARICIÓN ---------------------------------------------------------------------
+S["s28"].sfx(0.2, "city", -31)
+S["s29"].ambient = "room"
+S["s29"].sfx(0.15, "pluma", -28)
+S["s30"].sfx(0.0, "footsteps", -30)
+S["s30"].sfx(0.6, "bocina_niebla", -31)
+# 8. LAS VÍCTIMAS ----------------------------------------------------------------------------------------
+S["s31"].ambient = S["s32"].ambient = "room"
+label_real(S["s31"], 0.0, S["s31"].dur)
+label_real(S["s32"])
+T_CINCO, T_37 = 54.9, 56.8
+s = S["s31"]
+counter(s, T_CINCO - s.start, s.dur, lambda tl: 5, lambda n: "CONFIRMADAS")
+s.sfx(T_CINCO - s.start, "tick", -26)
+s = S["s32"]
+R0, R1 = T_37 - 0.75 - s.start, T_37 - s.start
+
+
+def _num(tl):
+    if tl < R0:
+        return 5
+    return 37 if tl >= R1 else 5 + int(32 * (tl - R0) / (R1 - R0))
+
+
+counter(s, 0.0, s.dur, _num, lambda n: "CONFIRMADAS" if n == 5 else ("SEGÚN ÉL" if n == 37 else ""))
+for i in range(8):
+    s.sfx(R0 + i * (R1 - R0) / 8, "tick", -29)
+s.sfx(R1, "golpe_grave", -20)
+# 9. 2020 -------------------------------------------------------------------------------------------------
+for k in ("s33", "s34", "s35", "s36"):
+    S[k].ambient = "hum"
+S["s34"].sfx(0.1, "typing", -29)
+s = S["s35"]
+typewriter(s, 0.1, s.dur, "2020 · 51 AÑOS DESPUÉS")
+s.sfx(0.1, "typing", -30)
+S["s36"].sfx(64.75 - S["s36"].start, "glitch", -26)
+# 10. CASO ABIERTO ----------------------------------------------------------------------------------------
+S["s37"].ambient = "room"
+S["s37"].sfx(0.2, "papel", -29)
+S["s38"].ambient = S["s39"].ambient = "olas"
+S["s38"].sfx(0.1, "bocina_niebla", -28)
+S["s39"].sfx(70.6 - S["s39"].start, "sparkle", -32)    # el destello en los lentes
+# 11. CIERRE ----------------------------------------------------------------------------------------------
+s = S["s40"]
+label_real(s)
+s.ambient = "room"
+s.sfx(0.0, "papel", -28)
+s = S["s41"]
+s.ambient = "room"
+s.sfx(0.0, "golpe_grave", -18)
+s.sfx(0.0, "subboom", -22)
+big_text(s, 0.15, s.dur, "¿LO ATRAPARÁN?")
 
 if __name__ == "__main__":
     args = sys.argv[1:]
