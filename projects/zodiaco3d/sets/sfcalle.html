@@ -152,7 +152,7 @@ function tearAt(t) {
 const cams = {
   s21: { cam(u, t) { const tz = taxiZ(t);
     return { pos: lerp3([-0.6, 0.45, 2.5], [-0.9, 0.4, 1.8], u), tgt: [TX + 0.2, 0.8, tz - 4], fov: 48, focus: Math.max(3, Math.abs(tz - 2.2) - 2.5), ap: 0.04, hand: 0.006 }; } },
-  s22: { char: true, cam(u) { return { pos: lerp3([-7.6, 1.45, -5.6], [-7.3, 1.42, -6.2], u), tgt: [-4.8, 1.0, -11.0], fov: 40, focus: 4.6, ap: 0.025, hand: 0.006 }; } },
+  s22: { char: true, cam(u) { return { pos: lerp3([-7.6, 1.45, -5.6], [-7.3, 1.42, -6.2], u), tgt: lerp3([-5.0, 1.0, -11.2], [-3.9, 1.0, -10.4], smooth(u)), fov: 40, focus: 4.6, ap: 0.025, hand: 0.006 }; } },
   s23: { cam(u) { return { pos: lerp3([3.2, 1.8, 24], [3.0, 1.85, 22.5], u), tgt: [TX, 1.0, TZ], fov: 36, focus: 32, ap: 0.008, hand: 0.008 }; } },
   s24: { cam(u) { const c = ins.position; return { pos: [c.x + lerp(-0.25, -0.2, u), 1.08, c.z + lerp(0.95, 0.85, u)], tgt: [c.x + 0.2, 0.68, c.z + 0.12], fov: 40, focus: 0.95, ap: 0.03, hand: 0.003 }; } },
   s28: { char: true, cam(u) { return { pos: lerp3([5.1, 2.0, -19.3], [5.4, 2.05, -19.7], u), tgt: [9.5, 2.15, -19.8], fov: 30, focus: 4.5, ap: 0.02, hand: 0.004 }; } },
@@ -169,7 +169,7 @@ run(ctx, cams, (t, sh) => {
   cabL.intensity = 120 * flash; taxiGlass.forEach(m => { m.emissive.setHex(0xfff2d8); m.emissiveIntensity = 6 * flash; });
   taxi.group.visible = id !== 's24' && id !== 's28' && id !== 's30';
   // silueta que sube al taxi
-  zt.visible = id === 's22' && t < 39.72;
+  zt.visible = id === 's22';                       // ya sentado atrás, se ve tras la ventanilla
   { const k = clamp((t - 38.08) / 0.95), e = smooth(clamp((t - 39.05) / 0.6));     // camina hasta la puerta y se mete en el asiento trasero
     zt.group.position.set(lerp(-5.6, TX - 1.25, k) + 0.7 * e, lerp(0.15, 0.0, clamp(k * 3 - 2)) - 0.25 * e, lerp(TZ - 2.9, TZ - 1.35, k) + 0.15 * e); }
   const nl = NEAR[id]; nearL.intensity = nl ? nl[1] : 0; if (nl) nearL.position.set(...nl[0]);
