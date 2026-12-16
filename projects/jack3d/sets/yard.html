@@ -1,0 +1,108 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "yard": oficina de Scotland Yard, 1888, de noche. Tablero de corcho con el mapa de Whitechapel y las
+// tarjetas de los sospechosos: siluetas SIN rostro (un médico con maletín, un barbero con la navaja cerrada, una
+// silueta con corona). Hilos claros (el rojo está reservado para la firma de la carta).
+// Tomas: j21 (detectives frente al tablero) j22 (médico) j23 (barbero) j24 (corona)
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { glowTex, scribble, gasLamp } from './jlib.js';
+
+const ctx = await stage('jack3d', 'yard', { exposure: 1.0, bloom: [0.5, 0.5, 0.84], near: 0.02 });
+const { scene } = ctx;
+const R = rng(1888 + 7);
+scene.fog = new THREE.FogExp2(0x1e1a12, 0.05);
+scene.background = new THREE.Color(0x14110c);
+const hemi = new THREE.HemisphereLight(0x6a5a40, 0x1a140c, 0.5); scene.add(hemi);
+const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+
+// ---------------------------------------------------------------- la oficina
+const panel = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#3a2414'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 128) for (let y = 0; y < h; y += 256) { g.strokeStyle = 'rgba(10,6,2,0.6)'; g.lineWidth = 6; g.strokeRect(x + 12, y + 12, 104, 232); g.strokeStyle = 'rgba(200,150,90,0.12)'; g.lineWidth = 2; g.strokeRect(x + 18, y + 18, 92, 220); } });
+panel.wrapS = panel.wrapT = THREE.RepeatWrapping; panel.repeat.set(4, 1);
+const wallM = new THREE.MeshStandardMaterial({ map: panel, roughness: 0.6 }), wood = mat(0x3a2414, { roughness: 0.6 }), brass = mat(0xb08a40, { roughness: 0.3, metalness: 0.85 });
+const floorT = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { const k = 0.7 + R() * 0.3; g.fillStyle = `rgb(${66 * k | 0},${42 * k | 0},${26 * k | 0})`; g.fillRect(i * 64, 0, 63, h); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(4, 4);
+{ const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.45 })); fl.rotation.x = -Math.PI / 2; fl.position.z = -1; scene.add(fl);
+  scene.add(box(12, 4.2, 0.2, wallM, 0, 2.1, -3.3), box(0.2, 4.2, 12, wallM, -4, 2.1, -1), box(0.2, 4.2, 12, wallM, 5, 2.1, -1));
+  // ventana con niebla de la calle
+  scene.add(box(1.3, 2.0, 0.05, new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4a5034, emissiveIntensity: 1.1 }), -2.4, 2.2, -3.18));
+  scene.add(box(0.06, 2.0, 0.08, mat(0x1a100a), -2.4, 2.2, -3.15), box(1.3, 0.06, 0.08, mat(0x1a100a), -2.4, 2.4, -3.15));
+  // alfombra
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4), new THREE.MeshStandardMaterial({ map: canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#4a2a1e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a6a3a'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.strokeStyle = '#2a3a3a'; g.lineWidth = 10; g.strokeRect(32, 32, w - 64, h - 64); }), roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0.2, 0.005, -0.6); scene.add(rug);
+}
+// ---------------------------------------------------------------- el tablero de corcho
+const BX = 1.2, BY = 1.75, BZ = -3.17, BW = 2.8, BH = 1.6;
+const cork = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#8a643a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '60,40,20' : '170,130,80'},${0.15 + R() * 0.25})`; g.fillRect(R() * w, R() * h, 2, 2); } });
+const board = new THREE.Group(); board.position.set(BX, BY, BZ); scene.add(board);
+board.add(box(BW, BH, 0.04, new THREE.MeshStandardMaterial({ map: cork, roughness: 0.95 }), 0, 0, 0));
+board.add(box(BW + 0.12, 0.08, 0.07, wood, 0, BH / 2 + 0.04, 0.01), box(BW + 0.12, 0.08, 0.07, wood, 0, -BH / 2 - 0.04, 0.01), box(0.08, BH, 0.07, wood, -BW / 2 - 0.02, 0, 0.01), box(0.08, BH, 0.07, wood, BW / 2 + 0.02, 0, 0.01));
+const pinM = mat(0xc8a050, { roughness: 0.3, metalness: 0.8 });
+const pins = [];
+function pinned(tex, w, h, x, y, rz = 0) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); p.position.set(x, y, 0.025); p.rotation.z = rz; board.add(p);
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), pinM); pin.position.set(x + Math.sin(-rz) * h * 0.42, y + Math.cos(rz) * h * 0.42, 0.04); board.add(pin); pins.push(pin.position.clone()); return p; }
+// mapa de Whitechapel (calles genéricas)
+const mapT = canvasTex(512, 400, (g, w, h) => { g.fillStyle = '#d8cca8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a5a40'; g.lineWidth = 9;
+  for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(R() * w, 0); g.lineTo(R() * w, h); g.stroke(); } for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(0, R() * h); g.lineTo(w, R() * h); g.stroke(); }
+  g.fillStyle = '#2a2218'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('WHITECHAPEL', w / 2, 40);
+  for (let i = 0; i < 5; i++) { g.strokeStyle = '#2a2218'; g.lineWidth = 4; const x = 80 + R() * 350, y = 90 + R() * 260; g.beginPath(); g.moveTo(x - 10, y - 10); g.lineTo(x + 10, y + 10); g.moveTo(x + 10, y - 10); g.lineTo(x - 10, y + 10); g.stroke(); } });
+pinned(mapT, 0.62, 0.48, -0.95, 0.35, 0.02);
+// tarjetas de los sospechosos con sus siluetas
+async function card(name) { const im = await img(`/projects/jack3d/sprites/${name}/0000.png`);
+  return canvasTex(300, 400, (g, w, h) => { g.fillStyle = '#e0d6bc'; g.fillRect(0, 0, w, h); const gr = g.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 260); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(90,60,20,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4a3a28'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28);
+    const s = (h - 70) / (1110 - 220); g.drawImage(im, w / 2 - 320 * s, 40 - 220 * s, 640 * s, 1152 * s);
+    g.fillStyle = '#e0d6bc'; g.fillRect(14, h - 40, w - 28, 26); }); }
+const CARDS = { j22: [-0.15, 0.12, -0.05, 'sil_medico'], j23: [0.48, -0.18, 0.04, 'sil_barbero'], j24: [1.1, 0.16, -0.03, 'sil_corona'] };
+for (const k in CARDS) { const [x, y, r, n] = CARDS[k]; pinned(await card(n), 0.36, 0.48, x, y, r); }
+// notas y recortes de periódico
+for (let i = 0; i < 6; i++) { const t = canvasTex(160, 200, (g, w, h) => { g.fillStyle = i % 2 ? '#d0c4a4' : '#c8c0a8'; g.fillRect(0, 0, w, h); for (let k = 0; k < 7; k++) scribble(g, 12, 30 + k * 24, w - 12, { size: 8, seed: 70 + i * 9 + k, color: '#2a221a', width: 1.6 }); });
+  const xs = [-1.2, -0.6, 0.2, 0.8, 1.25, -0.5][i], ys = [-0.5, -0.45, -0.55, -0.5, -0.48, 0.62][i]; pinned(t, 0.22, 0.27, xs, ys, (R() - 0.5) * 0.2); }
+// hilos claros entre las tarjetas y el mapa
+const threadM = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.8 });
+function thread(a, b) { const d = b.clone().sub(a), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, L, 4), threadM);
+  m.position.copy(a).add(b).multiplyScalar(0.5); m.position.z = 0.045; m.rotation.z = Math.atan2(d.y, d.x) - Math.PI / 2; board.add(m); }
+thread(pins[0], pins[1]); thread(pins[0], pins[2]); thread(pins[0], pins[3]); thread(pins[1], pins[2]); thread(pins[2], pins[3]); thread(pins[4], pins[1]); thread(pins[6], pins[3]);
+// escritorio con expedientes bajo el tablero
+const dk = new THREE.Group(); dk.position.set(0.9, 0, -2.6); scene.add(dk);
+dk.add(box(2.0, 0.06, 0.8, wood, 0, 0.78, 0)); dk.add(box(0.5, 0.75, 0.75, wood, -0.7, 0.375, 0), box(0.5, 0.75, 0.75, wood, 0.7, 0.375, 0));
+for (let i = 0; i < 5; i++) dk.add(box(0.3, 0.03, 0.22, mat([0x8a6a3a, 0x6a4a2a, 0xa8905a][i % 3]), -0.6 + (i % 2) * 0.05, 0.83 + i * 0.03, -0.1));
+{ const L = new THREE.Group(); L.position.set(-0.75, 0.81, -0.15); dk.add(L);
+  L.add(box(0.14, 0.03, 0.1, brass, 0, 0.015, 0), box(0.02, 0.34, 0.02, brass, 0, 0.18, 0));
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 0.1, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x1e5a3a, side: THREE.DoubleSide, emissive: 0x0a2a18, emissiveIntensity: 0.8 })); sh.position.y = 0.36; L.add(sh);
+  L.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), emis(0xffd890, 5)), {})); L.children[L.children.length - 1].position.y = 0.33;
+  const pl = new THREE.PointLight(0xffc070, 3, 3.5, 1.4); pl.position.y = 0.3; L.add(pl); }
+// faroles de gas de pared a los lados del tablero
+const wl = [];
+for (const x of [-0.55, 3.5]) { const L = gasLamp({ height: 2.2, intensity: 6, distance: 6, bracket: true }); L.group.position.set(x, 0, -3.05); L.group.rotation.y = -Math.PI / 2; scene.add(L.group); wl.push(L); }
+const boardL = new THREE.SpotLight(0xffd8a0, 9, 6, 0.6, 0.6, 1.2); boardL.position.set(1.0, 3.2, -0.8); boardL.target.position.set(BX, BY, BZ); scene.add(boardL, boardL.target);
+const faceL = new THREE.PointLight(0xffc890, 4, 5, 1.4); faceL.position.set(-0.4, 1.9, 0.4); scene.add(faceL);
+const smoke = fogSheets(R, { n: 3, w: 9, d: 6, y0: 1.2, y1: 2.8, x: 0, z: -1, color: 0x8a7a58, opacity: 0.05 }); scene.add(smoke);
+// perchero con sombrero y abrigo para llenar la izquierda
+{ const c = new THREE.Group(); c.position.set(-3.2, 0, -2.6); scene.add(c); c.add(box(0.05, 1.9, 0.05, wood, 0, 0.95, 0)); c.add(box(0.5, 0.04, 0.5, wood, 0, 0.02, 0));
+  c.add(box(0.36, 0.9, 0.2, mat(0x2a2622), 0.05, 1.3, 0.08)); const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 14), mat(0x1a1816)); hat.position.set(0, 1.95, 0); c.add(hat); }
+
+// ---------------------------------------------------------------- personajes
+const detA = await ctx.actor('detective_a', 1.76, { fill: 0.25, rim: 1.4, rimMax: 1.0 }); detA.group.position.set(-0.55, 0, -1.35);
+const detB = await ctx.actor('detective_b', 1.74, { fill: 0.25, rim: 1.4, rimMax: 1.0 }); detB.group.position.set(-1.1, 0, -2.0);
+
+// ---------------------------------------------------------------- tomas
+const cardCam = (k, d0, d1, dx) => ({ cam(u) { const [x, y] = CARDS[k], X = BX + x, Y = BY + y; const d = lerp(d0, d1, u);
+  return { pos: [X + dx * (1 - u) + 0.02, Y + 0.02, BZ + d], tgt: [X, Y - 0.03, BZ], fov: 40, focus: d, ap: 0.03, hand: 0.004 }; } });
+const cams = {
+  j21: { char: true, cam(u) { return { pos: [lerp(-2.0, -1.6, u), 1.55, lerp(2.3, 1.9, u)], tgt: [lerp(-0.5, -0.3, u), 1.4, -2.2], fov: 46, focus: 3.6, ap: 0.025, hand: 0.008 }; } },
+  j22: cardCam('j22', 1.05, 0.78, -0.12),
+  j23: cardCam('j23', 1.05, 0.78, 0.12),
+  j24: cardCam('j24', 1.1, 0.8, -0.1),
+};
+run(ctx, cams, (t, sh) => {
+  const id = sh.id;
+  detA.visible = detB.visible = id === 'j21'; faceL.intensity = id === 'j21' ? 4 : 0;
+  for (const L of wl) L.set(0.92 + 0.08 * Math.sin(t * 12 + L.base));
+  smoke.update && smoke.update(t);
+});
+</script></body></html>

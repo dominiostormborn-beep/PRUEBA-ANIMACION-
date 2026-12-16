@@ -202,3 +202,47 @@ export function lampPool(color = 0xffb860, w = 1.4, len = 5, k = 0.5) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshBasicMaterial({ map: _pool, color, transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m;
 }
+
+// ------------------------------------------------------------------ mano 3D low-poly (palma hacia abajo, dedos hacia -Z) con manga
+// skin: color de piel o de guante; sleeve: color de la manga (null = sin manga); cuff: puño de camisa
+export function hand3d({ skin = 0xd8a880, sleeve = 0x2a2620, cuff = 0xe8e2d0, curl = 0.35 } = {}) {
+  const g = new THREE.Group();
+  const sk = mat(skin, { roughness: 0.6 });
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.026, 0.09), sk); palm.position.set(0, 0, 0); g.add(palm);
+  const fingers = [];
+  for (const [x, len] of [[-0.03, 0.07], [-0.01, 0.08], [0.01, 0.078], [0.03, 0.062]]) {
+    const f = new THREE.Group(); f.position.set(x, 0, -0.045); g.add(f);
+    const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, len * 0.5, 3, 6), sk); a.rotation.x = Math.PI / 2; a.position.z = -len * 0.28; f.add(a);
+    const b = new THREE.Group(); b.position.z = -len * 0.55; f.add(b);
+    const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, len * 0.32, 3, 6), sk); c.rotation.x = Math.PI / 2; c.position.z = -len * 0.2; b.add(c);
+    f.rotation.x = -curl * 0.5; b.rotation.x = -curl; fingers.push([f, b]);
+  }
+  const th = new THREE.Group(); th.position.set(-0.045, -0.004, -0.01); th.rotation.y = 0.7; g.add(th);
+  const tm = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.045, 3, 6), sk); tm.rotation.x = Math.PI / 2; tm.position.z = -0.03; th.add(tm);
+  if (sleeve !== null) {
+    if (cuff !== null) { const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.04, 0.05, 12), mat(cuff, { roughness: 0.8 })); cf.rotation.x = Math.PI / 2; cf.position.z = 0.07; g.add(cf); }
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.4, 12), mat(sleeve, { roughness: 0.9 })); sl.rotation.x = Math.PI / 2; sl.position.z = 0.29; g.add(sl);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.setCurl = k => { for (const [f, b] of fingers) { f.rotation.x = -k * 0.5; b.rotation.x = -k; } };
+  return g;
+}
+
+// ------------------------------------------------------------------ escritura a mano ilegible (líneas de "cursiva" sin palabras reales)
+export function scribble(g, x0, y0, x1, { size = 14, seed = 7, color = '#2a1a14', width = 2.2 } = {}) {
+  const R = rng(seed);
+  g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+  let x = x0;
+  while (x < x1 - size) {
+    const wl = size * (2 + R() * 5);
+    g.beginPath(); g.moveTo(x, y0);
+    const end = Math.min(x1, x + wl);
+    while (x < end) {
+      const h = size * (0.45 + R() * 0.35) * (R() < 0.15 ? 2.0 : 1), st = size * (0.35 + R() * 0.25);
+      g.bezierCurveTo(x + st * 0.2, y0 - h, x + st * 0.9, y0 - h, x + st * 0.6, y0 - h * 0.2);
+      g.bezierCurveTo(x + st * 0.4, y0 + (R() < 0.12 ? size * 0.8 : 0), x + st * 1.0, y0 + 2, x + st * 1.2, y0);
+      x += st;
+    }
+    g.stroke(); x += size * (0.7 + R() * 0.6);
+  }
+}

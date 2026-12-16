@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "agencia": la agencia de noticias de Londres, 1888, de noche (escritorios, lámparas de gas, papeles)
+// y, aparte, la mesa con la vela donde llega la otra carta.
+// Tomas: j14 (cae el sobre) j15 (el empleado lee) j16 (la mano abre la carta) j17 (la escritura) j18 (la firma en rojo)
+//        j19 (otro sobre junto a la vela) j20 («Desde el infierno»; la vela se apaga)
+// Rojo SOLO en la firma de la carta. La letra de las cartas es ilegible (no se inventan frases) salvo la firma
+// y «Desde el infierno», que vienen del guion.
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { glowTex, puffTex, hand3d, scribble } from './jlib.js';
+
+const font = new FontFace('Hand', await (await fetch('/engine/assets/fonts/NothingYouCouldDo-Regular.ttf')).arrayBuffer());
+await font.load(); document.fonts.add(font);
+
+const ctx = await stage('jack3d', 'agencia', { exposure: 1.0, bloom: [0.55, 0.5, 0.82], near: 0.01 });
+const { scene, camera } = ctx;
+const R = rng(1888 + 3);
+scene.fog = new THREE.FogExp2(0x1e1a12, 0.06);
+scene.background = new THREE.Color(0x14110c);
+const hemi = new THREE.HemisphereLight(0x6a5a40, 0x1a140c, 0.45); scene.add(hemi);
+
+// ---------------------------------------------------------------- texturas
+const planks = canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { const k = 0.75 + R() * 0.35; g.fillStyle = `rgb(${70 * k | 0},${46 * k | 0},${28 * k | 0})`; g.fillRect(i * 64, 0, 63, h);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(i * 64 + 62, 0, 2, h); for (let j = 0; j < 14; j++) { g.fillStyle = `rgba(30,18,8,${0.1 + R() * 0.15})`; g.fillRect(i * 64 + R() * 60, R() * h, 2, 40 + R() * 120); } } });
+planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
+const deskTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#4a2e1a'; g.fillRect(0, 0, w, h); for (let j = 0; j < 90; j++) { g.strokeStyle = `rgba(${20 + R() * 30},${10 + R() * 14},4,${0.25 + R() * 0.3})`; g.lineWidth = 1 + R() * 2; g.beginPath(); const y = R() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + R() * 10 - 5, w * 0.6, y + R() * 10 - 5, w, y + R() * 8 - 4); g.stroke(); }
+  g.fillStyle = 'rgba(40,60,40,0.85)'; g.fillRect(w * 0.12, h * 0.12, w * 0.76, h * 0.76); g.strokeStyle = '#b08a40'; g.lineWidth = 3; g.strokeRect(w * 0.13, h * 0.13, w * 0.74, h * 0.74); });   // tapete de cuero verde
+const wallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2e3a2c'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(200,180,120,0.08)'; for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) { g.beginPath(); g.arc(x + 16, y + 16, 6, 0, 7); g.fill(); } });
+wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(6, 2);
+const paperCol = '#d2c6aa';
+function paperTex(seed, lines = 9, w = 256, h = 340) { return canvasTex(w, h, (g) => { g.fillStyle = paperCol; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < lines; i++) scribble(g, 18, 40 + i * 30, w - 18 - (i % 3) * 30, { size: 9, seed: seed + i, color: '#3a3430', width: 1.6 }); }); }
+
+// ---------------------------------------------------------------- la sala de la agencia
+const room = new THREE.Group(); scene.add(room);
+{ const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.45, metalness: 0.05 })); planks.repeat.set(5, 5); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, -3); room.add(fl);
+  const wm = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
+  room.add(box(14, 5, 0.2, wm, 0, 2.5, -8), box(0.2, 5, 14, wm, -5.5, 2.5, -3), box(0.2, 5, 14, wm, 5.5, 2.5, -3));
+  room.add(box(14, 1.1, 0.06, mat(0x3a2414, { roughness: 0.6 }), 0, 0.55, -7.88));                                       // friso de madera
+  // ventanas a la calle con niebla
+  for (const x of [-3, 0, 3]) { room.add(box(1.4, 2.2, 0.05, new THREE.MeshStandardMaterial({ color: 0, emissive: 0x4a5034, emissiveIntensity: 1.0 }), x, 2.6, -7.86));
+    room.add(box(1.55, 0.1, 0.12, mat(0x2a1a10), x, 1.5, -7.84), box(0.06, 2.2, 0.08, mat(0x2a1a10), x, 2.6, -7.84), box(1.4, 0.06, 0.08, mat(0x2a1a10), x, 2.9, -7.84)); }
+  // casilleros de cartas en la pared de la izquierda
+  const pig = new THREE.Group(); pig.position.set(-5.3, 1.0, -4.5); room.add(pig);
+  pig.add(box(0.4, 1.8, 2.4, mat(0x3a2414), 0, 0.9, 0));
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { pig.add(box(0.05, 0.22, 0.27, mat(0x1a100a), 0.2, 0.15 + i * 0.28, -1.05 + j * 0.3, false)); if (R() < 0.6) pig.add(box(0.06, 0.12, 0.2, mat(0xd8ccb0), 0.19, 0.12 + i * 0.28, -1.05 + j * 0.3, false)); }
+  // reloj de pared
+  const clk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 24), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#2a1a10'; g.lineWidth = 6; g.stroke();
+    g.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); g.stroke(); }
+    g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 26); g.moveTo(64, 64); g.lineTo(90, 70); g.stroke(); }), roughness: 0.5 }));
+  clk.rotation.x = Math.PI / 2; clk.position.set(1.6, 3.3, -7.85); room.add(clk);
+}
+// escritorios con lámparas de gas de pantalla verde
+const deskMat = new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.5 }), wood = mat(0x3a2414, { roughness: 0.6 }), brass = mat(0xb08a40, { roughness: 0.3, metalness: 0.85 });
+const lamps = [];
+function desk(x, z, ry = 0, { papers = true, lit = true } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; room.add(g);
+  g.add(box(1.6, 0.05, 0.85, deskMat, 0, 0.78, 0)); g.add(box(0.45, 0.74, 0.8, wood, -0.55, 0.37, 0), box(0.45, 0.74, 0.8, wood, 0.55, 0.37, 0));
+  g.add(box(1.6, 0.5, 0.25, wood, 0, 1.05, -0.32));                                                         // atril trasero con cajoncitos
+  for (let i = 0; i < 4; i++) g.add(box(0.3, 0.16, 0.02, mat(0x2a180c), -0.55 + i * 0.37, 1.05, -0.19, false));
+  if (papers) for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.27), new THREE.MeshStandardMaterial({ map: paperTex(i * 13 + x * 7 | 0, 8), roughness: 0.9 }));
+    p.rotation.x = -Math.PI / 2; p.rotation.z = (R() - 0.5) * 0.5; p.position.set(0.25 + (R() - 0.5) * 0.4, 0.806 + i * 0.002, 0.05 + (R() - 0.5) * 0.15); g.add(p); }
+  const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.05, 10), mat(0x101418, { roughness: 0.1, metalness: 0.3 })); ink.position.set(-0.3, 0.83, -0.12); g.add(ink);
+  const pen = box(0.006, 0.006, 0.16, mat(0x1a1410), -0.25, 0.87, -0.08, false); pen.rotation.x = 0.9; pen.rotation.y = 0.4; g.add(pen);
+  // lámpara de escritorio: pie de latón y pantalla verde
+  const L = new THREE.Group(); L.position.set(-0.55, 0.805, -0.1); g.add(L);
+  L.add(box(0.14, 0.03, 0.1, brass, 0, 0.015, 0)); L.add(box(0.02, 0.34, 0.02, brass, 0, 0.18, 0));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 0.1, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x1e5a3a, roughness: 0.3, metalness: 0.2, side: THREE.DoubleSide, emissive: 0x0a2a18, emissiveIntensity: 0.8 }));
+  shade.position.y = 0.36; L.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), emis(0xffd890, 5)); bulb.position.y = 0.33; L.add(bulb);
+  if (lit) { const pl = new THREE.PointLight(0xffc070, 3.2, 3.2, 1.4); pl.position.y = 0.3; L.add(pl); lamps.push(pl); }
+  return g;
+}
+const hero = desk(0, 0, 0, { papers: false });
+for (const [x, z, r, i] of [[-0.28, 0.16, 0.35, 1], [0.5, -0.12, -0.25, 2], [0.56, 0.12, 0.15, 3]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.27), new THREE.MeshStandardMaterial({ map: paperTex(i * 29, 8), roughness: 0.9 }));
+  p.rotation.x = -Math.PI / 2; p.rotation.z = r; p.position.set(x, 0.804 + i * 0.0005, z); hero.add(p); }
+desk(1.9, -2.4); desk(-1.9, -2.4); desk(0, -4.6, 0, { lit: true }); desk(2.4, -5.0); desk(-2.4, -5.0, 0, { lit: false });
+const chairs = [[0.1, 0.7], [1.9, -1.7], [-1.9, -1.7]];
+for (const [x, z] of chairs) { const c = new THREE.Group(); c.position.set(x, 0, z); room.add(c); c.add(box(0.45, 0.05, 0.45, wood, 0, 0.46, 0), box(0.45, 0.5, 0.05, wood, 0, 0.72, 0.2)); for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) c.add(box(0.04, 0.46, 0.04, wood, a, 0.23, b)); }
+const ceilL = new THREE.PointLight(0xffb060, 10, 10, 1.4); ceilL.position.set(0, 3.2, -3); room.add(ceilL);
+for (const x of [-2, 2]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffc070, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.set(0.8, 0.8, 1); s.position.set(x, 3.1, -3); room.add(s);
+  room.add(box(0.12, 0.2, 0.12, emis(0xffd890, 3), x, 3.1, -3)); room.add(box(0.02, 1.8, 0.02, brass, x, 4.1, -3)); }
+const dust = fogSheets(R, { n: 3, w: 10, d: 10, y0: 0.9, y1: 2.6, x: 0, z: -3, color: 0x8a7a58, opacity: 0.05 }); room.add(dust);
+
+// ---------------------------------------------------------------- el sobre que cae (j14)
+const envTex = canvasTex(320, 200, (g, w, h) => { g.fillStyle = '#e2d4b4'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(120,90,50,0.12)'; for (let i = 0; i < 20; i++) g.fillRect(R() * w, R() * h, 20 + R() * 40, 2);
+  for (let i = 0; i < 3; i++) scribble(g, 70, 95 + i * 30, 250 - i * 20, { size: 11, seed: 300 + i, color: '#2a221e', width: 2 });
+  g.fillStyle = '#7a6a8a'; g.fillRect(w - 62, 14, 44, 52); g.strokeStyle = '#4a3a5a'; g.lineWidth = 2; g.strokeRect(w - 58, 18, 36, 44);       // sello de un penique (lila)
+  g.strokeStyle = 'rgba(40,30,30,0.6)'; g.lineWidth = 3; g.beginPath(); g.arc(w - 66, 52, 22, 0, 7); g.stroke(); });
+const envMat = new THREE.MeshStandardMaterial({ map: envTex, roughness: 0.85, side: THREE.DoubleSide });
+const env = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.145), envMat); room.add(env);
+function envAt(t) { const u = clamp((t - 22.84) / 0.42); const y = lerp(1.55, 0.816, u * u);
+  const b = t > 23.26 ? Math.exp(-(t - 23.26) * 9) * Math.abs(Math.sin((t - 23.26) * 22)) * 0.012 : 0;
+  env.position.set(lerp(0.3, 0.06, u), y + b, lerp(-0.25, 0.1, u));
+  env.rotation.set(-Math.PI / 2 + (1 - u) * 0.9 * Math.sin(t * 9), 0, lerp(0.9, 0.22, u)); }
+
+// ---------------------------------------------------------------- la carta (j16–j18): mitad de abajo fija, mitad de arriba se despliega
+const LW = 0.2, LH = 0.26, CW = 640, CH = 832;
+const letterCv = document.createElement('canvas'); letterCv.width = CW; letterCv.height = CH;
+const lg = letterCv.getContext('2d');
+const INK = '#3a1c16';                     // tinta rojo muy oscuro, casi marrón (el rojo vivo es sólo para la firma)
+function drawLetter(sig) {
+  lg.fillStyle = paperCol; lg.fillRect(0, 0, CW, CH);
+  const gr = lg.createRadialGradient(CW / 2, CH / 2, CH * 0.2, CW / 2, CH / 2, CH * 0.75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(90,60,20,0.35)'); lg.fillStyle = gr; lg.fillRect(0, 0, CW, CH);
+  lg.fillStyle = 'rgba(90,60,30,0.15)'; lg.fillRect(0, CH / 2 - 2, CW, 4);                                                  // pliegue
+  for (let i = 0; i < 15; i++) scribble(lg, 50 + (i === 0 ? 0 : 0), 90 + i * 42, CW - 50 - (i % 4) * 40, { size: 17, seed: 40 + i, color: INK, width: 3.2 });
+  if (sig > 0) { lg.save(); lg.beginPath(); lg.rect(0, 0, 110 + sig * (CW - 110), CH); lg.clip();
+    lg.fillStyle = '#c8141a'; lg.font = '56px Hand'; lg.textAlign = 'left'; lg.fillText('Jack the Ripper', 120, CH - 70); lg.restore(); }
+}
+drawLetter(0);
+const lt = new THREE.CanvasTexture(letterCv); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;
+const ltTop = lt.clone(); ltTop.repeat.set(1, 0.5); ltTop.offset.set(0, 0.5); ltTop.needsUpdate = true;
+const ltBot = lt.clone(); ltBot.repeat.set(1, 0.5); ltBot.offset.set(0, 0); ltBot.needsUpdate = true;
+const backM = mat(0xd8ccb0, { roughness: 0.9 });
+const letter = new THREE.Group(); letter.position.set(0.08, 0.806, -0.02); room.add(letter);
+function halfPlane(tex, zc) { const g = new THREE.Group();
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })); f.rotation.x = -Math.PI / 2; f.position.z = zc; g.add(f);
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH / 2), backM); b.rotation.x = Math.PI / 2; b.position.set(0, -0.0008, zc); g.add(b); return g; }
+letter.add(halfPlane(ltBot, LH / 4));
+const flap = new THREE.Group(); letter.add(flap); flap.add(halfPlane(ltTop, -LH / 4));
+const env2 = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), envMat); env2.rotation.x = -Math.PI / 2; env2.rotation.z = 0.5; env2.position.set(-0.17, 0.807, 0.12); room.add(env2);
+const hand = hand3d({ skin: 0xd8a880, sleeve: 0x2a2a30, cuff: 0xe8e2d0 }); room.add(hand);
+let sigNow = -1;
+function letterAt(t) {
+  const open = smooth(clamp((t - 26.35) / 0.9));
+  flap.rotation.x = lerp(Math.PI * 0.98, 0, open);
+  flap.position.y = 0.0015 * (1 - open);
+  // la mano sujeta el borde de la mitad de arriba
+  const a = flap.rotation.x, ez = -LH / 2;
+  const ey = -Math.sin(a) * ez, z = Math.cos(a) * ez;
+  hand.rotation.order = 'YXZ'; hand.rotation.set(-0.2 + a * 0.12, 1.1, 0.15);
+  hand.position.set(letter.position.x + 0.09 + 0.085, letter.position.y + ey + 0.018, letter.position.z + z + 0.045);
+  hand.setCurl(0.55);
+  hand.visible = ctx.cur && ctx.cur.id === 'j16' && t < 27.45;
+  if (hand.visible && t > 27.15) hand.position.x += (t - 27.15) * 0.8;          // la mano se retira
+  const sig = smooth(clamp((t - 29.38) / 1.1));
+  if (Math.abs(sig - sigNow) > 1e-4) { drawLetter(sig); ltTop.needsUpdate = ltBot.needsUpdate = true; sigNow = sig; }
+}
+const deskSpot = new THREE.SpotLight(0xffd8a0, 6, 3, 0.6, 0.6, 1.2); deskSpot.position.set(-0.4, 1.45, 0.25); deskSpot.target.position.set(0.08, 0.8, -0.02); room.add(deskSpot, deskSpot.target);
+const sigGlow = new THREE.PointLight(0xff4030, 0, 0.6, 2); sigGlow.position.set(0.1, 0.9, 0.08); room.add(sigGlow);
+
+// ---------------------------------------------------------------- la mesa con la vela (j19–j20), aparte en X = 30
+const TX = 30;
+const tbl = new THREE.Group(); tbl.position.set(TX, 0, 0); scene.add(tbl);
+{ const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.9), new THREE.MeshStandardMaterial({ map: canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h);
+    for (let j = 0; j < 80; j++) { g.strokeStyle = `rgba(14,8,4,${0.2 + R() * 0.3})`; g.lineWidth = 1 + R() * 2; g.beginPath(); const y = R() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 6, w * 0.6, y - 6, w, y + 3); g.stroke(); } }), roughness: 0.4 }));
+  top.position.y = 0.75; tbl.add(top);
+  for (const [a, b] of [[-0.62, -0.38], [0.62, -0.38], [-0.62, 0.38], [0.62, 0.38]]) tbl.add(box(0.06, 0.72, 0.06, wood, a, 0.36, b));
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.5 })); fl.rotation.x = -Math.PI / 2; tbl.add(fl);
+  tbl.add(box(8, 4, 0.2, mat(0x2a2218), 0, 2, -2.2));
+  // ventana con luz de luna fría (la habitación nunca queda negra)
+  tbl.add(box(1.1, 1.5, 0.05, new THREE.MeshStandardMaterial({ color: 0, emissive: 0x3a4a5a, emissiveIntensity: 1.2 }), -1.4, 1.9, -2.08));
+  tbl.add(box(0.05, 1.5, 0.08, mat(0x1a120a), -1.4, 1.9, -2.05), box(1.1, 0.05, 0.08, mat(0x1a120a), -1.4, 1.9, -2.05));
+  const moon = new THREE.DirectionalLight(0x7a90b0, 1.1); moon.position.set(-3, 3, -2); moon.target.position.set(0, 0.75, 0); tbl.add(moon, moon.target);
+  for (const [x, z, r] of [[0.45, -0.2, 0.3], [-0.4, 0.15, -0.2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.3), mat(0x4a3020)); b.position.set(x, 0.8, z); b.rotation.y = r; tbl.add(b); }
+}
+const candle = new THREE.Group(); candle.position.set(TX - 0.3, 0.78, -0.18); scene.add(candle);
+candle.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.03, 16), brass)));
+const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 12), mat(0xe8e0c8, { roughness: 0.6, emissive: 0x3a2a10, emissiveIntensity: 0.4 })); wax.position.y = 0.095; candle.add(wax);
+const flame = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), emis(0xffd070, 8)); flame.scale.set(1, 2.1, 1); flame.position.y = 0.2; candle.add(flame);
+const fGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); fGlow.scale.set(0.35, 0.35, 1); fGlow.position.y = 0.2; candle.add(fGlow);
+const cL = new THREE.PointLight(0xffa850, 2.2, 3, 1.3); cL.position.y = 0.24; candle.add(cL);
+const smoke = []; for (let i = 0; i < 7; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xb8b0a0, transparent: true, opacity: 0, depthWrite: false })); candle.add(s); smoke.push(s); }
+// la otra carta: «Desde el infierno»
+const hellCv = canvasTex(640, 832, (g, w, h) => { g.fillStyle = '#dcd0b4'; g.fillRect(0, 0, w, h);
+  const gr = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, h * 0.75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(80,50,20,0.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#1e1a18'; g.font = '62px Hand'; g.fillText('Desde el infierno', 52, 120);
+  for (let i = 0; i < 13; i++) scribble(g, 50, 210 + i * 44, w - 50 - (i % 3) * 50, { size: 17, seed: 90 + i, color: '#24201c', width: 3 });
+  for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(40,30,20,${0.12 + R() * 0.12})`; g.beginPath(); g.arc(R() * w, R() * h, 6 + R() * 18, 0, 7); g.fill(); } });
+const hell = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.26), new THREE.MeshStandardMaterial({ map: hellCv, roughness: 0.85 })); hell.rotation.x = -Math.PI / 2; hell.rotation.z = -0.12; hell.position.set(TX + 0.12, 0.783, 0.06); scene.add(hell);
+const env3 = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), new THREE.MeshStandardMaterial({ map: canvasTex(320, 200, (g, w, h) => { g.fillStyle = '#cfc0a0'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3; i++) scribble(g, 60, 90 + i * 30, 240 - i * 20, { size: 11, seed: 400 + i, color: '#24201c', width: 2 }); g.fillStyle = '#7a6a8a'; g.fillRect(w - 60, 14, 42, 50); }), roughness: 0.85 }));
+env3.rotation.x = -Math.PI / 2; env3.rotation.z = 0.35; env3.position.set(TX - 0.08, 0.782, 0.16); scene.add(env3);
+const OUT = 34.97;
+
+// ---------------------------------------------------------------- personaje
+const clerk = await ctx.actor('empleado', 1.72, { fill: 0.25, rim: 1.4, rimMax: 1.0 }); clerk.group.position.set(1.05, 0, -1.75);
+
+// ---------------------------------------------------------------- tomas
+const cams = {
+  j14: { cam(u) { return { pos: [lerp(0.62, 0.5, u), lerp(1.08, 1.02, u), lerp(0.78, 0.62, u)], tgt: [0.1, lerp(0.92, 0.82, u), -0.02], fov: 40, focus: lerp(0.85, 0.72, u), ap: 0.03, hand: 0.004 }; } },
+  j15: { char: true, cam(u) { return { pos: [lerp(1.0, 1.25, u), 1.45, lerp(1.25, 0.8, u)], tgt: [1.05, 1.2, -1.9], fov: 40, focus: lerp(3.2, 2.75, u), ap: 0.03, hand: 0.008 }; } },
+  j16: { cam(u) { return { pos: [lerp(0.3, 0.24, u), lerp(1.34, 1.28, u), lerp(0.46, 0.38, u)], tgt: [0.08, 0.8, -0.04], fov: 42, focus: 0.66, ap: 0.035, hand: 0.003 }; } },
+  j17: { cam(u) { return { pos: [lerp(0.0, 0.15, u), 0.98, lerp(0.07, 0.03, u)], tgt: [lerp(0.04, 0.12, u), 0.806, -0.07], fov: 38, focus: 0.2, ap: 0.05, hand: 0.002 }; } },
+  j18: { cam(u) { return { pos: [0.08, lerp(1.2, 1.16, u), lerp(0.4, 0.36, u)], tgt: [0.08, 0.806, 0.095], fov: 40, focus: lerp(0.5, 0.45, u), ap: 0.035, hand: 0.002 }; } },
+  j19: { cam(u) { return { pos: [TX + lerp(0.55, 0.42, u), lerp(1.12, 1.06, u), lerp(0.75, 0.6, u)], tgt: [TX - 0.02, 0.84, -0.02], fov: 40, focus: 0.85, ap: 0.03, hand: 0.004 }; } },
+  j20: { cam(u) { const k = smooth(clamp(u * 1.25)); return { pos: [TX + lerp(0.2, 0.115, k), lerp(1.42, 1.2, k), lerp(0.48, 0.2, k)], tgt: [TX + 0.115, 0.783, lerp(0.0, -0.05, k)], fov: 40, focus: lerp(0.82, 0.49, k), ap: 0.035, hand: 0.003 }; } },
+};
+run(ctx, cams, (t, sh) => {
+  const id = sh.id, desk19 = id === 'j19' || id === 'j20';
+  room.visible = !desk19; tbl.visible = candle.visible = hell.visible = env3.visible = desk19;
+  scene.fog.density = desk19 ? 0.04 : (id === 'j15' ? 0.05 : 0.02);
+  clerk.visible = id === 'j15';
+  env.visible = id === 'j14' || id === 'j15';
+  envAt(t); letterAt(t);
+  letter.visible = env2.visible = !['j14', 'j15'].includes(id);
+  const close = ['j16', 'j17', 'j18'].includes(id);
+  for (const pl of lamps) pl.intensity = (close || id === 'j14' ? 1.1 : 3.2) * (0.96 + 0.04 * Math.sin(t * 11 + pl.id));
+  deskSpot.intensity = close ? 0.7 : 1.2;
+  sigGlow.intensity = 0;
+  // la vela: tiembla y se apaga
+  const on = t < OUT ? 1 : 0, fl = 0.9 + 0.1 * Math.sin(t * 23) + 0.05 * Math.sin(t * 37);
+  flame.visible = on > 0; fGlow.material.opacity = 0.6 * on * fl; cL.intensity = 2.2 * on * fl; flame.scale.set(1, 2.1 * fl, 1);
+  smoke.forEach((s, i) => { const q = (t - OUT) * 0.9 - i * 0.12; const v = q > 0 && q < 1.4; s.visible = v;
+    if (v) { s.position.set(Math.sin(q * 6 + i) * 0.015 * q, 0.2 + q * 0.28, 0); const sc = 0.03 + q * 0.1; s.scale.set(sc, sc, 1); s.material.opacity = 0.45 * (1 - q / 1.4); } });
+  hemi.intensity = desk19 ? (on ? 0.35 : 0.3) : 0.45;
+  dust.update && dust.update(t);
+});
+</script></body></html>
