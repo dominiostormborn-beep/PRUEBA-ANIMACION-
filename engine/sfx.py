@@ -1076,7 +1076,68 @@ def silbato(d=1.6):
     return _norm(reverb(_lp_fast(y, 3500), 2.4, 0.55), 0.5)
 
 
-LIB = dict(cascos=cascos, silbato=silbato, olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
+def sirena(d=2.4):
+    """Sirena de patrulla (ulular ascendente/descendente) a media distancia."""
+    t = _t(d)
+    f = 720 + 520 * (0.5 - 0.5 * np.cos(2 * np.pi * t / 1.1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)
+    y *= np.minimum(1, t / 0.15) * np.clip((d - t) / 0.3, 0, 1)
+    return _norm(reverb(_lp_fast(y, 3000), 1.6, 0.4), 0.5)
+
+
+def porcelana():
+    """Taza de porcelana que se apoya en su plato (tintineo corto)."""
+    t = _t(0.7)
+    y = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * dcy) for f, a, dcy in ((3150, 1.0, 14), (4720, 0.6, 18), (6400, 0.35, 24), (1900, 0.3, 10)))
+    y[: int(SR * 0.003)] += _noise(0.003) * 0.8
+    y2 = np.zeros_like(y); k = int(SR * 0.07); y2[k:] = y[:-k] * 0.35
+    return _norm(y + y2, 0.6)
+
+
+def campana_ring():
+    """Campana de ring de lucha libre: tres golpes metálicos con eco de arena."""
+    one = campana_hotel()
+    d = 2.4; out = np.zeros(int(SR * d))
+    for k in range(3):
+        o = int(SR * k * 0.28); n = min(len(one), len(out) - o); out[o:o + n] += one[:n] * (1 - k * 0.15)
+    return _norm(reverb(out, 2.0, 0.45), 0.7)
+
+
+def timbre():
+    """Timbre eléctrico de departamento (zumbido corto de dos tonos)."""
+    t = _t(0.9)
+    f = np.where(t < 0.42, 880, 700)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sign(np.sin(ph)) * 0.4 + np.sin(ph) * 0.6
+    y *= np.clip(t / 0.01, 0, 1) * np.clip((0.88 - t) / 0.05, 0, 1) * (1 - 0.6 * (np.abs(t - 0.42) < 0.03))
+    return _norm(_lp_fast(y, 2600), 0.45)
+
+
+def mazo():
+    """Mazo de juez sobre la base de madera (golpe seco con cuerpo grave)."""
+    t = _t(0.9)
+    y = np.sin(2 * np.pi * 180 * t) * np.exp(-t * 22) + 0.6 * np.sin(2 * np.pi * 420 * t) * np.exp(-t * 35)
+    y[: int(SR * 0.006)] += _noise(0.006) * 1.2
+    return _norm(reverb(y, 1.2, 0.35), 0.85)
+
+
+def trafico(d=6.0):
+    """Tráfico de avenida de la CDMX: rumor de motores, cláxones lejanos."""
+    t = _t(d)
+    y = _lp_fast(_noise(d), 380) * 1.2 + 0.25 * _bp(_noise(d), 600, 1400)
+    for k in range(3):
+        c = 1.2 + k * 1.7; m = np.exp(-((t - c) / 0.12) ** 2)
+        y += 0.18 * m * np.sign(np.sin(2 * np.pi * (410 + k * 60) * t))
+    return _norm(reverb(y, 1.5, 0.3), 0.5)
+
+
+def arena_publico(d=6.0):
+    """Murmullo de público en una arena techada."""
+    return multitud(d) if 'd' in multitud.__code__.co_varnames else multitud()
+
+
+LIB = dict(sirena=sirena, porcelana=porcelana, campana_ring=campana_ring, timbre=timbre, mazo=mazo, trafico=trafico, arena_publico=arena_publico, cascos=cascos, silbato=silbato, olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
            heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,
@@ -1101,7 +1162,7 @@ whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding
            vela_apagar=vela_apagar)
 AMBIENT = {"olas", "grillos", "wind", "room", "city", "drip", "tension", "drone", "hum", "rain", "piano", "viento_alto", "andes",
            "andes_suave", "andes_ceremonia",
-           "fuego", "tension_fria", "tren_lejano", "multitud", "incienso"}
+           "fuego", "tension_fria", "tren_lejano", "multitud", "incienso", "trafico", "arena_publico"}
 _cache = {}
 
 

@@ -1,0 +1,835 @@
+{
+ "language": "es",
+ "words": [
+  {
+   "w": "Desvivió",
+   "start": 0.0,
+   "end": 0.44
+  },
+  {
+   "w": "a",
+   "start": 0.44,
+   "end": 0.56
+  },
+  {
+   "w": "más",
+   "start": 0.56,
+   "end": 0.8
+  },
+  {
+   "w": "de",
+   "start": 0.8,
+   "end": 0.98
+  },
+  {
+   "w": "10",
+   "start": 0.98,
+   "end": 1.2
+  },
+  {
+   "w": "mujeres",
+   "start": 1.2,
+   "end": 1.68
+  },
+  {
+   "w": "La",
+   "start": 2.28,
+   "end": 2.38
+  },
+  {
+   "w": "policía",
+   "start": 2.38,
+   "end": 2.74
+  },
+  {
+   "w": "buscaba",
+   "start": 2.74,
+   "end": 3.18
+  },
+  {
+   "w": "a",
+   "start": 3.18,
+   "end": 3.38
+  },
+  {
+   "w": "un",
+   "start": 3.38,
+   "end": 3.52
+  },
+  {
+   "w": "hombre",
+   "start": 3.52,
+   "end": 3.78
+  },
+  {
+   "w": "disfrazado",
+   "start": 3.78,
+   "end": 4.38
+  },
+  {
+   "w": "de",
+   "start": 4.38,
+   "end": 4.54
+  },
+  {
+   "w": "enfermera",
+   "start": 4.54,
+   "end": 5.18
+  },
+  {
+   "w": "y",
+   "start": 5.18,
+   "end": 5.64
+  },
+  {
+   "w": "era",
+   "start": 5.64,
+   "end": 5.82
+  },
+  {
+   "w": "una",
+   "start": 5.82,
+   "end": 5.98
+  },
+  {
+   "w": "luchadora",
+   "start": 5.98,
+   "end": 6.56
+  },
+  {
+   "w": "Ciudad",
+   "start": 7.18,
+   "end": 7.58
+  },
+  {
+   "w": "de",
+   "start": 7.58,
+   "end": 7.78
+  },
+  {
+   "w": "México",
+   "start": 7.78,
+   "end": 8.48
+  },
+  {
+   "w": "finales",
+   "start": 8.76,
+   "end": 9.42
+  },
+  {
+   "w": "de",
+   "start": 9.42,
+   "end": 9.52
+  },
+  {
+   "w": "los",
+   "start": 9.52,
+   "end": 9.66
+  },
+  {
+   "w": "90",
+   "start": 9.66,
+   "end": 10.1
+  },
+  {
+   "w": "mujeres",
+   "start": 10.48,
+   "end": 10.76
+  },
+  {
+   "w": "mayores",
+   "start": 10.76,
+   "end": 11.32
+  },
+  {
+   "w": "que",
+   "start": 11.32,
+   "end": 11.56
+  },
+  {
+   "w": "vivían",
+   "start": 11.56,
+   "end": 11.94
+  },
+  {
+   "w": "solas",
+   "start": 11.94,
+   "end": 12.66
+  },
+  {
+   "w": "empezaron",
+   "start": 12.66,
+   "end": 13.42
+  },
+  {
+   "w": "a",
+   "start": 13.42,
+   "end": 13.56
+  },
+  {
+   "w": "aparecer",
+   "start": 13.56,
+   "end": 13.84
+  },
+  {
+   "w": "sin",
+   "start": 13.84,
+   "end": 14.12
+  },
+  {
+   "w": "vida",
+   "start": 14.12,
+   "end": 14.42
+  },
+  {
+   "w": "en",
+   "start": 14.42,
+   "end": 14.58
+  },
+  {
+   "w": "sus",
+   "start": 14.58,
+   "end": 14.74
+  },
+  {
+   "w": "casas",
+   "start": 14.74,
+   "end": 15.38
+  },
+  {
+   "w": "Las",
+   "start": 15.68,
+   "end": 15.78
+  },
+  {
+   "w": "puertas",
+   "start": 15.78,
+   "end": 16.22
+  },
+  {
+   "w": "nunca",
+   "start": 16.22,
+   "end": 16.72
+  },
+  {
+   "w": "estaban",
+   "start": 16.72,
+   "end": 17.48
+  },
+  {
+   "w": "forzadas",
+   "start": 17.48,
+   "end": 18.16
+  },
+  {
+   "w": "Ellas",
+   "start": 18.82,
+   "end": 19.12
+  },
+  {
+   "w": "mismas",
+   "start": 19.12,
+   "end": 19.46
+  },
+  {
+   "w": "abrían",
+   "start": 19.46,
+   "end": 19.98
+  },
+  {
+   "w": "porque",
+   "start": 19.98,
+   "end": 20.5
+  },
+  {
+   "w": "confiaban",
+   "start": 20.5,
+   "end": 21.08
+  },
+  {
+   "w": "Alguien",
+   "start": 21.42,
+   "end": 21.7
+  },
+  {
+   "w": "se",
+   "start": 21.7,
+   "end": 21.84
+  },
+  {
+   "w": "presentaba",
+   "start": 21.84,
+   "end": 22.32
+  },
+  {
+   "w": "como",
+   "start": 22.32,
+   "end": 22.56
+  },
+  {
+   "w": "enfermera",
+   "start": 22.56,
+   "end": 23.26
+  },
+  {
+   "w": "o",
+   "start": 23.26,
+   "end": 23.66
+  },
+  {
+   "w": "como",
+   "start": 23.66,
+   "end": 23.82
+  },
+  {
+   "w": "trabajadora",
+   "start": 23.82,
+   "end": 24.44
+  },
+  {
+   "w": "del",
+   "start": 24.44,
+   "end": 24.62
+  },
+  {
+   "w": "gobierno",
+   "start": 24.62,
+   "end": 25.16
+  },
+  {
+   "w": "Les",
+   "start": 25.5,
+   "end": 25.68
+  },
+  {
+   "w": "ofrecía",
+   "start": 25.68,
+   "end": 26.22
+  },
+  {
+   "w": "ayuda",
+   "start": 26.22,
+   "end": 26.52
+  },
+  {
+   "w": "tomaba",
+   "start": 26.84,
+   "end": 27.14
+  },
+  {
+   "w": "el",
+   "start": 27.14,
+   "end": 27.28
+  },
+  {
+   "w": "té",
+   "start": 27.28,
+   "end": 27.42
+  },
+  {
+   "w": "con",
+   "start": 27.42,
+   "end": 27.66
+  },
+  {
+   "w": "ellas",
+   "start": 27.66,
+   "end": 27.9
+  },
+  {
+   "w": "y",
+   "start": 27.9,
+   "end": 28.42
+  },
+  {
+   "w": "después",
+   "start": 28.42,
+   "end": 28.84
+  },
+  {
+   "w": "nadie",
+   "start": 28.84,
+   "end": 29.54
+  },
+  {
+   "w": "volvía",
+   "start": 29.54,
+   "end": 30.02
+  },
+  {
+   "w": "a",
+   "start": 30.02,
+   "end": 30.18
+  },
+  {
+   "w": "verlas",
+   "start": 30.18,
+   "end": 30.6
+  },
+  {
+   "w": "Pasaron",
+   "start": 30.96,
+   "end": 31.32
+  },
+  {
+   "w": "los",
+   "start": 31.32,
+   "end": 31.48
+  },
+  {
+   "w": "años",
+   "start": 31.48,
+   "end": 31.82
+  },
+  {
+   "w": "decenas",
+   "start": 32.3,
+   "end": 32.6
+  },
+  {
+   "w": "de",
+   "start": 32.6,
+   "end": 32.8
+  },
+  {
+   "w": "casos",
+   "start": 32.8,
+   "end": 33.16
+  },
+  {
+   "w": "La",
+   "start": 33.62,
+   "end": 33.72
+  },
+  {
+   "w": "policía",
+   "start": 33.72,
+   "end": 34.06
+  },
+  {
+   "w": "creía",
+   "start": 34.06,
+   "end": 34.4
+  },
+  {
+   "w": "que",
+   "start": 34.4,
+   "end": 34.58
+  },
+  {
+   "w": "era",
+   "start": 34.58,
+   "end": 34.68
+  },
+  {
+   "w": "un",
+   "start": 34.68,
+   "end": 34.8
+  },
+  {
+   "w": "hombre",
+   "start": 34.8,
+   "end": 35.02
+  },
+  {
+   "w": "disfrazado",
+   "start": 35.02,
+   "end": 35.6
+  },
+  {
+   "w": "de",
+   "start": 35.6,
+   "end": 35.76
+  },
+  {
+   "w": "mujer",
+   "start": 35.76,
+   "end": 36.12
+  },
+  {
+   "w": "hasta",
+   "start": 36.44,
+   "end": 36.64
+  },
+  {
+   "w": "enero",
+   "start": 36.64,
+   "end": 36.98
+  },
+  {
+   "w": "de",
+   "start": 36.98,
+   "end": 37.12
+  },
+  {
+   "w": "2006",
+   "start": 37.12,
+   "end": 37.76
+  },
+  {
+   "w": "Una",
+   "start": 38.26,
+   "end": 38.38
+  },
+  {
+   "w": "mujer",
+   "start": 38.38,
+   "end": 38.62
+  },
+  {
+   "w": "de",
+   "start": 38.62,
+   "end": 38.8
+  },
+  {
+   "w": "82",
+   "start": 38.8,
+   "end": 39.18
+  },
+  {
+   "w": "años",
+   "start": 39.18,
+   "end": 39.72
+  },
+  {
+   "w": "fue",
+   "start": 39.72,
+   "end": 39.96
+  },
+  {
+   "w": "atacada",
+   "start": 39.96,
+   "end": 40.34
+  },
+  {
+   "w": "en",
+   "start": 40.34,
+   "end": 40.46
+  },
+  {
+   "w": "su",
+   "start": 40.46,
+   "end": 40.58
+  },
+  {
+   "w": "casa",
+   "start": 40.58,
+   "end": 40.9
+  },
+  {
+   "w": "Un",
+   "start": 41.26,
+   "end": 41.36
+  },
+  {
+   "w": "inquilino",
+   "start": 41.36,
+   "end": 41.9
+  },
+  {
+   "w": "vio",
+   "start": 41.9,
+   "end": 42.08
+  },
+  {
+   "w": "salir",
+   "start": 42.08,
+   "end": 42.28
+  },
+  {
+   "w": "a",
+   "start": 42.28,
+   "end": 42.52
+  },
+  {
+   "w": "alguien",
+   "start": 42.52,
+   "end": 42.84
+  },
+  {
+   "w": "y",
+   "start": 42.84,
+   "end": 43.56
+  },
+  {
+   "w": "avisó",
+   "start": 43.56,
+   "end": 43.92
+  },
+  {
+   "w": "a",
+   "start": 43.92,
+   "end": 44.0
+  },
+  {
+   "w": "la",
+   "start": 44.0,
+   "end": 44.04
+  },
+  {
+   "w": "policía",
+   "start": 44.04,
+   "end": 44.58
+  },
+  {
+   "w": "La",
+   "start": 44.82,
+   "end": 44.9
+  },
+  {
+   "w": "detuvieron",
+   "start": 44.9,
+   "end": 45.34
+  },
+  {
+   "w": "a",
+   "start": 45.34,
+   "end": 45.5
+  },
+  {
+   "w": "pocas",
+   "start": 45.5,
+   "end": 45.8
+  },
+  {
+   "w": "calles",
+   "start": 45.8,
+   "end": 46.42
+  },
+  {
+   "w": "se",
+   "start": 46.68,
+   "end": 46.78
+  },
+  {
+   "w": "llamaba",
+   "start": 46.78,
+   "end": 47.12
+  },
+  {
+   "w": "Juana",
+   "start": 47.12,
+   "end": 47.54
+  },
+  {
+   "w": "Barraza",
+   "start": 47.54,
+   "end": 48.14
+  },
+  {
+   "w": "y",
+   "start": 48.14,
+   "end": 48.56
+  },
+  {
+   "w": "años",
+   "start": 48.56,
+   "end": 48.76
+  },
+  {
+   "w": "atrás",
+   "start": 48.76,
+   "end": 49.08
+  },
+  {
+   "w": "había",
+   "start": 49.08,
+   "end": 49.72
+  },
+  {
+   "w": "subido",
+   "start": 49.72,
+   "end": 50.1
+  },
+  {
+   "w": "al",
+   "start": 50.1,
+   "end": 50.2
+  },
+  {
+   "w": "ring",
+   "start": 50.2,
+   "end": 50.5
+  },
+  {
+   "w": "como",
+   "start": 50.5,
+   "end": 50.6
+  },
+  {
+   "w": "luchadora",
+   "start": 50.6,
+   "end": 50.96
+  },
+  {
+   "w": "profesional",
+   "start": 50.96,
+   "end": 51.6
+  },
+  {
+   "w": "con",
+   "start": 51.6,
+   "end": 52.1
+  },
+  {
+   "w": "máscara",
+   "start": 52.1,
+   "end": 52.72
+  },
+  {
+   "w": "bajo",
+   "start": 52.72,
+   "end": 53.16
+  },
+  {
+   "w": "el",
+   "start": 53.16,
+   "end": 53.32
+  },
+  {
+   "w": "nombre",
+   "start": 53.32,
+   "end": 53.6
+  },
+  {
+   "w": "de",
+   "start": 53.6,
+   "end": 53.86
+  },
+  {
+   "w": "La",
+   "start": 53.86,
+   "end": 54.34
+  },
+  {
+   "w": "Dama",
+   "start": 54.34,
+   "end": 54.68
+  },
+  {
+   "w": "del",
+   "start": 54.68,
+   "end": 54.86
+  },
+  {
+   "w": "Silencio",
+   "start": 54.86,
+   "end": 55.48
+  },
+  {
+   "w": "La",
+   "start": 55.74,
+   "end": 55.86
+  },
+  {
+   "w": "sentenciaron",
+   "start": 55.86,
+   "end": 56.36
+  },
+  {
+   "w": "por",
+   "start": 56.36,
+   "end": 56.52
+  },
+  {
+   "w": "diecisiete",
+   "start": 56.52,
+   "end": 56.96
+  },
+  {
+   "w": "casos",
+   "start": 56.96,
+   "end": 57.58
+  },
+  {
+   "w": "a",
+   "start": 57.94,
+   "end": 58.18
+  },
+  {
+   "w": "más",
+   "start": 58.18,
+   "end": 58.36
+  },
+  {
+   "w": "de",
+   "start": 58.36,
+   "end": 58.56
+  },
+  {
+   "w": "700",
+   "start": 58.56,
+   "end": 58.94
+  },
+  {
+   "w": "años",
+   "start": 58.94,
+   "end": 59.6
+  },
+  {
+   "w": "de",
+   "start": 59.6,
+   "end": 59.8
+  },
+  {
+   "w": "prisión",
+   "start": 59.8,
+   "end": 60.28
+  },
+  {
+   "w": "Pero",
+   "start": 60.5,
+   "end": 60.58
+  },
+  {
+   "w": "muchos",
+   "start": 60.58,
+   "end": 60.86
+  },
+  {
+   "w": "creen",
+   "start": 60.86,
+   "end": 61.2
+  },
+  {
+   "w": "que",
+   "start": 61.2,
+   "end": 61.3
+  },
+  {
+   "w": "fueron",
+   "start": 61.3,
+   "end": 61.52
+  },
+  {
+   "w": "más",
+   "start": 61.52,
+   "end": 61.76
+  },
+  {
+   "w": "de",
+   "start": 61.76,
+   "end": 61.92
+  },
+  {
+   "w": "cuarenta",
+   "start": 61.92,
+   "end": 62.24
+  },
+  {
+   "w": "¿Conocías",
+   "start": 62.76,
+   "end": 63.22
+  },
+  {
+   "w": "esta",
+   "start": 63.22,
+   "end": 63.52
+  },
+  {
+   "w": "historia?",
+   "start": 63.52,
+   "end": 63.82
+  }
+ ]
+}

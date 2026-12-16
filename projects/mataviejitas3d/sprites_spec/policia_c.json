@@ -1,0 +1,31 @@
+{
+ "name": "policia_c",
+ "facing": -1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hat": "policia:1E2A48",
+  "hair": "corto_h:#2A1A10",
+  "body_color": 4280562766,
+  "legs_color": 4279902770,
+  "garment": "parka:24344E",
+  "seed": 12
+ },
+ "actions": [
+  [
+   44.8,
+   46.7,
+   "pose",
+   {
+    "name": "hold",
+    "fade": 0.18,
+    "extra": {
+     "look_x": -0.8,
+     "brow": 0.5,
+     "brow_tilt": 0.5,
+     "mouth": "flat"
+    }
+   }
+  ]
+ ]
+}

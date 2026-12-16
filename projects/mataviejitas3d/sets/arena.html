@@ -1,0 +1,158 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "arena": arena de lucha libre de noche. Ring con cuerdas y esquineros rosas (el único rosa del video, junto
+// con la máscara), lona clara, armadura de reflectores con humo, público en sombras en gradas, pasillo de entrada.
+// La máscara: diseño original rosa con detalles negros (mlib.mascara).
+// Tomas: m04 (máscara bajo los reflectores) m27 (arena) m28 (pasillo, de espaldas) m29 (sube al ring, de espaldas)
+//        m30 (manos con la máscara) m31 (la máscara cae a la lona) m36 (ring vacío; el reflector se apaga)
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { mascara, ROSA, glowTex, hand3d, volumeCone } from './mlib.js';
+
+const ctx = await stage('mataviejitas3d', 'arena', { exposure: 1.0, bloom: [0.6, 0.55, 0.8], near: 0.02 });
+const { scene } = ctx;
+const R = rng(2006);
+scene.fog = new THREE.FogExp2(0x0c1020, 0.028);
+scene.background = new THREE.Color(0x06080e);
+const hemi = new THREE.HemisphereLight(0x3a4a7a, 0x100c10, 0.5); scene.add(hemi);
+const RS = 3.0, RH = 1.15;                                                     // medio lado del ring y altura de la lona
+// ---------------------------------------------------------------- ring
+const rosa = new THREE.MeshStandardMaterial({ color: ROSA, roughness: 0.35, emissive: ROSA, emissiveIntensity: 0.08 });
+const canvasT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d8dce0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(80,80,90,${R() * 0.08})`; g.fillRect(R() * w, R() * h, 3, 3); }
+  for (let i = 0; i < 14; i++) { const x = R() * w, y = R() * h, r = 20 + R() * 60; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(60,60,70,0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  g.strokeStyle = 'rgba(40,40,50,0.25)'; g.lineWidth = 4; g.strokeRect(12, 12, w - 24, h - 24); });
+const lona = box(2 * RS + 0.6, 0.12, 2 * RS + 0.6, new THREE.MeshStandardMaterial({ map: canvasT, roughness: 0.75 }), 0, RH - 0.06, 0); scene.add(lona);
+const apronT = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#121016'; g.fillRect(0, 0, w, h); g.fillStyle = ROSA; g.fillRect(0, 6, w, 7); g.fillRect(0, h - 13, w, 7); });
+apronT.wrapS = THREE.RepeatWrapping; apronT.repeat.set(3, 1);
+for (const [x, z, ry] of [[0, RS + 0.3, 0], [0, -RS - 0.3, Math.PI], [RS + 0.3, 0, Math.PI / 2], [-RS - 0.3, 0, -Math.PI / 2]]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(2 * RS + 0.6, RH - 0.12), new THREE.MeshStandardMaterial({ map: apronT, roughness: 0.8 })); a.position.set(x, (RH - 0.12) / 2, z); a.rotation.y = ry; scene.add(a); }
+const postM = mat(0x2a2a30, { metalness: 0.7, roughness: 0.3 });
+const corners = [[RS, RS], [-RS, RS], [RS, -RS], [-RS, -RS]];
+for (const [x, z] of corners) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 10), postM); p.position.set(x, RH + 0.75, z); p.castShadow = true; scene.add(p);
+  for (const y of [0.45, 0.85, 1.25]) { const pad = box(0.2, 0.22, 0.2, rosa, x * 0.985, RH + y, z * 0.985); scene.add(pad); } }
+const ropes = [];
+for (const y of [0.45, 0.85, 1.25]) for (let k = 0; k < 4; k++) { const [a, b] = [corners[[0, 1, 3, 2][k]], corners[[1, 3, 2, 0][k]]];
+  const A = new THREE.Vector3(a[0], RH + y, a[1]), B = new THREE.Vector3(b[0], RH + y, b[1]), d = B.clone().sub(A);
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, d.length(), 8), rosa); r.position.copy(A).add(B).multiplyScalar(0.5); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); r.castShadow = true; scene.add(r); ropes.push(r); }
+// escalones del ring
+{ const st = new THREE.Group(); st.position.set(RS + 0.6, 0, RS + 0.6); st.rotation.y = Math.PI / 4; scene.add(st); for (let i = 0; i < 3; i++) st.add(box(0.9, 0.36, 0.4, mat(0x1a1a20), 0, 0.18 + i * 0.36 * 0.5, 0.4 - i * 0.3)); }
+// piso de la arena y barrera
+const floorM = mat(0x2c2a36, { roughness: 0.35, metalness: 0.15 });
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorM); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
+for (const [x, z, w, d] of [[0, 7.2, 14, 0.1], [0, -7.2, 14, 0.1], [7.2, 0, 0.1, 14], [-7.2, 0.0, 0.1, 14]]) scene.add(box(w, 1.0, d, mat(0x101014), x, 0.5, z));
+// ---------------------------------------------------------------- gradas con público en sombras
+const seatM = mat(0x14121a, { roughness: 0.9 });
+const fanGeo = new THREE.CapsuleGeometry(0.2, 0.42, 3, 6), headGeo = new THREE.SphereGeometry(0.13, 8, 6);
+const fanM = new THREE.MeshStandardMaterial({ color: 0x1a1a24, roughness: 0.8 });
+const fans = [];
+const NF = 1400; const bodyI = new THREE.InstancedMesh(fanGeo, fanM, NF), headI = new THREE.InstancedMesh(headGeo, fanM, NF);
+let nf = 0; const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
+for (let side = 0; side < 4; side++) for (let row = 0; row < 12; row++) {
+  const dist = 8.4 + row * 0.95, y = row * 0.55;
+  const ang = side * Math.PI / 2;
+  const tier = box(2 * dist + 1, 0.55, 0.95, seatM, 0, y + 0.27, 0); tier.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0); const grp = new THREE.Group(); grp.rotation.y = ang; scene.add(grp);
+  if (side === 0) { const L = dist - 1.4 + 0.5; for (const sx of [-1, 1]) { const tb = box(L, 0.55, 0.95, seatM, sx * (1.4 + L / 2), y + 0.27 - 0.55, dist); grp.add(tb); } }
+  else { tier.position.set(0, y + 0.27 - 0.55, dist); grp.add(tier); }
+  if (side === 0 && row < 12) { }                                                  // pasillo de entrada en el lado +Z (hueco al centro)
+  for (let k = -dist; k < dist; k += 0.62) {
+    if (side === 0 && Math.abs(k) < 1.3) continue;
+    if (R() < 0.12 || nf >= NF) continue;
+    const p = new THREE.Vector3(k + (R() - 0.5) * 0.15, y + 0.3, dist + (R() - 0.5) * 0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+    q.setFromEuler(new THREE.Euler(0, ang + Math.PI, 0)); const s = 0.9 + R() * 0.2;
+    mtx.compose(p, q, sc.set(s, s, s)); bodyI.setMatrixAt(nf, mtx);
+    mtx.compose(p.clone().add(new THREE.Vector3(0, 0.55 * s, 0)), q, sc.set(s, s, s)); headI.setMatrixAt(nf, mtx);
+    fans.push(p); nf++;
+  }
+}
+bodyI.count = headI.count = nf; scene.add(bodyI, headI);
+// flashes de cámaras entre el público
+const flashes = [];
+for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xf0f4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const p = fans[R() * fans.length | 0]; s.position.copy(p).add(new THREE.Vector3(0, 0.6, 0)); s.scale.set(0.9, 0.9, 1); scene.add(s); flashes.push([s, R() * 10, 0.6 + R() * 1.4]); }
+// pasillo de entrada (+Z) con arco de luces y cortina
+{ const ramp = box(2.2, 0.3, 12, mat(0x3a3846, { roughness: 0.3, metalness: 0.2 }), 0, 0.15, 13.5); scene.add(ramp);
+  const arch = new THREE.Group(); arch.position.set(0, 0, 19.5); scene.add(arch);
+  arch.add(box(0.3, 4.2, 0.3, postM, -1.8, 2.1, 0), box(0.3, 4.2, 0.3, postM, 1.8, 2.1, 0), box(3.9, 0.35, 0.3, postM, 0, 4.2, 0));
+  const cur = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.9), new THREE.MeshStandardMaterial({ color: 0x1a1a2a, roughness: 0.9, emissive: 0x1a2a6a, emissiveIntensity: 0.25 })); cur.position.set(0, 1.95, 0.2); arch.add(cur);
+  for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), emis(0xfff0d0, 3)); b.position.set(-1.6 + i * 0.4, 4.05, -0.18); arch.add(b); }
+  const al = new THREE.PointLight(0x6a8aff, 6, 10, 1.5); al.position.set(0, 3.5, 18.6); scene.add(al);
+  for (const x of [-1.3, 1.3]) for (let z = 8.5; z < 19; z += 1.6) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), postM); p.position.set(x, 0.75, z); scene.add(p); } }
+// ---------------------------------------------------------------- armadura de reflectores
+const truss = new THREE.Group(); truss.position.y = 7.2; scene.add(truss);
+for (const s of [-1, 1]) { truss.add(box(8, 0.25, 0.25, postM, 0, 0, s * 3.6), box(0.25, 0.25, 8, postM, s * 3.6, 0, 0)); }
+const spots = [];
+for (const [x, z] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6], [0, -3.6], [0, 3.6]]) {
+  const sp = new THREE.SpotLight(0xfff2e0, 9, 18, 0.42, 0.55, 1.3); sp.position.set(x, 7.0, z); sp.target.position.set(x * 0.15, RH, z * 0.15); sp.castShadow = Math.abs(x) > 1 && z < 0;
+  sp.shadow.mapSize.set(1024, 1024); scene.add(sp, sp.target);
+  const housing = box(0.35, 0.45, 0.35, mat(0x0c0c10), x, 7.0, z); scene.add(housing);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), emis(0xfff4e0, 5)); lens.position.set(x, 6.76, z); lens.rotation.x = Math.PI / 2; scene.add(lens);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff0d8, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(2.2, 2.2, 1); h.position.set(x, 6.7, z); scene.add(h);
+  const cone = volumeCone(6.4, 0.12, 1.5, 0xfff0d8, 0.05); cone.position.set(x, 6.75, z); cone.lookAt(sp.target.position); cone.rotateX(-Math.PI / 2); scene.add(cone);
+  spots.push({ sp, lens, h, cone, base: 9 });
+}
+// reflector cenital único (para la máscara en la lona en m31/m36)
+const key = new THREE.SpotLight(0xfff4e8, 0, 12, 0.16, 0.45, 1.2); key.position.set(0, 7.0, 0.2); key.target.position.set(0, RH, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key, key.target);
+const keyCone = volumeCone(6.0, 0.08, 1.0, 0xfff0d8, 0.0); keyCone.position.set(0, 6.95, 0.2); keyCone.lookAt(new THREE.Vector3(0, RH, 0)); keyCone.rotateX(-Math.PI / 2); scene.add(keyCone);
+// luces de color sobre el público (azul y ámbar)
+for (const [x, z, c] of [[-10, 8, 0x3a5aff], [10, -8, 0xffa040], [10, 9, 0x3a5aff], [-10, -9, 0xffa040]]) { const l = new THREE.PointLight(c, 18, 16, 1.4); l.position.set(x, 6, z); scene.add(l); }
+const aisleL = new THREE.SpotLight(0xc8d4ff, 0, 16, 0.5, 0.6, 1.2); aisleL.position.set(0, 5.5, 17.5); scene.add(aisleL, aisleL.target);
+const haze = fogSheets(R, { n: 4, w: 30, d: 30, y0: 2.5, y1: 6.5, x: 0, z: 0, color: 0x8a96b8, opacity: 0.06 }); scene.add(haze);
+// letreros de salida (verde) para que nunca quede negro
+for (const [x, z, ry] of [[-14, 14, Math.PI * 0.75], [14, 14, -Math.PI * 0.75]]) { const s = box(0.8, 0.3, 0.05, emis(0x30e070, 1.5), x, 7.5, z); s.rotation.y = ry; scene.add(s); }
+// ---------------------------------------------------------------- la máscara
+const busto = new THREE.Group(); busto.position.set(0, RH, 0); scene.add(busto);              // máscara sobre una cabeza de exhibición negra
+{ busto.add(box(0.32, 0.06, 0.32, mat(0x0c0c10, { roughness: 0.3 }), 0, 0.03, 0)); const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.32, 14), mat(0x101014, { roughness: 0.35 })); neck.position.y = 0.2; busto.add(neck); }
+const mk = mascara(); mk.position.y = 0.48; busto.add(mk);
+const mkFlat = mascara({ flat: true }); mkFlat.position.set(0.1, RH, 0.25); mkFlat.rotation.y = 0.5; scene.add(mkFlat);
+const mkFall = mascara(); scene.add(mkFall);
+const maskL = new THREE.PointLight(0xffe8f0, 0, 2.5, 1.5); scene.add(maskL);
+// manos de la luchadora con muñequeras (m30)
+const manoL = hand3d({ skin: 0xc8905e, sleeve: 0x15131a, cuff: null, curl: 0.55 }), manoR = hand3d({ skin: 0xc8905e, sleeve: 0x15131a, cuff: null, curl: 0.55 });
+scene.add(manoL, manoR);
+const mkHeld = mascara(); scene.add(mkHeld);
+
+// ---------------------------------------------------------------- personajes
+const A = {};
+for (const [n, h] of [['luch_camina', 1.72], ['luch_ring', 1.72]]) A[n] = await ctx.actor(n, h, { fill: 0.3, rim: 1.3, rimMax: 0.9, gain: 0.9 });
+const cams = {
+  m04: { cam(u) { return { pos: [lerp(0.2, 0.08, u), RH + lerp(0.62, 0.52, u), lerp(1.15, 0.6, u)], tgt: [0, RH + 0.47, 0], fov: 40, focus: lerp(1.15, 0.6, u), ap: 0.04, hand: 0.003 }; } },
+  m27: { cam(u) { return { pos: [lerp(-9.5, -7.5, u), lerp(7.0, 5.2, u), lerp(12.5, 10.5, u)], tgt: [0, RH + 0.6, 0], fov: 52, focus: 12, ap: 0.0, hand: 0.02 }; } },
+  m28: { char: true, cam(u) { const z = lerp(14.2, 11.4, u); return { pos: [0.35, 1.55, z + 2.9], tgt: [0.0, 1.2, z - 2], fov: 48, focus: 2.9, ap: 0.025, hand: 0.01 }; } },
+  m29: { char: true, cam(u) { return { pos: [lerp(0.6, 0.3, u), RH + 0.95, RS + 1.3], tgt: [0, RH + 1.0, 0], fov: 50, focus: 3.6, ap: 0.025, hand: 0.008 }; } },
+  m30: { cam(u) { return { pos: [lerp(0.12, 0.05, u), 2.05, lerp(0.85, 0.68, u)], tgt: [0, 2.0, 0], fov: 38, focus: lerp(0.82, 0.66, u), ap: 0.04, hand: 0.003 }; } },
+  m31: { cam(u) { return { pos: [lerp(1.15, 0.95, u), RH + 0.32, lerp(1.0, 0.85, u)], tgt: [0.05, RH + 0.2, 0.1], fov: 46, focus: 1.3, ap: 0.035, hand: 0.004 }; } },
+  m36: { cam(u) { return { pos: [lerp(1.7, 1.3, u), RH + lerp(1.25, 0.95, u), lerp(1.9, 1.5, u)], tgt: [0.1, RH + 0.1, 0.25], fov: 46, focus: lerp(2.6, 2.0, u), ap: 0.03, hand: 0.004 }; } },
+};
+run(ctx, cams, (t, sh, u, lin) => {
+  const id = sh.id;
+  for (const n in A) A[n].visible = false;
+  busto.visible = id === 'm04'; mkFlat.visible = id === 'm36'; mkFall.visible = id === 'm31'; mkHeld.visible = manoL.visible = manoR.visible = id === 'm30';
+  for (const s of spots) { s.sp.intensity = s.base; s.lens.material.emissiveIntensity = 5; s.h.material.opacity = 0.8; s.cone.visible = true; }
+  aisleL.intensity = 0; key.intensity = 0; keyCone.material.uniforms.k.value = 0; maskL.intensity = 0; hemi.intensity = 0.5;
+  for (const [s, o, sp] of flashes) { const ph = (t * sp + o) % 3; s.material.opacity = id === 'm27' || id === 'm28' || id === 'm29' ? (ph < 0.06 ? 1 : 0) : 0; }
+  if (id === 'm04') { maskL.position.set(0.5, RH + 0.9, 0.9); maskL.intensity = 0.8; mk.rotation.y = lerp(-0.25, -0.05, u); }
+  if (id === 'm28') { const z = lerp(12.8, 10.0, lin); A.luch_camina.visible = true; A.luch_camina.group.position.set(0, 0.3, z); maskL.position.set(0.6, 2.4, z + 1.6); maskL.intensity = 2.5; aisleL.intensity = 30; aisleL.target.position.set(0, 0.3, z - 0.5); }
+  if (id === 'm29') { A.luch_ring.visible = true; A.luch_ring.group.position.set(0, RH, 0.4); }
+  if (id === 'm30') {                                                   // las manos levantan la máscara hacia la luz
+    const y = 2.0 + lerp(-0.08, 0.04, smooth(lin));
+    mkHeld.position.set(0, y, 0); mkHeld.rotation.set(-0.1, lerp(-0.4, 0.15, smooth(lin)), 0);
+    manoL.position.set(-0.17, y - 0.12, 0.02); manoL.rotation.set(-0.3, -Math.PI / 2 - 0.4, 0.9, 'YXZ');
+    manoR.position.set(0.17, y - 0.12, 0.02); manoR.rotation.set(-0.3, Math.PI / 2 + 0.4, -0.9, 'YXZ');
+    maskL.position.set(-0.3, 2.6, 0.7); maskL.intensity = 0.6; for (const s of spots) s.sp.intensity = s.base * 0.4;
+  }
+  if (id === 'm31') {                                                   // cae de lo alto, rebota y queda en la lona
+    const k = clamp(lin / 0.42); const y = RH + 0.035 + 1.6 * (1 - k * k) + (k >= 1 ? Math.max(0, Math.sin((lin - 0.42) * 22) * 0.06 * Math.exp(-(lin - 0.42) * 9)) : 0);
+    mkFall.position.set(0.05, y, 0.1); const s = k < 1 ? 1 : 1; mkFall.scale.set(1, lerp(1, 0.32, smooth(clamp((lin - 0.38) / 0.12))), 1);
+    mkFall.rotation.set(lerp(-0.4, -Math.PI / 2, smooth(k)), 0.5 + (1 - k) * 1.5, (1 - k) * 0.6); maskL.position.set(0.6, RH + 1.2, 0.8); maskL.intensity = 0.4;
+  }
+  if (id === 'm36') {                                                   // sólo un reflector sobre la máscara; luego se apaga
+    for (const s of spots) { s.sp.intensity = 0; s.lens.material.emissiveIntensity = 0.3; s.h.material.opacity = 0.05; s.cone.visible = false; }
+    const off = t > 64.95 ? clamp(1 - (t - 64.95) / 0.12) : 1;
+    key.intensity = 16 * off; keyCone.material.uniforms.k.value = 0.1 * off; hemi.intensity = 0.55;
+  }
+  haze.update(t);
+});
+</script></body></html>

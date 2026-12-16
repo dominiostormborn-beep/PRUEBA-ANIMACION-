@@ -1,0 +1,135 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "oficina": oficina de investigación policial de los 2000 en la CDMX, de noche. Lámparas fluorescentes,
+// escritorios metálicos, un monitor CRT, persianas con la luz de la calle. En la pared: un mapa genérico de la ciudad
+// con alfileres que se multiplican, el cartel del retrato hablado y un calendario de pared.
+// Tomas: m03 (cartel SE BUSCA) m18 (alfileres) m19 (calendario 1998 -> 2005) m35 (el mapa se llena)
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { retratoTex, poster, terrazoTex, glowTex, scribble } from './mlib.js';
+
+const ctx = await stage('mataviejitas3d', 'oficina', { exposure: 1.0, bloom: [0.45, 0.5, 0.86], near: 0.02 });
+const { scene } = ctx;
+const R = rng(2005);
+scene.fog = new THREE.FogExp2(0x1a2024, 0.03);
+scene.background = new THREE.Color(0x101418);
+const hemi = new THREE.HemisphereLight(0xc8d8d0, 0x2a2420, 0.5); scene.add(hemi);
+
+// ---------------------------------------------------------------- cuarto
+const wallM = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b8bca8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a7a6a'; g.fillRect(0, h * 0.62, w, h * 0.38);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(40,40,30,${R() * 0.06})`; g.fillRect(R() * w, R() * h, 4, 4 + R() * 20); } }), roughness: 0.85 });
+wallM.map.wrapS = THREE.RepeatWrapping; wallM.map.repeat.set(3, 1);
+scene.add(box(10, 0.05, 10, new THREE.MeshStandardMaterial({ map: terrazoTex(41, [150, 150, 140], [5, 5]), roughness: 0.35 }), 0, 0, -1));
+scene.add(box(10, 3, 0.2, wallM, 0, 1.5, -3.2), box(0.2, 3, 10, wallM, -3.5, 1.5, -1), box(0.2, 3, 10, wallM, 3.8, 1.5, -1), box(10, 0.1, 10, mat(0xd0d0c8), 0, 3.0, -1));
+// lámparas fluorescentes (frías, una parpadea)
+const tubes = [];
+for (const [x, z] of [[-1.2, -1.8], [1.4, -1.8], [0, 0.4]]) {
+  const g = new THREE.Group(); g.position.set(x, 2.95, z); scene.add(g); g.add(box(1.3, 0.06, 0.3, mat(0xd8d8d0), 0, 0, 0));
+  const tm = emis(0xe8fff0, 2.2); for (const dz of [-0.07, 0.07]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 8), tm); t.rotation.z = Math.PI / 2; t.position.set(0, -0.05, dz); g.add(t); }
+  const pl = new THREE.RectAreaLight ? null : null;
+  const l = new THREE.PointLight(0xd8f0e8, 3.2, 6, 1.4); l.position.y = -0.2; g.add(l); tubes.push({ tm, l });
+}
+// ---------------------------------------------------------------- pared del mapa (z = -3.1)
+const MW = 1.9, MH = 1.35, MX = -0.4, MY = 1.65, MZ = -3.08;
+const mapT = canvasTex(1024, 728, (g, w, h) => {
+  g.fillStyle = '#e8e2cc'; g.fillRect(0, 0, w, h);
+  // contorno genérico de la mancha urbana y divisiones (no es un mapa real)
+  g.fillStyle = '#d8d0b0'; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, r = 300 + Math.sin(a * 3) * 40 + Math.sin(a * 7) * 18; const x = w / 2 + Math.cos(a) * r * 1.25, y = h / 2 + Math.sin(a) * r * 0.95; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(120,110,90,0.5)'; g.lineWidth = 1.5; for (let x = 20; x < w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 30, h); g.stroke(); } for (let y = 20; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y - 20); g.stroke(); }
+  g.strokeStyle = '#c89a3a'; g.lineWidth = 7; for (const [a, b, c, d] of [[0, 360, 1024, 330], [520, 0, 480, 728], [80, 80, 940, 650], [100, 640, 900, 120]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+  g.strokeStyle = '#8a6a8a'; g.setLineDash([10, 8]); g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(R() * w, R() * h); g.bezierCurveTo(R() * w, R() * h, R() * w, R() * h, R() * w, R() * h); g.stroke(); } g.setLineDash([]);
+  g.fillStyle = '#7ab0d0'; g.beginPath(); g.ellipse(820, 520, 70, 40, 0.3, 0, 7); g.fill();
+  g.fillStyle = '#2a2a2a'; g.font = 'bold 34px Arial'; g.fillText('CIUDAD DE MÉXICO', 30, 50);
+  g.strokeStyle = '#2a2a2a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+});
+const cork = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#9a7448'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '60,40,20' : '190,150,100'},${0.15 + R() * 0.25})`; g.fillRect(R() * w, R() * h, 2, 2); } });
+scene.add(box(MW + 0.9, MH + 0.4, 0.03, new THREE.MeshStandardMaterial({ map: cork, roughness: 0.95 }), MX + 0.3, MY, MZ - 0.01));
+{ const fr = mat(0x8a8a88, { metalness: 0.6, roughness: 0.4 }); scene.add(box(MW + 0.96, 0.04, 0.05, fr, MX + 0.3, MY + MH / 2 + 0.22, MZ), box(MW + 0.96, 0.04, 0.05, fr, MX + 0.3, MY - MH / 2 - 0.22, MZ)); }
+const mapM = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshStandardMaterial({ map: mapT, roughness: 0.8 })); mapM.position.set(MX, MY, MZ + 0.02); scene.add(mapM);
+// alfileres: aparecen en orden; los primeros 45 cubren el mapa
+const pins = [];
+const pinCols = [0xd02018, 0xd02018, 0xd02018, 0xe8c020, 0x2a6ad8];
+for (let i = 0; i < 52; i++) {
+  let x, y; do { x = (R() - 0.5) * MW * 0.86; y = (R() - 0.5) * MH * 0.82; } while ((x / (MW * 0.5)) ** 2 + (y / (MH * 0.5)) ** 2 > 0.82);
+  const g = new THREE.Group(); g.position.set(MX + x, MY + y, MZ + 0.02); scene.add(g);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), mat(pinCols[i % 5], { roughness: 0.25 })); head.position.z = 0.045; head.castShadow = true; g.add(head);
+  const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.045, 5), mat(0xd0d0d0, { metalness: 0.9, roughness: 0.2 })); needle.rotation.x = Math.PI / 2; needle.position.z = 0.022; g.add(needle);
+  g.rotation.set((R() - 0.5) * 0.4, (R() - 0.5) * 0.4, 0); pins.push(g);
+}
+// hilos entre algunos alfileres
+const threads = [];
+for (let i = 0; i < 18; i++) { const a = pins[i], b = pins[(i * 7 + 3) % 30]; const A = a.position.clone().setZ(MZ + 0.065), B = b.position.clone().setZ(MZ + 0.065), d = B.clone().sub(A);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, d.length(), 4), mat(0xd02018)); m.position.copy(A).add(B).multiplyScalar(0.5); m.rotation.z = Math.atan2(d.y, d.x) - Math.PI / 2; scene.add(m); threads.push([m, Math.max(i, (i * 7 + 3) % 30)]); }
+// papeles y fotos genéricas en el corcho (a la derecha del mapa)
+for (let i = 0; i < 6; i++) { const t = canvasTex(160, 210, (g, w, h) => { g.fillStyle = i % 2 ? '#f0ece0' : '#e8e4d8'; g.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { g.fillStyle = 'rgba(30,30,40,0.55)'; g.fillRect(14, 20 + k * 22, w - 28 - (k % 3) * 20, 6); } });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.29), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); p.position.set(MX + MW / 2 + 0.25 + (i % 2) * 0.24 - 0.12, MY + 0.45 - (i / 2 | 0) * 0.33, MZ + 0.015); p.rotation.z = (R() - 0.5) * 0.15; scene.add(p); }
+// ---------------------------------------------------------------- pared izquierda: el cartel SE BUSCA con el retrato hablado
+const cartel = poster(retratoTex(), 0.48, 0.656); cartel.position.set(-3.38, 1.6, -1.4); cartel.rotation.y = Math.PI / 2; scene.add(cartel);
+for (let i = 0; i < 4; i++) { const t = canvasTex(128, 170, (g, w, h) => { g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2a2a'; g.fillRect(10, 10, w - 20, 16); for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(30,30,40,0.5)'; g.fillRect(10, 40 + k * 16, w - 20 - (k % 2) * 30, 5); } });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); p.rotation.y = Math.PI / 2; p.position.set(-3.39, [1.75, 1.15, 1.7, 1.1][i], -1.4 + [-0.6, -0.55, 0.62, 0.58][i]); p.rotation.x = (R() - 0.5) * 0.08; scene.add(p); }
+// ---------------------------------------------------------------- calendario de pared (pared derecha)
+const YEARS = [1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005];
+const MES = ['ENERO', 'MARZO', 'JUNIO', 'AGOSTO', 'OCTUBRE', 'DICIEMBRE', 'MAYO', 'NOVIEMBRE'];
+const calG = new THREE.Group(); calG.position.set(3.68, 1.75, -1.2); calG.rotation.y = -Math.PI / 2; scene.add(calG);
+calG.add(box(0.5, 0.72, 0.01, mat(0x2a2a2a), 0, 0, -0.005));
+const pageTex = (yr, k) => canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#f2eee4'; g.fillRect(0, 0, w, h);
+  const gr = g.createLinearGradient(0, 0, 0, 130); gr.addColorStop(0, ['#3a6a9a', '#4a8a5a', '#9a6a3a', '#5a5a8a'][k % 4]); gr.addColorStop(1, '#c8b890'); g.fillStyle = gr; g.fillRect(10, 10, w - 20, 120);
+  g.fillStyle = '#1a1a1a'; g.font = 'bold 64px Arial'; g.textAlign = 'center'; g.fillText(String(yr), w / 2, 196);
+  g.font = 'bold 22px Arial'; g.fillText(MES[k], w / 2, 226);
+  g.font = '15px Arial'; for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const n = r * 7 + c - 2; if (n > 0 && n <= 31) g.fillText(String(n), 26 + c * 34, 260 + r * 22); }
+  g.strokeStyle = '#c8c0b0'; g.lineWidth = 1; for (let r = 0; r <= 5; r++) { g.beginPath(); g.moveTo(10, 244 + r * 22); g.lineTo(w - 10, 244 + r * 22); g.stroke(); } });
+const pages = YEARS.map((y, k) => { const pg = new THREE.Group(); pg.position.set(0, 0.34, 0.006 + (YEARS.length - k) * 0.0012); calG.add(pg);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.66), new THREE.MeshStandardMaterial({ map: pageTex(y, k), roughness: 0.9, side: THREE.DoubleSide })); m.position.y = -0.34; pg.add(m); return pg; });
+calG.add(Object.assign(box(0.5, 0.03, 0.02, mat(0x9a9a9a, { metalness: 0.8 }), 0, 0.35, 0.012)));
+// ---------------------------------------------------------------- escritorios, monitor CRT, archiveros, persianas
+const metal = mat(0x6a7068, { roughness: 0.5, metalness: 0.4 });
+function desk(x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  g.add(box(1.5, 0.04, 0.75, mat(0x8a8070, { roughness: 0.5 }), 0, 0.76, 0), box(0.45, 0.74, 0.7, metal, -0.5, 0.37, 0), box(0.04, 0.74, 0.7, metal, 0.72, 0.37, 0));
+  for (let i = 0; i < 6; i++) g.add(box(0.32, 0.02, 0.24, mat([0xd8c890, 0xe8e0d0, 0xa8b8c8][i % 3]), 0.2 + (i % 2) * 0.05, 0.79 + i * 0.02, 0.1));
+  return g; }
+const d1 = desk(-0.6, -1.9, 0), d2 = desk(1.8, -0.4, -0.3);
+{ const crt = new THREE.Group(); crt.position.set(-1.0, 0.78, -2.1); scene.add(crt);
+  crt.add(box(0.42, 0.36, 0.4, mat(0xd8d0b8, { roughness: 0.5 }), 0, 0.2, 0)); crt.add(box(0.3, 0.26, 0.3, mat(0xd8d0b8), 0, 0.2, -0.3));
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.25), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x6ad8a0, emissiveIntensity: 0.9, emissiveMap: canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#103020'; g.fillRect(0, 0, w, h); g.fillStyle = '#8af0b8'; for (let k = 0; k < 9; k++) g.fillRect(8, 8 + k * 9, 20 + R() * 90, 4); }) }));
+  scr.position.set(0, 0.21, 0.201); crt.add(scr); const cl = new THREE.PointLight(0x6ad8a0, 0.8, 2, 1.5); cl.position.set(0, 0.2, 0.4); crt.add(cl); }
+{ const tz = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.1, 12), mat(0xe8e0d0, { roughness: 0.3 })); tz.position.set(-0.2, 0.83, -1.75); scene.add(tz);
+  const tel = box(0.22, 0.08, 0.2, mat(0x2a2a2a, { roughness: 0.4 }), 0.35, 0.82, -1.8); scene.add(tel); }
+for (let i = 0; i < 3; i++) { const fc = box(0.5, 1.35, 0.62, metal, 2.9 - i * 0.55, 0.675, -2.75); scene.add(fc); for (let k = 0; k < 4; k++) scene.add(box(0.4, 0.02, 0.01, mat(0x3a3a3a), 2.9 - i * 0.55, 0.3 + k * 0.32, -2.43)); }
+// ventana con persianas (luz de la calle y destellos de patrulla)
+const winL = new THREE.PointLight(0xffa860, 2.5, 6, 1.4); winL.position.set(-3.0, 1.8, 1.2); scene.add(winL);
+{ scene.add(box(0.05, 1.3, 1.6, new THREE.MeshStandardMaterial({ color: 0, emissive: 0x3a4a6a, emissiveIntensity: 1.0 }), -3.38, 1.7, 1.3));
+  for (let k = 0; k < 16; k++) { const sl = box(0.02, 0.05, 1.6, mat(0xd8d4c8, { roughness: 0.6 }), -3.34, 1.1 + k * 0.08, 1.3); sl.rotation.z = 0.5; scene.add(sl); } }
+const smoke = fogSheets(R, { n: 3, w: 9, d: 7, y0: 1.2, y1: 2.6, x: 0, z: -1, color: 0x8a9a90, opacity: 0.05 }); scene.add(smoke);
+const boardL = new THREE.SpotLight(0xfff0d8, 4, 6, 0.55, 0.6, 1.2); boardL.position.set(0.2, 2.8, -0.6); boardL.target.position.set(MX + 0.2, MY, MZ); scene.add(boardL, boardL.target);
+
+// ---------------------------------------------------------------- tomas
+const N = (t) => { // alfileres visibles según el tiempo global
+  if (t < 30.0) return 6;
+  if (t < 34) return Math.round(lerp(6, 26, smooth((t - 31.0) / 1.8)));
+  if (t < 60) return 26;
+  return Math.round(lerp(26, 48, smooth((t - 60.9) / 1.3)));
+};
+const cams = {
+  m03: { cam(u) { return { pos: [lerp(-1.9, -2.35, u), lerp(1.55, 1.6, u), lerp(-1.25, -1.35, u)], tgt: [-3.38, 1.58, -1.4], fov: 46, focus: lerp(1.5, 1.05, u), ap: 0.03, hand: 0.006 }; } },
+  m18: { cam(u) { return { pos: [lerp(0.9, 0.5, u), lerp(1.75, 1.7, u), lerp(-0.2, -0.9, u)], tgt: [MX, MY - 0.05, MZ], fov: 50, focus: lerp(3.2, 2.5, u), ap: 0.025, hand: 0.006 }; } },
+  m19: { cam(u) { return { pos: [lerp(2.5, 2.75, u), 1.72, lerp(-0.85, -0.95, u)], tgt: [3.68, 1.72, -1.2], fov: 46, focus: lerp(1.25, 1.0, u), ap: 0.03, hand: 0.005 }; } },
+  m35: { cam(u) { return { pos: [lerp(MX + 0.3, MX + 0.1, u), lerp(1.7, 1.66, u), lerp(-1.1, -1.45, u)], tgt: [MX, MY, MZ], fov: 54, focus: lerp(2.0, 1.65, u), ap: 0.025, hand: 0.005 }; } },
+};
+run(ctx, cams, (t, sh, u, lin) => {
+  const id = sh.id;
+  const n = N(t); pins.forEach((p, i) => { p.visible = i < n; if (i === n - 1) p.scale.setScalar(1); });
+  for (const [m, k] of threads) m.visible = k < n && n > 12;
+  // calendario: en m19 las hojas vuelan una por una (1998 -> 2005)
+  const flips = id === 'm19' ? Math.min(7, Math.floor(lin * 8.4)) : (t > 34 ? 7 : 0);
+  const fr = id === 'm19' ? (lin * 8.4) % 1 : 0;
+  pages.forEach((pg, k) => { if (k < flips) { pg.rotation.x = -2.9; pg.visible = false; } else if (k === flips && id === 'm19' && flips < 7) { pg.visible = true; pg.rotation.x = -smooth(clamp((fr - 0.55) / 0.45)) * 2.9; } else { pg.visible = true; pg.rotation.x = 0; } });
+  // luz: un fluorescente parpadea; destellos rojo/azul en las persianas
+  tubes[1].tm.emissiveIntensity = 2.2 * (Math.sin(t * 47) > 0.92 ? 0.3 : 1); tubes[1].l.intensity = 3.2 * (Math.sin(t * 47) > 0.92 ? 0.3 : 1);
+  const ph = (t * 1.6) % 1; winL.color.set(ph < 0.5 ? 0xff3020 : 0x3050ff); winL.intensity = (ph % 0.5) < 0.2 ? 1.6 : 0.4;
+  smoke.update(t);
+});
+</script></body></html>

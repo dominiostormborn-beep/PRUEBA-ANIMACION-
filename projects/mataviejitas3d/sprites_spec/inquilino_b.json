@@ -1,0 +1,37 @@
+{
+ "name": "inquilino_b",
+ "facing": -1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4291334238,
+  "hair": "corto_h:#1A1410",
+  "body_color": 4282014310,
+  "legs_color": 4280957528,
+  "garment": "parka:3A5A66",
+  "seed": 21
+ },
+ "actions": [
+  [
+   43.25,
+   44.85,
+   "pose",
+   {
+    "name": "hold",
+    "fade": 0.18,
+    "extra": {
+     "look_x": -0.7,
+     "brow": 0.9,
+     "brow_tilt": 0.9,
+     "mouth": "flat"
+    },
+    "prop": "celular"
+   }
+  ],
+  [
+   43.7,
+   44.85,
+   "talk",
+   {}
+  ]
+ ]
+}

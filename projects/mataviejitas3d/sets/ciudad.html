@@ -1,0 +1,176 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "ciudad": colonia popular de la CDMX. Cuadrícula de edificios de concreto pintado con tinacos, tanques
+// de gas, antenas y cables; volcanes lejanos en la bruma. Tres luces: atardecer (1998), noche (patrullas con luces
+// rojas y azules) y día (2006). Un cuarto de departamento dentro del edificio héroe para la toma de la ventana.
+// Tomas: m02 m05 m06 m07 m20 m21 m26
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, skyDome, envFromSky, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { bloque, facadeTex, cable, poste, patrulla, retratoTex, poster, terrazoTex, wallpaperTex, glowTex, volumeCone, tinaco } from './mlib.js';
+
+const ctx = await stage('mataviejitas3d', 'ciudad', { exposure: 1.0, bloom: [0.5, 0.5, 0.85], near: 0.05, far: 1200 });
+const { scene, renderer } = ctx;
+const R = rng(1985);
+const sky = skyDome([0x2a3450, 0xb86a40, 0xf0a050], new THREE.Vector3(1, 0.06, 0.15), 0xffa040); scene.add(sky);
+scene.environment = envFromSky(renderer, sky);
+scene.fog = new THREE.FogExp2(0xd08a50, 0.006);
+const hemi = new THREE.HemisphereLight(0xffd0a0, 0x4a3a30, 0.6); scene.add(hemi);
+const sunL = new THREE.DirectionalLight(0xffa860, 2.6); sunL.position.set(120, 30, 20); sunL.castShadow = true;
+sunL.shadow.mapSize.set(2048, 2048); Object.assign(sunL.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300 }); scene.add(sunL, sunL.target);
+
+// ---------------------------------------------------------------- suelo: asfalto, banquetas
+const asphaltT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#3a3a3c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '20,20,22' : '90,90,92'},${R() * 0.35})`; g.fillRect(R() * w, R() * h, 2, 2); }
+  for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(15,15,15,0.5)'; g.lineWidth = 2; g.beginPath(); let x = R() * w, y = R() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - 0.5) * 60; y += (R() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); } });
+asphaltT.wrapS = asphaltT.wrapT = THREE.RepeatWrapping; asphaltT.repeat.set(60, 60);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ map: asphaltT, roughness: 0.75 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const walkM = new THREE.MeshStandardMaterial({ map: terrazoTex(21, [168, 162, 150], [4, 4]), roughness: 0.85 });
+const lineM = mat(0xe8d070, { roughness: 0.6 });
+const GRID = 24, N = 6;
+for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) {
+  const cx = i * GRID + 12, cz = j * GRID + 12;
+  scene.add(box(15.6, 0.16, 15.6, walkM, cx, 0.08, cz, false));                    // banqueta + manzana
+}
+for (let j = -N; j <= N; j++) for (let k = -20; k < 20; k++) { if (k % 2) continue; scene.add(box(0.15, 0.01, 1.6, lineM, 0, 0.005, j * GRID + k * 0.6 * 2 + 0.3, false)); }
+// ---------------------------------------------------------------- manzanas con edificios
+const blds = [];
+for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) {
+  const cx = i * GRID + 12, cz = j * GRID + 12, near = Math.hypot(cx, cz) < 70;
+  if (i === -1 && j === 0) continue;                                                    // la manzana del edificio héroe se arma aparte
+  // 2 a 4 edificios por manzana, pegados a la banqueta
+  const lots = R() < 0.5 ? [[-3.6, -3.6, 7, 7], [3.6, -3.6, 7, 7], [-3.6, 3.6, 7, 7], [3.6, 3.6, 7, 7]] : [[-3.6, 0, 7, 14.4], [3.6, -3.6, 7, 7], [3.6, 3.6, 7, 7]];
+  for (const [ox, oz, w, d] of lots) {
+    if (R() < 0.08) continue;
+    const b = bloque(R, { w: w - 0.3 * R(), d: d - 0.3 * R(), floors: 2 + (R() * 4.2 | 0), k: R() * 7 | 0, lit: 0.22, roofStuff: near || R() < 0.4 });
+    b.position.set(cx + ox, 0.16, cz + oz); b.rotation.y = (R() * 4 | 0) * Math.PI / 2; scene.add(b); blds.push(b);
+  }
+}
+// edificio héroe (manzana i=-1, j=0): 5 pisos, fachada hacia la calle principal (+X)
+const HERO = bloque(R, { w: 14, d: 14, floors: 5, k: 0, lit: 0.3 }); HERO.position.set(-12, 0.16, 12); scene.add(HERO); blds.push(HERO);
+// volcanes lejanos en la bruma
+const volcM = new THREE.MeshStandardMaterial({ color: 0x6a5a6a, roughness: 1, fog: true });
+for (const [x, z, h, r] of [[420, -260, 120, 260], [430, -80, 95, 300], [-380, 300, 70, 260]]) { const v = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), volcM); v.position.set(x, h / 2 - 4, z); scene.add(v);
+  const snow = new THREE.Mesh(new THREE.ConeGeometry(r * 0.16, h * 0.16, 9), mat(0xe8e0e0, { fog: true })); snow.position.set(x, h - h * 0.08 - 4, z); scene.add(snow); }
+// ---------------------------------------------------------------- postes, cables y alumbrado sobre la calle principal
+const lamps = [];
+for (let z = -60; z <= 60; z += 12) for (const s of [-1, 1]) {
+  if (s > 0 && (z / 12) % 2) continue;
+  const p = poste(8); p.position.set(s * 4.4, 0.16, z + (s > 0 ? 3 : 0)); scene.add(p);
+  if (s < 0 || true) { const arm = box(1.6, 0.08, 0.08, mat(0x8a8680), -s * 0.8, 7.2, 0); p.add(arm);
+    const head = box(0.45, 0.12, 0.25, mat(0x2a2a2a), -s * 1.6, 7.15, 0); p.add(head);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.04, 0.18), emis(0xffa040, 0.0)); bulb.position.set(-s * 1.6, 7.08, 0); p.add(bulb);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffa040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(3, 3, 1); halo.position.copy(bulb.position); p.add(halo);
+    const pl = new THREE.PointLight(0xff9a40, 0, 22, 1.5); pl.position.set(-s * 1.6, 6.9, 0); p.add(pl);
+    lamps.push({ bulb, halo, pl, z: z + (s > 0 ? 3 : 0) }); }
+}
+for (let z = -60; z < 60; z += 12) { for (const s of [-1, 1]) for (const dy of [0, 0.35, 0.7]) scene.add(cable([s * 4.4, 7.6 - dy, z], [s * 4.4, 7.6 - dy, z + 12], 0.35 + dy * 0.2)); }
+for (let z = -48; z <= 48; z += 24) { scene.add(cable([-4.4, 7.4, z], [4.4, 7.2, z + 3], 0.6)); scene.add(cable([-4.4, 7.0, z], [-6.0, 9.5, z + 2], 0.2)); }
+// cables de azotea a azotea (enredos de colonia)
+for (let k = 0; k < 70; k++) { const a = blds[R() * blds.length | 0], b = blds[R() * blds.length | 0]; if (a === b || a.position.distanceTo(b.position) > 18) continue;
+  scene.add(cable([a.position.x, a.userData.h + 0.16 + 1.5, a.position.z], [b.position.x, b.userData.h + 0.16 + 1.2, b.position.z], 0.8, 0x141414, 0.015)); }
+// tendederos y ropa en las azoteas cercanas
+const ropaCols = [0xd84a3a, 0x3a7ad8, 0xe8e0c8, 0x5ab84a, 0xe8c040, 0x8a5a3a];
+for (const b of blds.slice(0, 80)) { if (R() < 0.6) continue; const y = b.userData.h + 0.16 + 1.4; const g = new THREE.Group(); g.position.set(b.position.x, y, b.position.z); g.rotation.y = R() * 3; scene.add(g);
+  g.add(cable([-2, 0, 0], [2, 0, 0], 0.1, 0x8a8a8a, 0.008)); for (let q = 0; q < 5; q++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.4 + R() * 0.3, 0.5 + R() * 0.3), mat(ropaCols[R() * 6 | 0], { side: THREE.DoubleSide })); c.position.set(-1.6 + q * 0.8, -0.35, 0); g.add(c); } }
+// ---------------------------------------------------------------- utilería de calle: puesto, coches estacionados, teléfono público
+const parked = [];
+for (const [x, z, c, ry] of [[-2.6, -9, 0x8a2a1a, 0], [2.6, 14, 0x2a4a6a, Math.PI], [-2.6, 22, 0xc8c0a8, 0], [2.6, -22, 0x3a3a3a, Math.PI]]) {
+  const g = new THREE.Group(); const bm = new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.3 });
+  g.add(box(1.7, 0.6, 4.0, bm, 0, 0.55, 0), box(1.5, 0.45, 2.0, new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: 0.1, metalness: 0.7 }), 0, 1.07, -0.2), box(1.52, 0.06, 1.8, bm, 0, 1.32, -0.2));
+  for (const [wx, wz] of [[-0.8, 1.3], [0.8, 1.3], [-0.8, -1.3], [0.8, -1.3]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14), mat(0x0c0c0c)); t.rotation.z = Math.PI / 2; t.position.set(wx, 0.3, wz); g.add(t); }
+  g.position.set(x, 0, z); g.rotation.y = ry; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); parked.push(g); }
+{ const tel = new THREE.Group(); tel.position.set(4.6, 0.16, 15.5); tel.rotation.y = -Math.PI / 2; scene.add(tel);
+  tel.add(box(0.08, 1.4, 0.08, mat(0x2a4a8a), 0, 0.7, 0), box(0.5, 0.65, 0.3, mat(0x2a4a8a, { roughness: 0.4 }), 0, 1.45, 0.05), box(0.4, 0.5, 0.02, mat(0x9aa8b8, { roughness: 0.2, metalness: 0.5 }), 0, 1.45, 0.21)); }
+{ const pu = new THREE.Group(); pu.position.set(-4.6, 0.16, -4); scene.add(pu);                       // puesto de periódicos
+  pu.add(box(1.4, 1.0, 0.8, mat(0x2a6a4a), 0, 0.5, 0)); pu.add(box(1.8, 0.05, 1.3, mat(0xd8d0b0), 0, 1.9, 0.1)); for (const x of [-0.8, 0.8]) pu.add(box(0.04, 1.9, 0.04, mat(0x5a5a5a), x, 0.95, 0.6));
+  for (let i = 0; i < 6; i++) pu.add(box(0.2, 0.28, 0.01, mat([0xe8e0c8, 0xd8c8a0, 0xc8d0d8][i % 3]), -0.55 + i * 0.22, 1.25, 0.42)); }
+// ---------------------------------------------------------------- cuarto del departamento (m07), dentro del edificio héroe, piso 3, ventana hacia +X
+const RM = new THREE.Group(); RM.position.set(-5.1, 0.16 + 2 * 2.8, 9); scene.add(RM);
+{ const pap = new THREE.MeshStandardMaterial({ map: wallpaperTex(31, '#c8b890'), roughness: 0.9, side: THREE.DoubleSide });
+  RM.add(box(4, 0.05, 4, new THREE.MeshStandardMaterial({ map: terrazoTex(32, [140, 110, 80], [2, 2]), roughness: 0.5 }), -2, 0, 0));
+  RM.add(box(4, 0.05, 4, mat(0xd8d0c0), -2, 2.6, 0), box(4, 2.6, 0.05, pap, -2, 1.3, -2), box(4, 2.6, 0.05, pap, -2, 1.3, 2), box(0.05, 2.6, 4, pap, -4, 1.3, 0));
+  // pared de la ventana con hueco 1.6 x 1.3 (de y 0.95 a 2.25)
+  RM.add(box(0.1, 0.95, 4, pap, 0, 0.475, 0), box(0.1, 0.35, 4, pap, 0, 2.425, 0), box(0.1, 1.3, 1.2, pap, 0, 1.6, -1.4), box(0.1, 1.3, 1.2, pap, 0, 1.6, 1.4));
+  const fr = mat(0x8a8a90, { metalness: 0.7, roughness: 0.35 });
+  RM.add(box(0.06, 1.3, 0.04, fr, 0.02, 1.6, 0), box(0.06, 0.04, 1.6, fr, 0.02, 1.6, 0));
+  for (let k = 0; k < 7; k++) RM.add(box(0.02, 1.3, 0.02, mat(0x1a1a1a), 0.2, 1.6, -0.75 + k * 0.25));                  // herrería
+  RM.add(box(0.5, 0.06, 1.8, mat(0x9a9488), 0.25, 0.93, 0));                                                           // repisa exterior
+  const pot = mat(0xa8582a, { roughness: 0.8 }), lf = mat(0x3a6a2a), fl = [0xd83a2a, 0xe8a020, 0xf0ece0];
+  for (let k = 0; k < 4; k++) { const g = new THREE.Group(); g.position.set(0.25, 0.96, -0.6 + k * 0.4); RM.add(g);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.2, 10), pot); p.position.y = 0.1; g.add(p);
+    for (let q = 0; q < 8; q++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), lf); l.position.set((R() - 0.5) * 0.16, 0.25 + R() * 0.12, (R() - 0.5) * 0.16); g.add(l); }
+    for (let q = 0; q < 5; q++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), mat(fl[k % 3])); f.position.set((R() - 0.5) * 0.16, 0.34 + R() * 0.08, (R() - 0.5) * 0.16); g.add(f); } }
+  // cortinas, mesa con mantel, lámpara
+  RM.add(box(0.04, 1.6, 0.5, mat(0xc8a060, { roughness: 1 }), -0.08, 1.55, -0.95), box(0.04, 1.6, 0.5, mat(0xc8a060, { roughness: 1 }), -0.08, 1.55, 0.95));
+  RM.add(box(0.9, 0.04, 0.9, mat(0xe8e0d0), -2.6, 0.75, 1.2)); RM.add(box(0.8, 0.75, 0.8, mat(0x5a3a22), -2.6, 0.37, 1.2));
+  const pl = new THREE.PointLight(0xffb468, 2.5, 6, 1.4); pl.position.set(-3, 2.0, -1); RM.add(pl); RM.lamp = pl;
+}
+// ---------------------------------------------------------------- patrullas
+const pat1 = patrulla({ headlights: true }); pat1.group.position.set(1.6, 0, -2); pat1.group.rotation.y = 0.12; scene.add(pat1.group);
+const pat2 = patrulla({ headlights: false }); pat2.group.position.set(-1.2, 0, 9); pat2.group.rotation.y = Math.PI - 0.5; scene.add(pat2.group);
+const sk = poster(retratoTex(), 0.34, 0.465); scene.add(sk);                                    // retrato hablado en el parabrisas de pat1
+{ pat1.group.add(sk); sk.position.set(-0.35, 1.17, 0.9); sk.rotation.set(-0.63, 0, 0); }
+const smog = fogSheets(R, { n: 3, w: 300, d: 300, y0: 12, y1: 40, color: 0xd8a070, opacity: 0.035 }); scene.add(smog);
+
+// ---------------------------------------------------------------- personajes
+const A = {};
+for (const [n, h] of [['policia_a', 1.74], ['policia_b', 1.74], ['policia_c', 1.72], ['enf_detenida', 1.66], ['viejita_riega', 1.5]]) A[n] = await ctx.actor(n, h, { fill: 0.32, rim: 1.2, rimMax: 0.9 });
+A.policia_a.group.position.set(-0.6, 0, 2.2);
+A.viejita_riega.group.position.set(-5.1 - 0.85, 0.16 + 5.6, 9 + 0.25);
+A.enf_detenida.group.position.set(4.2, 0.16, 6.0); A.policia_b.group.position.set(3.6, 0.16, 5.7); A.policia_c.group.position.set(4.78, 0.16, 6.3);
+const faceL = new THREE.PointLight(0xffe0c0, 0, 6, 1.5); scene.add(faceL);
+
+// ---------------------------------------------------------------- iluminación por hora
+const PRE = {
+  tarde: { sky: [0x2a3450, 0xb86a40, 0xf0a050], sun: 0xffa860, sunI: 2.6, sunPos: [120, 30, 20], hemi: [0xffd0a0, 0x4a3a30, 0.6], fog: [0xd08a50, 0.0028], lamps: 0.15, win: 0.35, exp: 1.0 },
+  noche: { sky: [0x04060c, 0x0e1424, 0x3a2e2a], sun: 0x6a7aa8, sunI: 0.25, sunPos: [-40, 60, 30], hemi: [0x3a4a6a, 0x1a1410, 0.45], fog: [0x1a1418, 0.012], lamps: 1, win: 1.1, exp: 1.0 },
+  dia: { sky: [0x5a86c0, 0x9ab4d0, 0xd8d4c8], sun: 0xfff2e0, sunI: 2.8, sunPos: [60, 90, 50], hemi: [0xdce8f8, 0x6a6458, 0.9], fog: [0xc8c4bc, 0.008], lamps: 0, win: 0.0, exp: 1.0 },
+};
+function setTime(p) {
+  const u = sky.material.uniforms; u.cTop.value.set(p.sky[0]); u.cMid.value.set(p.sky[1]); u.cHor.value.set(p.sky[2]);
+  u.sunCol.value.set(p === PRE.noche ? 0x000000 : p.sun);
+  u.sunDir.value.set(...p.sunPos).normalize();
+  sunL.color.set(p.sun); sunL.intensity = p.sunI; sunL.position.set(...p.sunPos); sunL.target.position.set(0, 0, 0);
+  hemi.color.set(p.hemi[0]); hemi.groundColor.set(p.hemi[1]); hemi.intensity = p.hemi[2];
+  scene.fog.color.set(p.fog[0]); scene.fog.density = p.fog[1];
+  for (const l of lamps) { l.bulb.material.emissiveIntensity = 3 * p.lamps; l.halo.material.opacity = 0.6 * p.lamps; l.pl.intensity = 18 * p.lamps; }
+  for (const b of blds) b.traverse(o => { if (o.isMesh && Array.isArray(o.material)) for (const m of o.material) if (m.emissiveMap) m.emissiveIntensity = p.win; });
+  smog.visible = p !== PRE.noche;
+}
+// ---------------------------------------------------------------- tomas
+const cams = {
+  m02: { char: true, cam(u) { return { pos: [lerp(-3.2, -2.8, u), 1.25, lerp(6.4, 5.8, u)], tgt: [-0.2, 1.1, 1.0], fov: 46, focus: 4.4, ap: 0.025, hand: 0.01 }; } },
+  m05: { cam(u) { return { pos: [lerp(-70, -48, u), lerp(58, 50, u), lerp(40, 30, u)], tgt: [lerp(60, 70, u), 6, lerp(-10, -14, u)], fov: 50, focus: 80, ap: 0.0, hand: 0.05 }; } },
+  m06: { cam(u) { const k = smooth(u); return { pos: [lerp(-24, -12, k), lerp(32, 17.5, k), lerp(28, 20, k)], tgt: [lerp(10, 6, k), lerp(8, 10, k), lerp(4, 10, k)], fov: 50, focus: 18, ap: 0.0, hand: 0.03 }; } },
+  m07: { char: true, cam(u) { return { pos: [lerp(-8.3, -8.0, u), 0.16 + 5.6 + 1.45, lerp(9.7, 9.55, u)], tgt: [-5.0, 0.16 + 5.6 + 1.2, 9.05], fov: 50, focus: 2.2, ap: 0.025, hand: 0.006 }; } },
+  m20: { cam(u) { pat1.group.updateMatrixWorld(true); const c = new THREE.Vector3(-0.35, 1.17, 0.9).applyMatrix4(pat1.group.matrixWorld); return { pos: [c.x + lerp(-0.9, -0.55, u), 1.5, c.z + lerp(1.7, 1.2, u)], tgt: [c.x, c.y - 0.02, c.z], fov: 42, focus: lerp(1.9, 1.35, u), ap: 0.04, hand: 0.006 }; } },
+  m21: { cam(u) { return { pos: [lerp(8.5, 8.0, u), 1.6, lerp(-2.0, 0.5, u)], tgt: [-5, lerp(9, 11, u), 12], fov: 52, focus: 16, ap: 0.0, hand: 0.01 }; } },
+  m26: { char: true, cam(u) { return { pos: [lerp(1.0, 1.25, u), 1.35, lerp(12.4, 11.8, u)], tgt: [4.1, 1.05, 5.4], fov: 40, focus: 6.0, ap: 0.025, hand: 0.01 }; } },
+};
+const TIME = { m02: 'noche', m20: 'noche', m05: 'tarde', m06: 'tarde', m07: 'tarde', m21: 'dia', m26: 'dia' };
+let curT = null;
+run(ctx, cams, (t, sh, u, lin) => {
+  const id = sh.id;
+  if (curT !== TIME[id]) { curT = TIME[id]; setTime(PRE[curT]); }
+  for (const n in A) A[n].visible = false;
+  faceL.intensity = 0; RM.visible = id === 'm07';
+  pat1.group.visible = id === 'm02' || id === 'm20' || id === 'm26'; pat2.group.visible = id === 'm26' || id === 'm02';
+  pat1.update(t, curT === 'dia' ? 0.55 : id === 'm20' ? 0.6 : 1); pat2.update(t + 0.3, curT === 'dia' ? 0.55 : 1);
+  sk.visible = id === 'm20';
+  if (id === 'm02') { A.policia_a.visible = true; A.policia_a.group.position.set(lerp(-0.4, -0.9, lin), 0, lerp(2.5, 3.1, lin)); faceL.position.set(-1.6, 1.8, 4.2); faceL.intensity = 2.2;
+    pat1.group.position.set(1.6, 0, -2); pat1.group.rotation.y = 0.12; pat2.group.position.set(-1.6, 0, -9); pat2.group.rotation.y = 0.0; }
+  if (id === 'm20') { pat1.group.position.set(1.6, 0, -2); pat1.group.rotation.y = 0.12; faceL.position.set(0.2, 2.2, 1.0); faceL.intensity = 1.2; }
+  if (id === 'm07') { A.viejita_riega.visible = true; faceL.position.set(-7.0, 7.4, 10.4); faceL.intensity = 2.0; }
+  if (id === 'm26') {                                            // llegan dos patrullas y se detienen junto a la esquina
+    const k = smooth(Math.min(1, lin / 0.55));
+    pat1.group.position.set(2.0, 0, lerp(-12, 2.6, k)); pat1.group.rotation.y = 0.0;
+    pat2.group.position.set(lerp(-20, -2.2, smooth(Math.min(1, (lin - 0.1) / 0.6))), 0, 8.8); pat2.group.rotation.y = Math.PI / 2 + 0.15;
+    A.enf_detenida.visible = A.policia_b.visible = A.policia_c.visible = true;
+    faceL.position.set(2.6, 2.2, 8.6); faceL.intensity = 1.5;
+  }
+  smog.update(t);
+});
+</script></body></html>
