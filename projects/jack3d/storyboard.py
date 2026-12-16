@@ -159,6 +159,137 @@ s = S["j05"]
 s.ambient = "drip"
 s.sfx(0.0, "cascos", -26)
 s.sfx(0.0, "carreta", -29)
+s = S["j06"]                                                     # el farolero enciende el farol
+s.ambient = "wind"
+s.sfx(0.2, "step", -30)
+s.sfx(9.85 - s.start, "fosforo", -26)
+s.sfx(9.9 - s.start, "fuego", -29)
+s.sfx(1.6, "campana_iglesia", -31)
+v.SUB_Y.append((s.start, s.end, 0.33))
+# 3. CINCO MUJERES: cinco callejones vacíos + contador 1…5 + silbato lejano
+for i, k in enumerate(["j07", "j08", "j09", "j10", "j11"]):
+    s = S[k]
+    counter(s, 0.0, s.dur, i + 1)
+    s.ambient = "tension_fria"
+    s.sfx(0.0, "whoosh", -30)
+    s.sfx(0.05, "tick", -27)
+S["j07"].sfx(0.4, "drip", -30)
+S["j08"].sfx(0.2, "ropa", -30)
+S["j09"].sfx(0.3, "step", -30)
+S["j10"].sfx(0.6, "silbato", -30)                                # silbato de policía lejano
+S["j11"].sfx(0.15, "creak", -27)                                 # la puerta cruje
+s = S["j12"]                                                     # el policía corre
+s.ambient = "wind"
+s.sfx(0.0, "silbato", -26)
+s.sfx(0.05, "footsteps", -26)
+s.sfx(1.2, "silbato", -28)
+v.SUB_Y.append((s.start, s.end, 0.72))
+# 4. PÁNICO Y LA CARTA
+s = S["j13"]
+s.ambient = "multitud"
+s.sfx(0.1, "papel", -27)
+s.sfx(0.0, "whoosh", -30)
+v.SUB_Y.append((s.start, s.end, 0.72))
+s = S["j14"]
+s.ambient = "room"
+s.sfx(0.0, "swish", -29)
+s.sfx(0.42, "papel", -24)
+S["j15"].ambient = "room"
+S["j15"].sfx(0.1, "papel", -27)
+S["j15"].sfx(0.6, "tick", -30)
+v.SUB_Y.append((S["j15"].start, S["j15"].end, 0.72))
+s = S["j16"]
+s.ambient = "room"
+s.sfx(0.1, "rasgar", -26)
+s.sfx(0.5, "papel", -24)
+S["j17"].ambient = "room"
+S["j17"].sfx(0.1, "papel", -29)
+s = S["j18"]                                                     # la firma aparece en rojo
+s.ambient = "tension_fria"
+s.sfx(0.15, "pluma", -24)
+s.sfx(0.0, "golpe_grave", -20)
+big_text(s, 0.0, s.dur, ["JACK EL", "DESTRIPADOR"], y=0.2, size=128, cols=[BLANCO, AMARILLO])
+v.SUB_Y.append((s.start, s.end, 0.72))
+# 5. DESDE EL INFIERNO
+s = S["j19"]
+s.ambient = "tension_fria"
+s.sfx(0.2, "papel", -28)
+s.sfx(0.0, "fuego", -31)
+s = S["j20"]
+s.ambient = "tension_fria"
+s.sfx(34.97 - s.start, "vela_apagar", -22)                       # la vela se apaga; luego medio segundo de silencio
+s.sfx(34.4 - s.start, "subboom", -24)
+v.SUB_Y.append((s.start, s.end, 0.76))
+# 6. LOS SOSPECHOSOS
+s = S["j21"]
+s.ambient = "room"
+s.sfx(0.0, "tick", -29)
+s.sfx(0.8, "papel", -29)
+v.SUB_Y.append((s.start, s.end, 0.74))
+for k in ("j22", "j23", "j24"):
+    S[k].ambient = "tension_fria"
+    S[k].sfx(0.0, "whoosh", -29)
+    S[k].sfx(0.05, "golpe_grave", -24)
+    v.SUB_Y.append((S[k].start, S[k].end, 0.76))
+s = S["j25"]                                                     # amanecer: el farolero apaga el farol
+s.ambient = "wind"
+s.sfx(43.25 - s.start, "linterna_off", -26)
+s.sfx(0.3, "campana_iglesia", -30)
+s = S["j26"]                                                     # él desapareció
+s.ambient = "wind"
+s.sfx(0.0, "footsteps", -28)
+s.sfx(44.28 - s.start, "golpe_grave", -18)
+s.sfx(1.0, "whoosh_rev", -27)
+# 7. EL CHAL Y EL ADN
+s = S["j27"]
+s.ambient = "hum"
+s.sfx(0.0, "whoosh", -29)
+s.sfx(0.3, "click", -28)
+S["j28"].ambient = "hum"
+S["j28"].sfx(0.2, "ropa", -26)
+S["j29"].ambient = "hum"
+S["j29"].sfx(0.0, "neon", -27)
+S["j30"].ambient = "hum"
+S["j30"].sfx(0.6, "click", -26)
+S["j30"].sfx(1.0, "drop", -27)
+s = S["j31"]
+s.ambient = "hum"
+s.sfx(0.0, "typing", -29)
+s.sfx(0.1, "sparkle", -29)
+big_text(s, 0.0, s.dur, ["UN CHAL · ADN"], y=0.2, size=118, cols=[AMARILLO])
+s = S["j32"]                                                     # Aaron Kosminski
+s.ambient = "wind"
+s.sfx(0.0, "golpe_grave", -22)
+s.sfx(0.3, "tijeras", -30)
+v.SUB_Y.append((s.start, s.end, 0.3))
+s = S["j33"]                                                     # el manicomio
+s.ambient = "viento_alto"
+s.sfx(0.0, "whoosh", -28)
+s.sfx(1.08, "metal", -28)
+# 8. ERRORES
+s = S["j34"]
+s.ambient = "hum"
+s.sfx(0.0, "glitch", -22)
+s.sfx(0.0, "static", -28)
+s.sfx(60.7 - s.start, "glitch", -22)
+v.SUB_Y.append((s.start, s.end, 0.75))
+s = S["j35"]
+s.ambient = "hum"
+s.sfx(0.3, "papel", -29)
+v.SUB_Y.append((s.start, s.end, 0.74))
+s = S["j36"]
+s.ambient = "drone"
+s.sfx(0.0, "whoosh", -29)
+s.sfx(1.2, "golpe_grave", -21)
+v.SUB_Y.append((s.start, s.end, 0.76))
+# 9. CIERRE
+s = S["j37"]
+s.ambient = "tension_fria"
+big_text(s, 0.0, s.dur, ["¿FUE ÉL?"], y=0.24, size=150, cols=[AMARILLO])
+v.SUB_Y.append((s.start, s.end, 0.72))
+s.sfx(65.2 - s.start, "neon", -24)                               # el farol parpadea
+s.sfx(65.62 - s.start, "golpe_grave", -18)
+s.sfx(65.62 - s.start, "subboom", -22)
 
 if __name__ == "__main__":
     args = sys.argv[1:]
