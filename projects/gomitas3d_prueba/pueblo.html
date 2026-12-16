@@ -1,0 +1,222 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// PRUEBA "Gomitas 3D": nuestros personajes como modelos 3D reales (engine3d/lib/gomita3d.js) en un pueblo
+// al atardecer: camino de tierra, pasto seco, cercas de madera, casa de adobe con ventana encendida, postes de luz,
+// árboles secos y cerros. Sol bajo con sombras largas reales, polvo en el aire, niebla cálida.
+import { THREE, rng, clamp, smooth, lerp, mat, emis, box, canvasTex, skyDome, envFromSky, hills, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { gomita, NEUTRAL, mix, blendAll, idlePose, walkPose, wavePose, pointPose, scaredPose, shrugPose, blinkAt, STRIDE } from '/engine3d/lib/gomita3d.js';
+
+const ctx = await stage('gomitas3d_prueba', 'pueblo', { exposure: 1.05, bloom: [0.5, 0.55, 0.85], near: 0.05 });
+const { scene, camera } = ctx;
+const R = rng(77);
+const SUN = new THREE.Vector3(-0.6, 0.11, -1).normalize();
+const sky = skyDome([0x1c2860, 0x8a4a6a, 0xffa050], SUN, 0xffb070); scene.add(sky);
+scene.environment = envFromSky(ctx.renderer, sky);
+scene.fog = new THREE.FogExp2(0xc4805c, 0.0075);
+
+// ---------------------------------------------------------------- luz
+const sun = new THREE.DirectionalLight(0xffb070, 3.4);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 140 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.025;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0x8c90c8, 0x7a4026, 0.85));
+const fill = new THREE.DirectionalLight(0x9aa4d8, 0.55); fill.position.set(3, 4, 10); scene.add(fill);
+const aimSun = (x, z) => { sun.target.position.set(x, 0, z); sun.position.copy(sun.target.position).addScaledVector(SUN, 60); sun.target.updateMatrixWorld(); };
+
+// ---------------------------------------------------------------- suelo y camino
+const noiseTex = (seed, base, spots, rep, n = 9000, ruts = false) => {
+  const r = rng(seed);
+  const t = canvasTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { const c = spots[Math.floor(r() * spots.length)]; g.fillStyle = c;
+      const s = 1 + r() * (i < 400 ? 22 : 4); g.globalAlpha = i < 400 ? 0.12 : 0.5; g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.5 + r() * 0.6), r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    if (ruts) for (const x of [0.3, 0.7]) { const gr = g.createLinearGradient((x - 0.09) * w, 0, (x + 0.09) * w, 0);
+      gr.addColorStop(0, 'rgba(60,30,15,0)'); gr.addColorStop(0.5, 'rgba(60,30,15,0.35)'); gr.addColorStop(1, 'rgba(60,30,15,0)'); g.fillStyle = gr; g.fillRect((x - 0.09) * w, 0, 0.18 * w, h); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t;
+};
+const gGeo = new THREE.PlaneGeometry(320, 320, 160, 160);
+{ const p = gGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
+    const far = smooth((Math.abs(x) - 4) / 10);
+    p.setZ(i, far * (Math.sin(x * 0.11) * 0.9 + Math.sin(y * 0.07 + x * 0.05) * 1.2 + Math.sin(x * 0.4 + y * 0.3) * 0.25)); }
+  gGeo.computeVertexNormals(); }
+const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ map: noiseTex(3, '#9a6a44', ['#7a4a2c', '#b0825a', '#6a4028', '#c09068', '#5a5a30'], [60, 60]), roughness: 0.97 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 220), new THREE.MeshStandardMaterial({ map: noiseTex(5, '#b88a62', ['#8a5e3c', '#d0a47a', '#a07048', '#6a4630', '#e0b890'], [1, 50], 14000, true), roughness: 0.95, transparent: false }));
+road.rotation.x = -Math.PI / 2; road.position.set(0, 0.012, -80); road.receiveShadow = true; scene.add(road);
+
+// ---------------------------------------------------------------- pasto seco (instanciado)
+{ const blade = new THREE.ConeGeometry(0.018, 0.42, 3); blade.translate(0, 0.21, 0);
+  const N = 16000, m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ roughness: 0.9 }), N);
+  const d = new THREE.Object3D(), c = new THREE.Color();
+  const cols = [0xd8a850, 0xc08a3a, 0xe8c070, 0xa07a3a, 0x8a8a40, 0xb89a50];
+  let k = 0;
+  while (k < N) {
+    const side = R() < 0.5 ? -1 : 1, x = side * (2.3 + Math.pow(R(), 1.6) * 16), z = -70 + R() * 82;
+    const tufts = 4 + Math.floor(R() * 6), s = 0.5 + R() * 1.1;
+    for (let j = 0; j < tufts && k < N; j++, k++) {
+      d.position.set(x + (R() - 0.5) * 0.25, 0, z + (R() - 0.5) * 0.25);
+      d.rotation.set((R() - 0.5) * 0.7, R() * 6, (R() - 0.5) * 0.7); d.scale.set(1, s * (0.6 + R() * 0.6), 1); d.updateMatrix();
+      m.setMatrixAt(k, d.matrix); c.setHex(cols[Math.floor(R() * cols.length)]); m.setColorAt(k, c);
+    }
+  }
+  m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+
+// ---------------------------------------------------------------- cercas
+const wood = new THREE.MeshStandardMaterial({ map: noiseTex(9, '#6a4a32', ['#4a3020', '#7a5a3a', '#3a2418'], [1, 4], 3000), roughness: 0.9 });
+for (const sx of [-1, 1]) for (let z = -46; z < 10; z += 2.4) {
+  if (R() < 0.08) continue;
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.25, 7), wood);
+  p.position.set(sx * 2.85 + (R() - 0.5) * 0.08, 0.6, z); p.rotation.set((R() - 0.5) * 0.12, R() * 3, (R() - 0.5) * 0.12); p.castShadow = p.receiveShadow = true; scene.add(p);
+  for (const y of [0.45, 0.95]) if (R() > 0.12) { const r = box(0.05, 0.08, 2.45, wood, sx * 2.85, y + (R() - 0.5) * 0.05, z + 1.2); r.rotation.x = (R() - 0.5) * 0.06; scene.add(r); }
+}
+
+// ---------------------------------------------------------------- casa de adobe
+function adobe(x, z, ry, { w = 7, h = 2.9, d = 4.6, lit = true } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const wallT = canvasTex(512, 256, (c, W, H) => { c.fillStyle = '#c8865a'; c.fillRect(0, 0, W, H);
+    const r = rng(x * 13); for (let i = 0; i < 1600; i++) { c.fillStyle = ['#b47048', '#d8986a', '#a8603c', '#e0aa7a'][i % 4]; c.globalAlpha = 0.35; c.fillRect(r() * W, r() * H, 2 + r() * 6, 2 + r() * 4); }
+    c.globalAlpha = 0.5; c.strokeStyle = '#8a4a2a'; c.lineWidth = 2;               // ladrillos donde se cayó el enjarre
+    for (const [px, py] of [[60, 170], [380, 60], [300, 190]]) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) c.strokeRect(px + i * 22 + (j % 2) * 11, py + j * 11, 22, 11);
+    c.globalAlpha = 1; const gr = c.createLinearGradient(0, H * 0.75, 0, H); gr.addColorStop(0, 'rgba(90,50,30,0)'); gr.addColorStop(1, 'rgba(90,50,30,0.5)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); });
+  const wm = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 });
+  g.add(box(w, h, d, wm, 0, h / 2, 0));
+  // techo de teja: dos aguas
+  const tileT = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#9a4a2a'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < W; i += 16) { const gr = c.createLinearGradient(i, 0, i + 16, 0); gr.addColorStop(0, '#6a2a18'); gr.addColorStop(0.5, '#c0623a'); gr.addColorStop(1, '#6a2a18'); c.fillStyle = gr; c.fillRect(i, 0, 16, H); }
+    for (let j = 0; j < H; j += 32) { c.fillStyle = 'rgba(40,10,5,0.5)'; c.fillRect(0, j, W, 3); } });
+  tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping; tileT.repeat.set(w / 1.2, 2);
+  const tm = new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.7 });
+  for (const s of [-1, 1]) { const r = box(w + 0.6, 0.08, d / 2 + 0.7, tm, 0, h + 0.42, s * (d / 4 + 0.15)); r.rotation.x = s * 0.36; g.add(r); }
+  g.add(box(w, 0.9, 0.1, wm, 0, h + 0.3, 0));
+  // puerta y ventanas al frente (+z local)
+  g.add(box(1.05, 2.05, 0.08, mat(0x3a2414, { roughness: 0.8 }), -1.2, 1.02, d / 2 + 0.03));
+  g.add(box(1.25, 0.12, 0.2, wood, -1.2, 2.12, d / 2 + 0.06));
+  const wl = new THREE.MeshStandardMaterial({ color: 0, emissive: lit ? 0xffa850 : 0x1a1410, emissiveIntensity: lit ? 2.2 : 1, roughness: 0.4 });
+  for (const wx of [1.1, 2.6]) { g.add(box(0.85, 0.85, 0.06, wl, wx, 1.55, d / 2 + 0.02, false));
+    g.add(box(1.0, 0.1, 0.18, wood, wx, 1.08, d / 2 + 0.06), box(0.05, 0.85, 0.08, wood, wx, 1.55, d / 2 + 0.07), box(0.85, 0.05, 0.08, wood, wx, 1.55, d / 2 + 0.07)); }
+  if (lit) { const L = new THREE.PointLight(0xffa050, 6, 7, 1.6); L.position.set(1.8, 1.6, d / 2 + 0.8); g.add(L); }
+  // macetas y cántaros junto a la puerta
+  const pot = (px, s) => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 14, 10), mat(0xa0482a, { roughness: 0.75 })); p.scale.y = 1.15; p.position.set(px, 0.22 * s, d / 2 + 0.35); p.castShadow = true; g.add(p); };
+  pot(-2.2, 1.1); pot(-2.65, 0.8); pot(0.1, 0.9);
+  return g;
+}
+adobe(-6.9, -6.5, Math.PI / 2, { lit: true });
+adobe(-7.5, -19, Math.PI / 2, { w: 6, lit: false });
+adobe(8.2, -14, -Math.PI / 2, { w: 8, d: 5, lit: true });
+adobe(-9, -34, Math.PI / 2.3, { w: 5, lit: true });
+
+// ---------------------------------------------------------------- postes de luz con cables
+const poles = [];
+for (let z = 6; z > -80; z -= 15) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 7.5, 8), wood); p.position.set(3.7, 3.75, z); p.rotation.z = (R() - 0.5) * 0.05; p.castShadow = true; scene.add(p);
+  scene.add(box(1.4, 0.1, 0.1, wood, 3.7, 7.1, z)); poles.push(z); }
+const cableM = new THREE.MeshBasicMaterial({ color: 0x1a1416 });
+for (let i = 0; i < poles.length - 1; i++) for (const dx of [-0.6, 0.6]) {
+  const a = new THREE.Vector3(3.7 + dx, 7.15, poles[i]), b = new THREE.Vector3(3.7 + dx, 7.15, poles[i + 1]), m = a.clone().lerp(b, 0.5); m.y -= 0.7;
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 16, 0.012, 4), cableM)); }
+
+// ---------------------------------------------------------------- árboles secos, piedras, cerros
+const bark = mat(0x3a2a22, { roughness: 1 });
+function deadTree(x, z, h, seed) {
+  const r = rng(seed), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const branch = (parent, len, rad, depth) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.6, rad, len, 6), bark); m.position.y = len / 2; m.castShadow = true;
+    const piv = new THREE.Group(); piv.add(m); parent.add(piv);
+    if (depth > 0) for (let i = 0; i < 2 + (r() < 0.4 ? 1 : 0); i++) {
+      const c = new THREE.Group(); c.position.y = len * (0.65 + r() * 0.35); c.rotation.set((r() - 0.5) * 1.4, r() * 6, (r() - 0.5) * 1.4); piv.add(c);
+      branch(c, len * (0.6 + r() * 0.2), rad * 0.6, depth - 1);
+    }
+    return piv;
+  };
+  branch(g, h * 0.4, 0.16 * h / 5, 4);
+}
+deadTree(-4.2, -12, 5.5, 4); deadTree(5.2, -26, 6.5, 8); deadTree(-12, -42, 7, 11); deadTree(4.6, -3.5, 4.8, 15);
+for (let i = 0; i < 40; i++) { const s = 0.1 + R() * 0.35, side = R() < 0.5 ? -1 : 1;
+  const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat(0x8a7a6a, { roughness: 1, flatShading: true })); rk.position.set(side * (2.3 + R() * 10), s * 0.4, -60 + R() * 70); rk.scale.y = 0.6; rk.rotation.set(R(), R(), R()); rk.castShadow = rk.receiveShadow = true; scene.add(rk); }
+scene.add(hills(rng(3), { w: 900, h: 60, depth: 120, color: 0x6a3a4a, z: -330 }));
+scene.add(hills(rng(9), { w: 700, h: 28, depth: 80, color: 0x8a4a3a, z: -200, rough: 0.6 }));
+
+// ---------------------------------------------------------------- polvo en el aire (partículas al contraluz)
+const dustT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,170,1)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const DN = 500, dpos = new Float32Array(DN * 3), dseed = [];
+for (let i = 0; i < DN; i++) dseed.push([(R() - 0.5) * 10, R() * 3, -12 + R() * 14, R() * 6]);
+const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ map: dustT, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc890 }));
+scene.add(dust);
+
+
+// ---------------------------------------------------------------- personajes
+const tono = gomita({ color: 0xff8a32, hat: 'vaquero', tie: 0xd8283a });
+const poli = gomita({ color: 0xffc634, hat: 'policia' });
+scene.add(tono.root, poli.root);
+
+// caminata de Toño: integra fase y posición (determinista por cuadro)
+const FREQ = 0.85, Z0 = -7.4;
+function tonoWalk(t) {
+  let ph = 0, z = Z0, w = 1; const dt = 1 / 240;
+  for (let s = 0; s < t; s += dt) { w = 1 - smooth((s - 3.0) / 0.7); ph += 2 * Math.PI * FREQ * w * dt; z += 2 * STRIDE * FREQ * w * dt; }
+  return { ph, z, w: 1 - smooth((t - 3.0) / 0.7) };
+}
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+
+function update(t) {
+  // --- Toño
+  const W = tonoWalk(t);
+  tono.root.position.set(0, 0, W.z);
+  const turnBody = ease(t, 6.3, 7.0) * 0.75;
+  tono.root.rotation.y = turnBody;
+  const scare = ease(t, 4.35, 4.6) * (1 - ease(t, 6.9, 7.4));
+  const look = ease(t, 3.85, 4.15);
+  let P = mix(idlePose(t), walkPose(W.ph), W.w);
+  P = mix(P, { ...P, headY: 0.65 * (1 - ease(t, 6.3, 7.0) * 0.8), headX: -0.06 }, look);
+  P = mix(P, { ...P, ...scaredPose(1), headY: P.headY }, scare * 0.9);
+  if (t > 7.4) P = mix(P, { ...P, ...shrugPose(1) }, ease(t, 7.4, 7.8) * (1 - ease(t, 8.5, 8.9)));
+  tono.pose(P);
+  const relief = ease(t, 7.0, 7.3);
+  tono.face({
+    look: t < 3.85 ? [Math.sin(t * 0.7) * 0.2, 0] : [lerp(0.9, 0.5, relief), lerp(0, 0.1, scare)],
+    blink: scare > 0.5 ? 0 : blinkAt(t, 1),
+    brow: relief > 0.5 ? 'worried' : scare > 0.2 ? 'raised' : t > 3.9 ? 'worried' : 'neutral',
+    mouth: relief > 0.5 ? (t > 7.5 ? 'open' : 'wavy') : scare > 0.2 ? 'o' : t > 3.9 ? 'flat' : 'smile',
+    pupil: scare > 0.2 && relief < 0.5 ? 0.7 : 1,
+  });
+  // --- Policía: entra por la derecha (lado +x) en g3, se detiene y saluda
+  poli.root.visible = t >= 5.6;
+  const pk = ease(t, 5.6, 6.6);
+  const px = lerp(2.9, 1.15, pk);
+  poli.root.position.set(px, 0, W.z + 0.25);
+  poli.root.rotation.y = lerp(-Math.PI / 2, -0.75, ease(t, 6.3, 6.9));
+  let Q = mix(idlePose(t + 2), walkPose((t - 5.6) * 2 * Math.PI * 1.0, 0.9), 1 - ease(t, 6.4, 6.8));
+  Q = mix(Q, { ...Q, ...wavePose(t, 1) }, ease(t, 6.7, 7.0) * (1 - ease(t, 8.2, 8.5)));
+  Q = mix(Q, { ...Q, headY: -0.2, headZ: 0.08 }, ease(t, 6.6, 7.0));
+  poli.root.position.y = 0;
+  poli.pose(Q);
+  poli.face({ look: [-0.6, 0], blink: blinkAt(t, 2), brow: 'neutral', mouth: t > 6.8 ? 'open' : 'smile' });
+  // --- ambiente
+  aimSun(0.5, W.z);
+  const p = dust.geometry.attributes.position;
+  for (let i = 0; i < DN; i++) { const [x, y, z, s] = dseed[i];
+    p.setXYZ(i, x + Math.sin(t * 0.3 + s) * 0.4 + t * 0.12, y + Math.sin(t * 0.5 + s * 2) * 0.15, z + W.z + 3); }
+  p.needsUpdate = true;
+}
+
+const zc = t => tonoWalk(t).z;
+run(ctx, {
+  // g1: dolly hacia atrás a ras de suelo; Toño camina hacia nosotros, sombra larga hacia la cámara
+  g1: { char: true, cam: (u, t) => { const z = zc(t); return { pos: [lerp(0.9, 0.55, u), lerp(0.42, 0.55, u), z + lerp(3.9, 3.1, u)], tgt: [0.05, 1.02, z], fov: 50, focus: lerp(3.9, 3.1, u), ap: 0.035, hand: 0.012 }; } },
+  // g2: plano medio, push-in; voltea y se asusta
+  g2: { char: true, cam: (u, t) => { const z = zc(t); return { pos: [lerp(-0.75, -0.55, u), lerp(1.2, 1.28, u), z + lerp(2.6, 2.05, u)], tgt: [0.1, 1.22, z], fov: 38, focus: lerp(2.6, 2.05, u), ap: 0.03, hand: 0.01 }; } },
+  // g3: dos personajes; arco lento alrededor
+  g3: { char: true, cam: (u, t) => { const z = zc(t), c = [0.58, 1.05, z + 0.1], a = lerp(-0.4, -0.08, u), r = lerp(4.7, 4.3, u);
+    return { pos: [c[0] + Math.sin(a) * r, lerp(1.05, 1.2, u), c[2] + Math.cos(a) * r], tgt: c, fov: 46, focus: r, ap: 0.03, hand: 0.012 }; } },
+}, update);
+</script>
+</body></html>

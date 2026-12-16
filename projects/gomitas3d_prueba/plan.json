@@ -1,0 +1,5 @@
+{"fps": 30, "duration": 9.0, "shots": [
+ {"id": "g1", "set": "pueblo", "t0": 0.0, "t1": 3.2, "desc": "Toño (gomita naranja, sombrero vaquero) camina por el camino de tierra al atardecer; dolly hacia atrás a ras de suelo"},
+ {"id": "g2", "set": "pueblo", "t0": 3.2, "t1": 5.6, "desc": "Plano medio: se detiene, voltea, parpadea y se asusta; push-in lento"},
+ {"id": "g3", "set": "pueblo", "t0": 5.6, "t1": 9.0, "desc": "El policía (gomita amarilla) lo saluda desde la cerca; Toño voltea; cámara en arco"}
+]}
