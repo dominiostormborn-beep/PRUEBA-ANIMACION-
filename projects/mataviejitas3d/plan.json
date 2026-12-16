@@ -154,14 +154,14 @@
    "set": "edificio",
    "t0": 38.26,
    "t1": 40.06,
-   "desc": "Pasillo de día: una puerta entreabierta, una taza en el suelo del recibidor, silencio"
+   "desc": "Pasillo de día: una puerta entreabierta con la lámpara encendida adentro; el foco parpadea"
   },
   {
    "id": "m23",
    "set": "edificio",
    "t0": 40.06,
    "t1": 41.8,
-   "desc": "Un inquilino joven sube la escalera con su bolsa del mandado"
+   "desc": "Un inquilino joven sube la escalera"
   },
   {
    "id": "m24",
@@ -210,7 +210,7 @@
    "set": "arena",
    "t0": 51.5,
    "t1": 53.56,
-   "desc": "Primer plano de la máscara rosa con detalles negros bajo el reflector"
+   "desc": "Las manos de la luchadora levantan la máscara rosa con detalles negros hacia el reflector"
   },
   {
    "id": "m31",

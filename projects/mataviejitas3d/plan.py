@@ -49,8 +49,8 @@ SHOTS = [
     ("m20", "ciudad", 34.4, "Patrulla de noche con el retrato hablado en el parabrisas, luces rojas y azules"),
     # 6. ENERO 2006
     ("m21", "ciudad", w("hasta enero"), "Edificio de departamentos de día · ENERO 2006"),
-    ("m22", "edificio", w("una mujer de") , "Pasillo de día: una puerta entreabierta, una taza en el suelo del recibidor, silencio"),
-    ("m23", "edificio", w("su casa") - 0.4, "Un inquilino joven sube la escalera con su bolsa del mandado"),
+    ("m22", "edificio", w("una mujer de") , "Pasillo de día: una puerta entreabierta con la lámpara encendida adentro; el foco parpadea"),
+    ("m23", "edificio", w("su casa") - 0.4, "Un inquilino joven sube la escalera"),
     ("m24", "edificio", 41.8, "Desde la escalera: alguien sale por la puerta al fondo del pasillo (de espaldas)"),
     ("m25", "edificio", 43.3, "El inquilino, con cara de sospecha, llama desde su celular"),
     ("m26", "ciudad", w("la detuvieron"), "Esquina de día: patrullas llegan con sirenas; dos policías detienen a la figura (sin violencia)"),
@@ -58,7 +58,7 @@ SHOTS = [
     ("m27", "arena", w("se llamaba"), "Arena de lucha libre: reflectores, cuerdas y público en sombras"),
     ("m28", "arena", 48.36, "La luchadora enmascarada camina por el pasillo hacia el ring, de espaldas"),
     ("m29", "arena", 49.9, "La luchadora sube al ring entre las cuerdas, de espaldas, bajo los reflectores"),
-    ("m30", "arena", w("con máscara") - 0.1, "Primer plano de la máscara rosa con detalles negros bajo el reflector"),
+    ("m30", "arena", w("con máscara") - 0.1, "Las manos de la luchadora levantan la máscara rosa con detalles negros hacia el reflector"),
     ("m31", "arena", w("la dama") - 0.3, "La máscara cae a la lona del ring · LA DAMA DEL SILENCIO"),
     # 8. LA SENTENCIA
     ("m32", "tribunal", w("la sentenciaron"), "Tribunal: el mazo del juez golpea · 17 CASOS"),
