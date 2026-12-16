@@ -1,0 +1,28 @@
+{
+ "name": "vecina1",
+ "facing": -1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hat": "panuelo:5A4A3A",
+  "body_color": 4284107352,
+  "legs_color": 4282003512,
+  "garment": "vestido:5A4A58/B8B0A0",
+  "seed": 32
+ },
+ "actions": [
+  [
+   21.15,
+   22.9,
+   "pose",
+   {
+    "name": "scared",
+    "fade": 0.18,
+    "extra": {
+     "look_x": -0.6,
+     "look_y": 0.3
+    }
+   }
+  ]
+ ]
+}

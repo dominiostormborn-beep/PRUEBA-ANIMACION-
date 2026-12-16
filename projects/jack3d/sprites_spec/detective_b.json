@@ -1,0 +1,30 @@
+{
+ "name": "detective_b",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hat": "bombin:1E1C1A",
+  "hair": "corto_h:#6A5A4A",
+  "body_color": 4281217592,
+  "legs_color": 4280427562,
+  "garment": "abrigo:2E3238",
+  "neckwear": "corbata:negro",
+  "seed": 52
+ },
+ "actions": [
+  [
+   35.35,
+   37.7,
+   "pose",
+   {
+    "name": "think",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.8,
+     "look_y": -0.3
+    }
+   }
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "name": "cientifica",
+ "facing": -1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hair": "largo:#5A3A20",
+  "body_color": 4293455084,
+  "legs_color": 4282003512,
+  "garment": "abrigo:E8ECEC",
+  "seed": 72
+ },
+ "actions": [
+  [
+   60.05,
+   62.1,
+   "pose",
+   {
+    "name": "shrug",
+    "fade": 0.18,
+    "extra": {
+     "look_x": -0.8
+    }
+   }
+  ]
+ ]
+}

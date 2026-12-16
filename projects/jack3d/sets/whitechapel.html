@@ -82,32 +82,270 @@ const fogHook = fogSheets(R, { n: 5, w: 6, d: 30, y0: 0.2, y1: 2.6, x: 0, z: -10
 const jack = await ctx.actor('jack_a', 1.85, { fill: 0.05, rim: 2.6, rimMax: 1.6 });
 jack.mesh.material.transparent = true; jack.mesh.material.alphaTest = 0.04;   // se disuelve sin recortarse de golpe
 
+// ================================================================ resto de las tomas de la calle
+const iron = mat(0x141614, { roughness: 0.5, metalness: 0.6 });
+const wood = mat(0x2a1c12, { roughness: 0.75 });
+const stone = mat(0x5a5850, { roughness: 0.85 });
+function floor(w, len, seed, z = 0) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, len), cobbleMat([w / 2.4, len / 2.4], seed)); f.rotation.x = -Math.PI / 2; f.position.z = z; f.receiveShadow = true; return f; }
+function wallX(R2, len, h, tone, seed, side, litProb = 0.25) { return alleyWall(R2, len, h, { tone, seed, litProb, side }); }   // muro a lo largo de Z
+function wallZ(R2, len, h, tone, seed, litProb = 0.25) { const w = alleyWall(R2, len, h, { tone, seed, litProb, side: 1 }); w.rotation.y = -Math.PI / 2; return w; }  // muro a lo largo de X, ventanas hacia +Z
+function glowAt(x, y, z, sx, sy, col, op) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.set(sx, sy, 1); s.position.set(x, y, z); return s; }
+// muro a lo largo de X (fachada hacia +Z) con un hueco (puerta o escaparate) de ancho hw y alto hh desde hy
+function holeWall(len, h, hw, hh, hy, tone, seed) {
+  const g = new THREE.Group(), m = brickMat(tone, seed, [2, 2]), side = (len - hw) / 2;
+  g.add(box(side, h, 0.6, m, -(hw / 2 + side / 2), h / 2, 0), box(side, h, 0.6, m, hw / 2 + side / 2, h / 2, 0), box(hw, h - hy - hh, 0.6, m, 0, (hy + hh + h) / 2, 0));
+  if (hy > 0) g.add(box(hw, hy, 0.6, m, 0, hy / 2, 0));
+  const lit = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 1.3 }), dark = mat(0x0a0c10, { roughness: 0.1, metalness: 0.6 }), trim = mat(0x5a544a);
+  for (const x of [-3.4, -1.6, 1.6, 3.4]) for (const y of [4.6, 7.4]) if (y < h - 1) g.add(box(0.8, 1.3, 0.06, (x * y) % 3 > 2 ? lit : dark, x, y, 0.31, false), box(1.0, 0.08, 0.12, trim, x, y - 0.7, 0.33, false));
+  return g;
+}
+const corners = {};
+function corner(id, X) { const g = new THREE.Group(); g.position.set(X, 0, 0); g.visible = false; scene.add(g); corners[id] = g; return g; }
+const flick = [];    // faroles que parpadean con el gas
+
+// ---------------------------------------------------------------- j06: el farolero enciende un farol de la calle principal
+const LZ6 = -12.6;
+const lamp6 = gasLamp({ height: 2.62, intensity: 14, distance: 11 }); lamp6.group.position.set(3.25, 0.14, LZ6); scene.add(lamp6.group);
+const pool6 = lampPool(0xffb860, 1.6, 5, 0.5); pool6.position.set(2.2, 0.02, LZ6 + 2.0); scene.add(pool6);
+const tipL = new THREE.PointLight(0xffb050, 2.2, 4, 1.6); scene.add(tipL);
+const farA = await ctx.actor('farolero_a', 1.93, { fill: 0.22, rim: 2.0, rimMax: 1.2 });
+farA.group.position.set(2.66, 0.14, LZ6 + 0.25);
+const IGN = 9.85;                                   // la mecha toca el farol y prende
+
+// ---------------------------------------------------------------- j07: callejón 1, el arco de ladrillo
+{ const g = corner('j07', 150);
+  g.add(floor(3.8, 34, 31, -10));
+  const wl = wallX(R, 34, 11, [66, 30, 26], 32, 1, 0.15); wl.position.set(-2.2, 0, -10); g.add(wl);
+  const wr = wallX(R, 34, 11, [74, 34, 28], 33, -1, 0.2); wr.position.set(2.2, 0, -10); g.add(wr);
+  const bm = brickMat([70, 32, 28], 34, [2, 0.6]);
+  g.add(box(5.0, 1.8, 2.6, bm, 0, 4.4, -7.5), box(0.8, 3.6, 2.6, bm, -1.8, 1.8, -7.5), box(0.8, 3.6, 2.6, bm, 1.8, 1.8, -7.5));
+  for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8, b = box(0.34, 0.3, 2.62, bm, -Math.cos(a) * 1.45, 3.5 + Math.sin(a) * 0.32, -7.5); b.rotation.z = a - Math.PI / 2; g.add(b); }
+  const L = gasLamp({ height: 2.9, intensity: 10, distance: 9, bracket: true }); L.group.position.set(-1.65, 0, -6.0); g.add(L.group); flick.push(L);
+  const L2 = gasLamp({ height: 3.0, intensity: 16, distance: 14 }); L2.group.position.set(0.9, 0, -15); g.add(L2.group); flick.push(L2);
+  g.add(glowAt(0.4, 2.4, -17, 8, 6, 0xc8c080, 0.32));
+  for (const [x, z, w, d] of [[0.3, -2.5, 1.0, 0.5], [-0.6, -11, 1.2, 0.6]]) { const p = puddle(w, d); p.position.set(x, 0, z); g.add(p); }
+  for (const [x, z] of [[-0.9, -5], [0.6, -12.5]]) { const p = lampPool(0xffb860, 1.3, 4, 0.28); p.position.set(x, 0, z); g.add(p); }
+  g.add(fogSheets(R, { n: 4, w: 6, d: 30, y0: 0.2, y1: 2.4, x: 0, z: -10, color: 0x9a9670, opacity: 0.09 }));
+}
+// ---------------------------------------------------------------- j08: callejón 2, patio interior con ropa tendida
+const sheets8 = [];
+{ const g = corner('j08', 180);
+  g.add(floor(11, 14, 41, -5));
+  const wb = wallZ(R, 11, 12, [84, 38, 30], 42, 0.35); wb.position.set(0, 0, -11.2); g.add(wb);
+  const wl = wallX(R, 14, 12, [72, 34, 28], 43, 1, 0.3); wl.position.set(-5.5, 0, -5); g.add(wl);
+  const wr = wallX(R, 14, 10, [92, 44, 34], 44, -1, 0.3); wr.position.set(5.5, 0, -5); g.add(wr);
+  for (const [z, y] of [[-4.2, 3.4], [-7.4, 3.9]]) {
+    const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 11, 5), mat(0x2a2620)); ln.rotation.z = Math.PI / 2; ln.position.set(0, y, z); g.add(ln);
+    for (let x = -4.2; x < 4.2; x += 1.35 + R() * 0.5) { const w = 0.8 + R() * 0.5, h = 0.9 + R() * 0.8;
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat([0xf0ead8, 0xd8d0bc, 0xb8b8c0, 0xe8dcc0][Math.floor(R() * 4)], { side: THREE.DoubleSide, roughness: 0.95, emissive: 0x6a5434, transparent: true, opacity: 0.92 }));
+      s.geometry.translate(0, -h / 2, 0); s.position.set(x, y - 0.02, z); g.add(s); sheets8.push([s, R() * 6]); } }
+  const pump = new THREE.Group(); pump.add(box(0.35, 1.3, 0.35, iron, 0, 0.65, 0)); const sp = box(0.1, 0.1, 0.5, iron, 0, 1.1, 0.3); pump.add(sp);
+  pump.add(box(0.6, 0.3, 0.6, stone, 0, 0.15, 0.6)); pump.position.set(-2.6, 0, -8.6); g.add(pump);
+  for (const [x, z] of [[3.8, -9.5], [4.4, -8.6]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.85, 12), mat(0x3a2a1a)); b.position.set(x, 0.43, z); g.add(b); }
+  const L = gasLamp({ height: 2.8, intensity: 22, distance: 14, bracket: true }); L.group.position.set(-5.2, 0, -5.6); g.add(L.group); flick.push(L);
+  const win = new THREE.PointLight(0xffa050, 12, 11, 1.5); win.position.set(1.5, 2.6, -9.6); g.add(win);
+  g.add(glowAt(1.5, 2.0, -10.6, 4, 3, 0xffa050, 0.25));
+  { const p = puddle(1.6, 0.8); p.position.set(0.8, 0, -5.5); g.add(p); }
+  for (const [x, z] of [[1.6, -3.5], [-1.0, -2.0]]) { const p = lampPool(0xffa850, 2.2, 4, 0.45); p.position.set(x, 0, z); g.add(p); }
+  { const p = lampPool(0xffb860, 2.4, 5, 0.3); p.position.set(-3.4, 0, -6.5); p.rotation.z = Math.PI / 2; g.add(p); }
+  g.add(fogSheets(R, { n: 3, w: 12, d: 14, y0: 0.3, y1: 2.2, x: 0, z: -5, color: 0x9a9670, opacity: 0.08 }));
+}
+// ---------------------------------------------------------------- j09: callejón 3, escalera de piedra hacia un pasaje
+{ const g = corner('j09', 210);
+  g.add(floor(3.4, 10, 51, 0));
+  const top = floor(3.4, 14, 52, 0); top.position.set(0, 2.4, -16); g.add(top);
+  for (let i = 0; i < 12; i++) g.add(box(3.4, 0.2 * (i + 1), 0.42, stone, 0, 0.1 * (i + 1), -4.2 - i * 0.4));
+  const wl = wallX(R, 30, 12, [64, 30, 26], 53, 1, 0.2); wl.position.set(-2.0, 0, -9); g.add(wl);
+  const wr = wallX(R, 30, 12, [78, 36, 28], 54, -1, 0.15); wr.position.set(2.0, 0, -9); g.add(wr);
+  for (let i = 0; i <= 12; i += 2) g.add(box(0.04, 0.9, 0.04, iron, -1.5, 0.2 * i + 0.45, -4.2 - i * 0.4));
+  const rail = box(0.05, 0.05, 5.2, iron, -1.5, 0, -6.6); rail.position.y = 2.0; rail.rotation.x = Math.atan2(2.4, 4.8); g.add(rail);
+  const L = gasLamp({ height: 3.0, intensity: 18, distance: 13 }); L.group.position.set(0.8, 2.4, -11.5); g.add(L.group); flick.push(L);
+  const L2 = gasLamp({ height: 2.6, intensity: 7, distance: 7, bracket: true }); L2.group.position.set(-1.75, 0, -2.0); g.add(L2.group); flick.push(L2);
+  g.add(glowAt(0.3, 4.2, -18, 9, 6, 0xc8c080, 0.35));
+  { const wl9 = new THREE.PointLight(0xffa050, 5, 7, 1.5); wl9.position.set(1.3, 2.4, -5.5); g.add(wl9); g.add(box(0.06, 1.2, 0.8, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffa040, emissiveIntensity: 1.4 }), 1.68, 2.6, -5.5)); }
+  { const p = lampPool(0xffb860, 1.3, 3.5, 0.3); p.position.set(-0.8, 0.0, -1.5); g.add(p); }
+  g.add(fogSheets(R, { n: 3, w: 4, d: 14, y0: 2.6, y1: 4.0, x: 0, z: -15, color: 0x9a9670, opacity: 0.12 }));
+  g.add(fogSheets(R, { n: 2, w: 4, d: 10, y0: 0.2, y1: 1.0, x: 0, z: 0, color: 0x9a9670, opacity: 0.08 }));
+}
+// ---------------------------------------------------------------- j10: callejón 4, esquina con farol
+{ const g = corner('j10', 240);
+  g.add(floor(30, 30, 61, -8));
+  const fa = wallX(R, 14, 11, [86, 38, 30], 62, 1, 0.3); fa.position.set(-0.3, 0, -15); g.add(fa);          // fachada a lo largo de Z (mira a +X)
+  const fb = wallZ(R, 14, 11, [70, 32, 26], 63, 0.3); fb.position.set(-7.3, 0, -7.7); g.add(fb);              // fachada a lo largo de X (mira a +Z)
+  g.add(box(14, 11, 14, brickMat([60, 28, 24], 64, [4, 3]), -7.3, 5.5, -15.3));                               // la manzana
+  g.add(box(1.4, 0.14, 16, stone, 1.0, 0.07, -15), box(16, 0.14, 1.4, stone, -7.0, 0.07, -6.6));               // aceras
+  const L = gasLamp({ height: 3.3, intensity: 22, distance: 14 }); L.group.position.set(1.0, 0.14, -6.9); g.add(L.group); flick.push(L);
+  const L2 = gasLamp({ height: 3.3, intensity: 10, distance: 10, light: true }); L2.group.position.set(1.2, 0.14, -20); g.add(L2.group); flick.push(L2);
+  for (const [x, z, r] of [[2.2, -5.2, 0], [0.4, -3.8, Math.PI / 2]]) { const p = lampPool(0xffb860, 1.8, 5, 0.38); p.position.set(x, 0.02, z); p.rotation.z = r; g.add(p); }
+  { const p = puddle(1.4, 0.7); p.position.set(2.6, 0, -3.5); g.add(p); }
+  g.add(fogSheets(R, { n: 4, w: 30, d: 30, y0: 0.3, y1: 3.0, x: 0, z: -8, color: 0x9a9670, opacity: 0.08 }));
+}
+// ---------------------------------------------------------------- j11: callejón 5, puerta entreabierta con luz cálida
+const door11 = new THREE.Group();
+{ const g = corner('j11', 270);
+  g.add(floor(10, 14, 71, -2));
+  const wf = holeWall(10, 10, 1.12, 2.38, 0, [76, 34, 28], 72); wf.position.set(0, 0, -6.3); g.add(wf);
+  // el cuarto detrás de la puerta
+  const room = new THREE.Group(); room.position.set(0, 0, -7.9); g.add(room);
+  const roomM = mat(0x4a3424, { roughness: 0.9 });
+  room.add(box(0.1, 2.6, 2.6, roomM, -1.0, 1.3, -0.1), box(0.1, 2.6, 2.6, roomM, 1.0, 1.3, -0.1), box(2.1, 0.1, 2.6, roomM, 0, 2.6, -0.1), box(2.1, 0.06, 2.6, mat(0x3a2818), 0, 0.03, -0.1));
+  room.add(box(1.2, 2.3, 0.1, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa050, emissiveIntensity: 1.1 }), 0, 1.15, -1.3));
+  const inL = new THREE.PointLight(0xffa050, 9, 9, 1.4); inL.position.set(0.1, 1.6, -0.4); room.add(inL);
+  g.add(box(1.4, 0.16, 0.5, stone, 0, 0.08, -5.75));
+  const frameM = mat(0x2a1c12); g.add(box(0.12, 2.4, 0.2, frameM, -0.62, 1.2, -5.9), box(0.12, 2.4, 0.2, frameM, 0.62, 1.2, -5.9), box(1.36, 0.14, 0.2, frameM, 0, 2.45, -5.9));
+  door11.position.set(-0.56, 0, -6.0); g.add(door11);
+  const leaf = box(1.08, 2.32, 0.07, mat(0x3a2414, { roughness: 0.6 }), 0.54, 1.18, 0); door11.add(leaf);
+  door11.add(box(0.06, 0.06, 0.1, mat(0xb08a40, { metalness: 0.8, roughness: 0.3 }), 0.98, 1.1, 0.06));
+  const spill = lampPool(0xffa850, 1.2, 4.5, 0.75); spill.position.set(0.2, 0.03, -3.6); g.add(spill);
+  g.add(glowAt(0.15, 1.3, -6.2, 2.2, 3.2, 0xffa050, 0.35));
+  const L = gasLamp({ height: 2.8, intensity: 6, distance: 8, bracket: true }); L.group.position.set(2.6, 0, -5.95); L.group.rotation.y = -Math.PI / 2; g.add(L.group); flick.push(L);
+  for (const [x, z] of [[-2.5, -5.4], [-3.1, -5.3]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.28, 0.8, 12), mat(0x3a2a1a)); b.position.set(x, 0.4, z); g.add(b); }
+  g.add(fogSheets(R, { n: 3, w: 10, d: 14, y0: 0.2, y1: 2.0, x: 0, z: -2, color: 0x9a9670, opacity: 0.08 }));
+}
+// ---------------------------------------------------------------- j12: el policía corre por la calle con su linterna
+const poli = await ctx.actor('policia', 1.85, { fill: 0.25, rim: 2.2, rimMax: 1.3 });
+const poliL = new THREE.PointLight(0xffb860, 5, 6, 1.5); scene.add(poliL);
+const poliZ = t => lerp(-18.5, -27.5, clamp((t - 19.0) / 2.2));
+// ---------------------------------------------------------------- j13: la multitud lee los periódicos frente a los carteles
+function posterTex(lines) { return canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#d8d0b8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(80,60,30,0.18)'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * w, Math.random() * h, 30, 2);
+  g.fillStyle = '#16140f'; g.textAlign = 'center'; g.font = 'bold 34px Georgia, serif';
+  lines.forEach((l, i) => g.fillText(l, w / 2, 70 + i * 46)); g.fillRect(24, 180, w - 48, 4);
+  g.fillStyle = 'rgba(30,26,20,0.55)'; for (let y = 205; y < h - 20; y += 16) g.fillRect(26, y, w - 52 - (y % 3) * 18, 6); }); }
+const crowd = new THREE.Group(); scene.add(crowd);
+for (const [z, y, r] of [[-30.2, 2.15, 0.03], [-31.4, 2.0, -0.05], [-32.5, 2.2, 0.02], [-29.0, 1.95, -0.03]]) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.88), new THREE.MeshStandardMaterial({ map: posterTex(['WHITECHAPEL', 'MURDERS']), roughness: 0.9 }));
+  p.rotation.y = Math.PI / 2; p.rotation.x = r; p.position.set(-3.93, y, z); crowd.add(p); }
+const vec = [];
+for (const [n, alto, x, z] of [['vecino2', 1.72, -2.9, -32.2], ['vecina2', 1.62, -2.7, -29.6], ['vecina1', 1.6, -1.9, -31.5], ['vecino1', 1.74, -1.2, -30.2]]) {
+  const a = await ctx.actor(n, alto, { fill: 0.22, rim: 1.8, rimMax: 1.2 }); a.group.position.set(x, 0.14, z); vec.push(a); }
+const crowdL = new THREE.PointLight(0xffb860, 7, 7, 1.5); crowdL.position.set(0.4, 2.6, -29.5); crowd.add(crowdL);
+// ---------------------------------------------------------------- j25: amanecer, el farolero apaga los faroles
+const dawnSky = skyDome([0x2a3442, 0x6a7888, 0xc8b49a], new THREE.Vector3(0, 0.08, -1), 0xd8b890); dawnSky.visible = false; scene.add(dawnSky);
+const LZ25 = -61.2;
+const lamp25 = gasLamp({ height: 2.52, intensity: 8, distance: 8 }); lamp25.group.position.set(-3.2, 0.14, LZ25); scene.add(lamp25.group);
+const farB = await ctx.actor('farolero_b', 1.87, { fill: 0.3, rim: 1.2, rimMax: 0.9 });
+farB.group.position.set(-3.91, 0.14, LZ25 + 0.3);
+const OFF25 = 43.25;
+// ---------------------------------------------------------------- j26: la figura se aleja calle abajo y se disuelve en la niebla
+const jackB = await ctx.actor('jack_b', 1.85, { fill: 0.05, rim: 2.6, rimMax: 1.6 });
+jackB.mesh.material.transparent = true; jackB.mesh.material.alphaTest = 0.04;
+const jbZ = t => -33.5 - Math.max(0, t - 44.0) * 1.3;
+// ---------------------------------------------------------------- j32: la ventana de la barbería con la silueta del joven barbero
+{ const g = corner('j32', 300);
+  g.add(floor(10, 10, 81, 0));
+  const wf = holeWall(10, 9, 2.9, 2.3, 0.6, [80, 36, 28], 82); wf.position.set(0, 0, -3.3); g.add(wf);
+  const shopIn = mat(0x3a2818, { roughness: 0.9 });
+  g.add(box(0.1, 3, 2.2, shopIn, -1.9, 1.5, -4.3), box(0.1, 3, 2.2, shopIn, 1.9, 1.5, -4.3), box(4, 0.1, 2.2, shopIn, 0, 3.0, -4.3), box(4, 0.1, 2.2, shopIn, 0, 0.6, -4.3));
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x182018, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.18 });
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.2), glassM); gl.position.set(0, 1.75, -2.94); g.add(gl); }
+  const shopM = mat(0x2a1c12); g.add(box(3.3, 0.16, 0.3, shopM, 0, 0.55, -2.9), box(3.3, 0.2, 0.3, shopM, 0, 2.95, -2.9), box(0.16, 2.6, 0.3, shopM, -1.55, 1.75, -2.9), box(0.16, 2.6, 0.3, shopM, 1.55, 1.75, -2.9));
+  g.add(box(3.4, 0.55, 0.25, shopM, 0, 0.27, -2.95));
+  // interior iluminado: la luz de gas detrás de la silueta
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ map: canvasTex(256, 192, (g2, w, h) => { const gr = g2.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.45, w * 0.6);
+    gr.addColorStop(0, '#ffe2a0'); gr.addColorStop(0.5, '#d89a48'); gr.addColorStop(1, '#4a2a10'); g2.fillStyle = gr; g2.fillRect(0, 0, w, h);
+    g2.fillStyle = 'rgba(40,24,10,0.55)'; g2.fillRect(w * 0.08, h * 0.25, w * 0.18, h * 0.5); g2.fillRect(w * 0.74, h * 0.2, w * 0.2, h * 0.32); }), fog: false }));
+  back.position.set(0, 1.8, -5.0); g.add(back);
+  const inL = new THREE.PointLight(0xffb060, 10, 8, 1.4); inL.position.set(0, 2.2, -2.2); g.add(inL);
+  const sig = new THREE.Group(); sig.position.set(1.95, 3.25, -2.7); g.add(sig);
+  sig.add(box(0.6, 0.04, 0.04, iron, -0.3, 0.32, 0)); sig.add(box(0.05, 0.6, 0.5, wood, -0.45, 0, 0));
+  const L = gasLamp({ height: 2.9, intensity: 6, distance: 8, bracket: true }); L.group.position.set(-2.3, 0, -2.95); L.group.rotation.y = -Math.PI / 2; g.add(L.group); flick.push(L);
+  const sp = lampPool(0xffb060, 3.0, 3.0, 0.5); sp.position.set(0, 0.02, -1.4); sp.rotation.z = Math.PI / 2; g.add(sp);
+  { const p = puddle(1.3, 0.6); p.position.set(-0.8, 0, -0.6); g.add(p); }
+  g.add(fogSheets(R, { n: 2, w: 10, d: 8, y0: 0.2, y1: 1.4, x: 0, z: 0, color: 0x9a9670, opacity: 0.08 }));
+}
+const barb = await ctx.actor('barbero', 1.95, { fill: 0.0, rim: 0.0, rimMax: 0.0 }); barb.group.position.set(300.35, 0.1, -3.9); barb.group.children[1].visible = false;
+// ---------------------------------------------------------------- j37: cierre, la figura bajo el farol; el farol parpadea y ya no está
+let lamp37, glow37;
+{ const g = corner('j37', 330);
+  g.add(floor(5, 30, 91, -8));
+  const wl = wallX(R, 30, 10, [70, 32, 26], 92, 1, 0.2); wl.position.set(-2.6, 0, -8); g.add(wl);
+  const wr = wallX(R, 30, 9, [82, 36, 28], 93, -1, 0.25); wr.position.set(2.6, 0, -8); g.add(wr);
+  lamp37 = gasLamp({ height: 3.2, intensity: 22, distance: 12 }); lamp37.group.position.set(0.85, 0, -9.6); g.add(lamp37.group);
+  const L2 = gasLamp({ height: 3.0, intensity: 9, distance: 9 }); L2.group.position.set(-1.2, 0, -22); g.add(L2.group); flick.push(L2);
+  glow37 = glowAt(0.3, 2.6, -11.5, 6, 6, 0xd8c880, 0.32); g.add(glow37);
+  g.add(glowAt(-0.6, 2.4, -24, 10, 7, 0xc8c080, 0.3));
+  for (const [x, z, w, d] of [[-0.5, -5, 1.1, 0.5], [0.7, -13, 0.9, 0.4]]) { const p = puddle(w, d); p.position.set(x, 0, z); g.add(p); }
+  for (const [x, z] of [[0.2, -7.5], [-0.4, -2.5]]) { const p = lampPool(0xffb860, 1.6, 4.5, 0.3); p.position.set(x, 0, z); g.add(p); }
+  g.add(fogSheets(R, { n: 4, w: 6, d: 30, y0: 0.2, y1: 2.6, x: 0, z: -10, color: 0x9a9670, opacity: 0.1 }));
+}
+const jackC = await ctx.actor('jack_c', 1.85, { fill: 0.04, rim: 2.8, rimMax: 1.7 });
+jackC.mesh.material.transparent = true; jackC.mesh.material.alphaTest = 0.04;
+jackC.group.position.set(330.15, 0, -10.2);
+const GONE = 65.62;
+
 // ---------------------------------------------------------------- tomas
+// el farol de la calle principal que queda donde está el del farolero se retira
+for (const L of mainLamps) if (L.group.position.x > 0 && Math.abs(L.group.position.z - LZ6) < 2) L.group.visible = false;
+const CX = { j07: 150, j08: 180, j09: 210, j10: 240, j11: 270, j32: 300, j37: 330 };
 const cams = {
   j01: { cam(u) { return { pos: [HX + lerp(-0.15, 0.0, u), lerp(1.55, 1.6, u), lerp(1.0, -3.2, u)], tgt: [HX + 0.1, 2.05, JZ], fov: 38, focus: lerp(10, 5.8, u), ap: 0.02, hand: 0.008 }; } },
   j02: { char: true, cam(u) { return { pos: [HX + lerp(0.35, 0.25, u), 1.5, lerp(-4.6, -5.2, u)], tgt: [HX + 0.05, 1.35, JZ - 1.0], fov: 40, focus: lerp(4.4, 5.0, u), ap: 0.03, hand: 0.006 }; } },
   j03: { cam(u) { return { pos: [lerp(-6, -2, u), lerp(46, 42, u), lerp(30, 14, u)], tgt: [lerp(2, 1, u), lerp(6, 4, u), lerp(-70, -80, u)], fov: 55, focus: 60, ap: 0.003, hand: 0.02 }; } },
   j04: { cam(u) { const k = smooth(u); return { pos: [lerp(-1.5, 0.6, k), lerp(30, 3.2, k), lerp(4, -14, k)], tgt: [lerp(0.5, 0, k), lerp(4, 2.2, k), lerp(-60, -40, k)], fov: 52, focus: lerp(40, 14, k), ap: 0.008, hand: 0.01 }; } },
   j05: { cam(u, t) { const cz = coach.group.position.z; return { pos: [lerp(0.9, 0.7, u), lerp(1.0, 1.1, u), -27.0], tgt: [-1.1, 1.45, cz + 1.0], fov: 44, focus: Math.hypot(2.0, cz + 30), ap: 0.03, hand: 0.006 }; } },
+  j06: { char: true, cam(u) { return { pos: [lerp(1.35, 1.6, u), lerp(1.45, 1.55, u), lerp(-6.9, -7.6, u)], tgt: [2.95, 1.8, -12.5], fov: 40, focus: 5.2, ap: 0.03, hand: 0.006 }; } },
+  j07: { cam(u) { const X = CX.j07; return { pos: [X + 0.3, lerp(1.35, 1.5, u), lerp(1.5, -2.6, u)], tgt: [X - 0.05, 2.1, -14], fov: 44, focus: lerp(9, 5.5, u), ap: 0.02, hand: 0.01 }; } },
+  j08: { cam(u) { const X = CX.j08; return { pos: [X + lerp(2.9, 2.1, u), lerp(2.3, 2.5, u), lerp(1.8, 0.6, u)], tgt: [X - 0.9, 2.3, -8.5], fov: 50, focus: 6, ap: 0.015, hand: 0.01 }; } },
+  j09: { cam(u) { const X = CX.j09; return { pos: [X + 0.4, lerp(0.9, 1.4, u), lerp(1.5, -0.6, u)], tgt: [X, lerp(3.5, 3.2, u), -13], fov: 46, focus: 9, ap: 0.012, hand: 0.01 }; } },
+  j10: { cam(u) { const X = CX.j10, a = lerp(0.95, 0.5, u); return { pos: [X + 6.2 * Math.sin(a), 1.5, -7.4 + 6.2 * Math.cos(a)], tgt: [X + 0.3, 2.3, -8.4], fov: 48, focus: 6, ap: 0.02, hand: 0.01 }; } },
+  j11: { cam(u) { const X = CX.j11; return { pos: [X + lerp(0.5, 0.25, u), 1.45, lerp(0.8, -1.6, u)], tgt: [X + 0.1, 1.35, -7], fov: 42, focus: lerp(6.8, 4.4, u), ap: 0.025, hand: 0.008 }; } },
+  j12: { char: true, cam(u, t) { const z = poliZ(t); return { pos: [2.6, 1.3, z + 1.0], tgt: [-0.6, 1.2, z - 0.4], fov: 44, focus: 3.4, ap: 0.035, hand: 0.02 }; } },
+  j13: { char: true, cam(u) { return { pos: [lerp(1.9, 1.6, u), 1.45, lerp(-29.3, -29.8, u)], tgt: [-3.0, 1.55, -31.2], fov: 46, focus: 3.3, ap: 0.03, hand: 0.008 }; } },
+  j25: { char: true, cam(u) { return { pos: [lerp(-2.4, -2.1, u), 1.3, lerp(-55.8, -56.6, u)], tgt: [-3.3, 1.9, -61], fov: 42, focus: 4.6, ap: 0.02, hand: 0.008 }; } },
+  j26: { cam(u, t) { const z = jbZ(t); return { pos: [0.6, 1.5, -30.4 - (t - 44.08) * 0.6], tgt: [0.3, 1.45, z - 4], fov: 40, focus: Math.max(3, -30.4 - (t - 44.08) * 0.6 - z), ap: 0.025, hand: 0.008 }; } },
+  j32: { cam(u) { const X = CX.j32; return { pos: [X + lerp(0.7, 0.45, u), 1.8, lerp(1.4, 0.1, u)], tgt: [X, 1.85, -4], fov: 42, focus: lerp(6, 4.5, u), ap: 0.02, hand: 0.008 }; } },
+  j37: { cam(u) { const X = CX.j37; return { pos: [X + 0.2, 1.45, lerp(-3.9, -5.0, u)], tgt: [X + 0.2, 1.8, -10.5], fov: 40, focus: lerp(6.3, 5.2, u), ap: 0.025, hand: 0.006 }; } },
 };
-const DENS = { j01: 0.045, j02: 0.05, j03: 0.016, j04: 0.022, j05: 0.045 };
+const DENS = { j08: 0.03, j01: 0.045, j02: 0.05, j03: 0.016, j04: 0.022, j05: 0.045, j06: 0.04, j12: 0.045, j13: 0.04, j25: 0.03, j26: 0.065 };
+const NIGHT_FOG = new THREE.Color(FOGC), DAWN_FOG = new THREE.Color(0x6a7280);
+const ACT = { j01: [jack], j02: [jack], j05: [cochero], j06: [farA], j12: [poli], j13: vec, j25: [farB], j26: [jackB], j32: [barb], j37: [jackC] };
+const pulse = (t, s) => 0.5 + 0.5 * Math.sin(t * s);
 run(ctx, cams, (t, sh) => {
   const id = sh.id;
-  scene.fog.density = DENS[id] ?? 0.045;
-  const aerial = id === 'j03' || id === 'j04'; moonL.intensity = aerial ? 1.7 : 0.35; hemi.intensity = aerial ? 1.1 : 0.6;
+  scene.fog.density = DENS[id] ?? 0.05;
+  const dawn = id === 'j25';
+  scene.fog.color.copy(dawn ? DAWN_FOG : NIGHT_FOG); sky.visible = !dawn; dawnSky.visible = dawn;
+  const aerial = id === 'j03' || id === 'j04'; moonL.intensity = aerial ? 1.7 : dawn ? 0.9 : 0.35; hemi.intensity = aerial ? 1.1 : dawn ? 1.5 : 0.6;
+  moonL.color.set(dawn ? 0xb8c0cc : 0x8a96a0); hemi.color.set(dawn ? 0x9aa4b0 : 0x5a6448);
   hook.visible = id === 'j01' || id === 'j02';
-  // la figura: quieta, gira, se aleja y se disuelve en la niebla
-  jack.visible = hook.visible;
+  for (const k in corners) corners[k].visible = k === id;
+  for (const a of ctx.actors) a.visible = false;
+  for (const a of ACT[id] || []) a.visible = true;
+  crowd.visible = id === 'j13';
+  // la figura del gancho: quieta, gira, se aleja y se disuelve en la niebla
   const walk = Math.max(0, t - 2.6);
   jack.group.position.set(HX + 0.1, 0, JZ - walk * 1.25);
   jack.mesh.material.opacity = 1 - smooth(clamp((t - 2.85) / 0.55));
   jack.group.children[1].visible = jack.mesh.material.opacity > 0.3;
   fogHook.children.forEach(m => { if (m.material) m.material.opacity = 0.06 + 0.14 * smooth(clamp((t - 2.6) / 0.8)); });
   fogHook.update && fogHook.update(t); fogCity.update && fogCity.update(t);
+  for (const k in corners) corners[k].traverse(o => { if (o.update && o !== corners[k]) o.update(t); });
   // faroles: parpadeo del gas
-  for (const L of [...hookLamps, backLamp]) L.set(0.92 + 0.08 * Math.sin(t * 13 + L.base));
+  for (const L of [...hookLamps, backLamp, ...flick]) L.set(0.92 + 0.08 * Math.sin(t * 13 + L.base));
+  for (const L of mainLamps) L.set(dawn ? 0.55 : 1.0);
   smoke.update(t);
-  coach.group.visible = cochero.visible = id === 'j05';
+  coach.group.visible = id === 'j05';
   coachAt(t);
+  // j06 el farolero prende el farol
+  { const k = smooth(clamp((t - IGN) / 0.35)); lamp6.set(k * (1 + 0.25 * Math.exp(-(t - IGN - 0.35) * 4) * (t > IGN + 0.35)) * (0.94 + 0.06 * Math.sin(t * 15)));
+    pool6.material.opacity = 0.5 * k; tipL.position.set(3.2, 2.82, LZ6 + 0.25); tipL.intensity = id === 'j06' ? 2.4 * (0.85 + 0.15 * pulse(t, 19)) : 0; }
+  // j08 ropa tendida al viento
+  for (const [s, ph] of sheets8) s.rotation.x = 0.08 * Math.sin(t * 1.7 + ph) + 0.05;
+  // j11 la puerta cruje y se abre un poco más
+  door11.rotation.y = lerp(0.38, 0.62, smooth(clamp((t - 17.6) / 1.3)));
+  // j12 el policía corre con su linterna
+  const pz = poliZ(t); poli.group.position.set(-0.6, 0.14, pz); poliL.position.set(-0.1, 0.55, pz - 0.6); poliL.intensity = id === 'j12' ? 2.6 * (0.9 + 0.1 * pulse(t, 17)) : 0;
+  crowdL.intensity = id === 'j13' ? 7 : 0;
+  // j25 amanecer: el farolero apaga el farol
+  lamp25.set(t < OFF25 ? 0.9 : 0.9 * (1 - smooth(clamp((t - OFF25) / 0.25))));
+  // j26 la figura se aleja y se disuelve
+  jackB.group.position.set(0.3, 0.14, jbZ(t));
+  jackB.mesh.material.opacity = 1 - smooth(clamp((t - 45.1) / 0.8)); jackB.group.children[1].visible = jackB.mesh.material.opacity > 0.3;
+  // j37 el farol parpadea y la figura ya no está
+  { let k = 1.0;
+    if (t > 65.2 && t < 65.95) { const q = (t - 65.2) / 0.75; k = q < 0.2 ? 0.3 : q < 0.3 ? 1.0 : q < 0.42 ? 0.15 : q < 0.5 ? 0.7 : q < 0.82 ? 0.02 : 0.6; }
+    lamp37.set(k * (0.95 + 0.05 * Math.sin(t * 15))); glow37.material.opacity = 0.32 * k;
+    jackC.visible = id === 'j37' && t < GONE; }
 });
 </script></body></html>

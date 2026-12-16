@@ -1,0 +1,35 @@
+{
+ "name": "vecino1",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hat": "bombin",
+  "hair": "corto_h:#2A1A10",
+  "body_color": 4282004528,
+  "legs_color": 4280557596,
+  "garment": "abrigo:3A3430",
+  "neckwear": "corbata:negro",
+  "mustache": true,
+  "seed": 31
+ },
+ "actions": [
+  [
+   21.15,
+   22.9,
+   "pose",
+   {
+    "name": "hold",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.5,
+     "look_y": 0.7,
+     "brow": 0.8,
+     "brow_tilt": 0.8,
+     "mouth": "o"
+    },
+    "prop": "periodico"
+   }
+  ]
+ ]
+}

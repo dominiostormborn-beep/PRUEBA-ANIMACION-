@@ -1,0 +1,32 @@
+{
+ "name": "vecino2",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4291334238,
+  "hat": "gorra:4A4036",
+  "hair": "corto_h:#1A1410",
+  "body_color": 4283058746,
+  "legs_color": 4280953380,
+  "seed": 33
+ },
+ "actions": [
+  [
+   21.15,
+   22.9,
+   "pose",
+   {
+    "name": "hold",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.6,
+     "look_y": 0.6,
+     "brow": 0.6,
+     "brow_tilt": 0.9,
+     "mouth": "flat"
+    },
+    "prop": "periodico"
+   }
+  ]
+ ]
+}

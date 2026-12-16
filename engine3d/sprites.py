@@ -36,7 +36,7 @@ def build(spec):
                    facing=spec.get("facing", 1), seed=seed, **kw)
     for (t0, t1, kind, params) in spec.get("actions", []):
         p = dict(params)
-        if kind == "walk":
+        if kind in ("walk", "run"):
             p.setdefault("from", CW / 2)
             p.setdefault("to", CW / 2 + 0.01 * (1 if spec.get("facing", 1) >= 0 else -1))
         ch.do(t0, t1, kind, **p)

@@ -1,0 +1,28 @@
+{
+ "name": "vecina2",
+ "facing": -1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hair": "mo\u00f1o:#3A2414",
+  "body_color": 4282010202,
+  "legs_color": 4280954936,
+  "garment": "vestido:3A4A5A",
+  "neckwear": "bufanda:negro",
+  "seed": 34
+ },
+ "actions": [
+  [
+   21.15,
+   22.9,
+   "pose",
+   {
+    "name": "cubrirse",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.4
+    }
+   }
+  ]
+ ]
+}

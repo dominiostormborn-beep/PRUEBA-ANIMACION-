@@ -1,0 +1,33 @@
+{
+ "name": "farolero_b",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hat": "gorra:3A3428",
+  "hair": "corto_h:#3A2A1A",
+  "body_color": 4283054634,
+  "legs_color": 4280951840,
+  "garment": "abrigo:4A3A28",
+  "mustache": true,
+  "seed": 12
+ },
+ "actions": [
+  [
+   42.25,
+   44.15,
+   "pose",
+   {
+    "name": "hold_up",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.6,
+     "look_y": -0.9,
+     "mouth": "flat",
+     "lid": 0.3
+    },
+    "prop": "pertiga_off"
+   }
+  ]
+ ]
+}

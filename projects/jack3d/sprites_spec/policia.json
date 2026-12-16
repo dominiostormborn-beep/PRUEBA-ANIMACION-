@@ -1,0 +1,40 @@
+{
+ "name": "policia",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hat": "bobby",
+  "hair": "corto_h:#2A1A10",
+  "body_color": 4279902774,
+  "legs_color": 4279506462,
+  "garment": "abrigo:1A2236",
+  "mustache": true,
+  "seed": 21
+ },
+ "actions": [
+  [
+   18.95,
+   21.25,
+   "pose",
+   {
+    "name": "neutral",
+    "fade": 0.18,
+    "extra": {
+     "brow": 0.8,
+     "brow_tilt": 0.7,
+     "mouth": "o",
+     "mouth_open": 0.5,
+     "look_x": 0.8
+    },
+    "prop": "farol_mano"
+   }
+  ],
+  [
+   18.95,
+   21.25,
+   "run",
+   {}
+  ]
+ ]
+}

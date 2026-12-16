@@ -1,0 +1,34 @@
+{
+ "name": "empleado",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293970088,
+  "hair": "corto_h:#5A3E28",
+  "glasses": "redondas",
+  "body_color": 4293320912,
+  "legs_color": 4281215528,
+  "neckwear": "corbata:negro",
+  "mustache": true,
+  "seed": 41
+ },
+ "actions": [
+  [
+   24.45,
+   26.3,
+   "pose",
+   {
+    "name": "hold",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.6,
+     "look_y": 0.7,
+     "brow": 0.7,
+     "brow_tilt": 0.8,
+     "mouth": "flat"
+    },
+    "prop": "periodico"
+   }
+  ]
+ ]
+}

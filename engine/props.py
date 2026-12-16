@@ -170,6 +170,26 @@ def draw_hat(canvas, kind, t=0.0):
         p.quadTo(0, -70, -124, -50); p.close()
         _shape(canvas, p, c)
         canvas.drawLine(-80, -120, -20, -150, paint_stroke(shade(c, 0.3), 6))
+    elif kind == "bobby":       # casco de policía victoriano (custodian) con placa
+        c = int(col, 16) | 0xFF000000 if col else 0xFF1A2236
+        p = skia.Path(); p.moveTo(-92, -70); p.cubicTo(-104, -150, -70, -228, 0, -236); p.cubicTo(70, -228, 104, -150, 92, -70); p.close()
+        _shape(canvas, p, c)
+        canvas.drawCircle(0, -244, 13, paint_fill(c)); canvas.drawCircle(0, -244, 13, paint_stroke(INK, 4))
+        _rrect(canvas, -108, -86, 216, 20, 10, shade(c, -0.25))
+        star = skia.Path()
+        for i in range(16):
+            r = 24 if i % 2 == 0 else 15
+            a = -math.pi / 2 + i * math.pi / 8
+            (star.moveTo if i == 0 else star.lineTo)(r * math.cos(a), -140 + r * math.sin(a))
+        star.close(); _shape(canvas, star, 0xFFC8CCD2, 3)
+        canvas.drawRect(skia.Rect.MakeXYWH(-40, -205, 14, 80), paint_fill(argb(WHITE, 0.12)))
+    elif kind == "bombin":      # bombín victoriano
+        c = int(col, 16) | 0xFF000000 if col else 0xFF1E1C1A
+        p = skia.Path(); p.moveTo(-74, -84); p.cubicTo(-84, -200, 84, -200, 74, -84); p.close()
+        _shape(canvas, p, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-74, -106, 148, 18), paint_fill(shade(c, -0.5)))
+        _rrect(canvas, -120, -94, 240, 22, 11, c)
+        canvas.drawRect(skia.Rect.MakeXYWH(-40, -170, 14, 56), paint_fill(argb(WHITE, 0.14)))
     elif kind == "policia":
         c = int(col, 16) | 0xFF000000 if col else 0xFF1F3C88
         p = skia.Path(); p.moveTo(-96, -78); p.lineTo(-120, -150); p.quadTo(0, -190, 120, -150); p.lineTo(96, -78); p.close()
@@ -261,6 +281,27 @@ def draw_prop(canvas, name, t=0.0, held=False, scale=1.0):
         _rrect(canvas, 26, -17, 14, 34, 4, 0xFF7C8290, 4)
         g = paint_fill(0xCCFFF6D0); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8))
         canvas.drawCircle(42, 0, 16, g)
+    elif name == "farol_mano":
+        # linterna victoriana de ojo de buey (latón) con luz cálida de aceite
+        g = paint_fill(0x77FFC060); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 26))
+        canvas.drawCircle(4, 40, 70, g)
+        canvas.drawLine(0, -20, 0, 6, paint_stroke(INK, 6))
+        _rrect(canvas, -30, 6, 60, 74, 10, 0xFF8A6A34, 5)
+        _rrect(canvas, -36, -4, 72, 14, 6, 0xFF5A4424, 4)
+        canvas.drawCircle(0, 44, 20, paint_fill(0xFFFFE6A0)); canvas.drawCircle(0, 44, 20, paint_stroke(INK, 4))
+    elif name in ("pertiga", "pertiga_off"):
+        # pértiga del farolero: vara larga hacia arriba con la mecha encendida (o el apagador) en la punta
+        canvas.drawLine(0, 120, 70, -420, paint_stroke(INK, 14))
+        canvas.drawLine(0, 120, 70, -420, paint_stroke(0xFF6A4A2A, 7))
+        _rrect(canvas, 60, -446, 22, 34, 4, 0xFF8A6A34, 4)
+        if name == "pertiga_off":
+            canvas.drawLine(80, -440, 110, -470, paint_stroke(INK, 8))
+            canvas.restore()
+            return
+        fl = 1 + 0.15 * math.sin(t * 19)
+        g = paint_fill(0x88FFB347); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 18))
+        canvas.drawCircle(71, -462, 30 * fl, g)
+        canvas.drawCircle(71, -458, 9 * fl, paint_fill(0xFFFFE08A))
     elif name == "vela":
         _rrect(canvas, -12, -70, 24, 64, 5, 0xFFEDE6CF, 4)
         fl = 1 + 0.15 * math.sin(t * 17) + 0.08 * math.sin(t * 31)

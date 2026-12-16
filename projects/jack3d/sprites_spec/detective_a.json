@@ -1,0 +1,33 @@
+{
+ "name": "detective_a",
+ "facing": 1,
+ "scale": 1.0,
+ "cast": {
+  "color": 4293046410,
+  "hat": "bombin:2A2622",
+  "hair": "corto_h:#3A2A1A",
+  "body_color": 4283056696,
+  "legs_color": 4280952354,
+  "garment": "abrigo:4A4238",
+  "mustache": true,
+  "seed": 51
+ },
+ "actions": [
+  [
+   35.35,
+   37.7,
+   "pose",
+   {
+    "name": "point",
+    "fade": 0.18,
+    "extra": {
+     "look_x": 0.9,
+     "look_y": -0.2,
+     "mouth": "flat",
+     "brow": 0.3,
+     "brow_tilt": -0.3
+    }
+   }
+  ]
+ ]
+}

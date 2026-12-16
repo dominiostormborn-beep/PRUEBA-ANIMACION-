@@ -29,7 +29,64 @@ PIEL = [0xFFF0C8A8, 0xFFE2B08A, 0xFFC8905E, 0xFFA8704A]
 INK = 0xFF07080C
 
 # ------------------------------------------------------------------ personajes del motor 2D
-CHARS = {}
+def _p(name, extra=None, prop=None, fade=0.18):
+    d = {"name": name, "fade": fade, "extra": extra or {}}
+    if prop:
+        d["prop"] = prop
+    return d
+
+
+FAROLERO = dict(color=PIEL[1], hat="gorra:3A3428", hair="corto_h:#3A2A1A", body_color=0xFF4A3A2A, legs_color=0xFF2A2420,
+                garment="abrigo:4A3A28", mustache=True, seed=12)
+BOBBY = dict(color=PIEL[0], hat="bobby", hair="corto_h:#2A1A10", body_color=0xFF1A2236, legs_color=0xFF14161E,
+             garment="abrigo:1A2236", mustache=True, seed=21)
+BATA = "abrigo:E8ECEC"
+CHARS = {
+    # j06 el farolero enciende el farol (mira hacia arriba, a la derecha)
+    "farolero_a": (8.85, 2.6, FAROLERO,
+                   [[8.85, 11.45, "pose", _p("hold_up", {"look_x": 0.6, "look_y": -0.9, "mouth": "flat", "brow": 0.2}, "pertiga")]], 1),
+    # j25 al amanecer apaga los faroles
+    "farolero_b": (42.25, 1.9, FAROLERO,
+                   [[42.25, 44.15, "pose", _p("hold_up", {"look_x": 0.6, "look_y": -0.9, "mouth": "flat", "lid": 0.3}, "pertiga_off")]], 1),
+    # j12 policía victoriano corriendo con su linterna (con rostro)
+    "policia": (18.95, 2.3, BOBBY,
+                [[18.95, 21.25, "pose", _p("neutral", {"brow": 0.8, "brow_tilt": 0.7, "mouth": "o", "mouth_open": 0.5, "look_x": 0.8}, "farol_mano")],
+                 [18.95, 21.25, "run", {}]], 1),
+    # j13 multitud con periódicos
+    "vecino1": (21.15, 1.75, dict(color=PIEL[1], hat="bombin", hair="corto_h:#2A1A10", body_color=0xFF3A3430, legs_color=0xFF24201C,
+                                  garment="abrigo:3A3430", neckwear="corbata:negro", mustache=True, seed=31),
+                [[21.15, 22.9, "pose", _p("hold", {"look_x": 0.5, "look_y": 0.7, "brow": 0.8, "brow_tilt": 0.8, "mouth": "o"}, "periodico")]], 1),
+    "vecina1": (21.15, 1.75, dict(color=PIEL[0], hat="panuelo:5A4A3A", body_color=0xFF5A4A58, legs_color=0xFF3A3038,
+                                  garment="vestido:5A4A58/B8B0A0", seed=32),
+                [[21.15, 22.9, "pose", _p("scared", {"look_x": -0.6, "look_y": 0.3})]], -1),
+    "vecino2": (21.15, 1.75, dict(color=PIEL[2], hat="gorra:4A4036", hair="corto_h:#1A1410", body_color=0xFF4A4A3A, legs_color=0xFF2A2A24, seed=33),
+                [[21.15, 22.9, "pose", _p("hold", {"look_x": 0.6, "look_y": 0.6, "brow": 0.6, "brow_tilt": 0.9, "mouth": "flat"}, "periodico")]], 1),
+    "vecina2": (21.15, 1.75, dict(color=PIEL[1], hair="moño:#3A2414", body_color=0xFF3A4A5A, legs_color=0xFF2A3038,
+                                  garment="vestido:3A4A5A", neckwear="bufanda:negro", seed=34),
+                [[21.15, 22.9, "pose", _p("cubrirse", {"look_x": 0.4})]], -1),
+    # j15 empleado de la agencia de noticias lee una carta
+    "empleado": (24.45, 1.8, dict(color=PIEL[0], hair="corto_h:#5A3E28", glasses="redondas", body_color=0xFFE6E0D0,
+                                  legs_color=0xFF2E2A28, neckwear="corbata:negro", mustache=True, seed=41),
+                 [[24.45, 26.3, "pose", _p("hold", {"look_x": 0.6, "look_y": 0.7, "brow": 0.7, "brow_tilt": 0.8, "mouth": "flat"}, "periodico")]], 1),
+    # j21 dos detectives frente al tablero
+    "detective_a": (35.35, 2.3, dict(color=PIEL[1], hat="bombin:2A2622", hair="corto_h:#3A2A1A", body_color=0xFF4A4238, legs_color=0xFF2A2622,
+                                     garment="abrigo:4A4238", mustache=True, seed=51),
+                    [[35.35, 37.7, "pose", _p("point", {"look_x": 0.9, "look_y": -0.2, "mouth": "flat", "brow": 0.3, "brow_tilt": -0.3})]], 1),
+    "detective_b": (35.35, 2.3, dict(color=PIEL[0], hat="bombin:1E1C1A", hair="corto_h:#6A5A4A", body_color=0xFF2E3238, legs_color=0xFF22242A,
+                                     garment="abrigo:2E3238", neckwear="corbata:negro", seed=52),
+                    [[35.35, 37.7, "pose", _p("think", {"look_x": 0.8, "look_y": -0.3})]], 1),
+    # j28 investigadora con bata (detrás del chal)
+    "investigadora": (47.55, 1.7, dict(color=PIEL[0], hair="moño:#3A2414", glasses="redondas", body_color=0xFFE8ECEC, legs_color=0xFF3A4048,
+                                       garment=BATA, seed=61),
+                      [[47.55, 49.3, "pose", _p("hold", {"look_x": 0.2, "look_y": 0.9, "brow": 0.4, "mouth": "flat"})]], 1),
+    # j35 dos científicos comparan resultados, dudosos
+    "cientifico": (60.05, 2.0, dict(color=PIEL[2], hair="corto_h:#1A1410", glasses="redondas", body_color=0xFFE8ECEC, legs_color=0xFF2E3238,
+                                    garment=BATA, seed=71),
+                   [[60.05, 62.1, "pose", _p("think", {"look_x": 0.8, "look_y": 0.1})]], 1),
+    "cientifica": (60.05, 2.0, dict(color=PIEL[1], hair="largo:#5A3A20", body_color=0xFFE8ECEC, legs_color=0xFF3A3038,
+                                    garment=BATA, seed=72),
+                   [[60.05, 62.1, "pose", _p("shrug", {"look_x": -0.8})]], -1),
+}
 
 
 def gen_char(name):
@@ -119,7 +176,80 @@ def cochero(c, t):
     c.restore()
 
 
+def barbero(c, t):
+    """j32: joven barbero victoriano de perfil tras la ventana (silueta), limpia una navaja cerrada; sin rasgos."""
+    ink = IL.P(0xFF0A0A0E)
+    c.save(); c.translate(CW / 2, FOOT); bob = math.sin(t * 2.2) * 3
+    # piernas y delantal largo
+    for x in (-40, 30):
+        c.drawRect(skia.Rect.MakeXYWH(x - 22, -330, 44, 310), ink)
+        c.drawOval(skia.Rect.MakeXYWH(x - 26, -36, 70, 32), ink)
+    body = skia.Path(); body.moveTo(-30, -765 + bob); body.cubicTo(-80, -760, -112, -735, -112, -660 + bob)
+    body.cubicTo(-118, -520, -108, -400, -100, -300); body.lineTo(96, -300); body.cubicTo(104, -420, 110, -540, 104, -660 + bob)
+    body.cubicTo(100, -735, 70, -760, 30, -765 + bob); body.close(); c.drawPath(body, ink)
+    apron = skia.Path(); apron.moveTo(-70, -560); apron.lineTo(90, -560); apron.lineTo(120, -230); apron.lineTo(-90, -230); apron.close()
+    c.drawPath(apron, ink)
+    # cuello, cabeza de perfil (mira a la derecha), pelo corto con raya
+    c.drawRect(skia.Rect.MakeXYWH(-24, -780 + bob, 48, 70), ink)
+    c.drawOval(skia.Rect.MakeXYWH(-58, -905 + bob, 116, 134), ink)
+    nose = skia.Path(); nose.moveTo(52, -860 + bob); nose.lineTo(76, -828 + bob); nose.lineTo(54, -818 + bob); nose.close(); c.drawPath(nose, ink)
+    hair = skia.Path(); hair.moveTo(-62, -840 + bob); hair.cubicTo(-70, -930, 40, -940, 60, -880 + bob); hair.lineTo(-62, -840 + bob); c.drawPath(hair, ink)
+    # brazos delante del pecho: navaja cerrada en una mano, paño en la otra
+    a = math.sin(t * 3.0) * 6
+    c.drawLine(70, -690 + bob, 120, -520 + a, IL.S(0xFF0A0A0E, 38))
+    c.drawLine(120, -520 + a, 185, -610 + a, IL.S(0xFF0A0A0E, 32))
+    c.save(); c.translate(196, -628 + a); c.rotate(25); c.drawRoundRect(skia.Rect.MakeXYWH(-9, -58, 18, 70), 8, 8, ink); c.restore()   # navaja cerrada
+    c.drawLine(-60, -690 + bob, 20, -500, IL.S(0xFF0A0A0E, 38))
+    c.drawLine(20, -500, 150, -560 + a, IL.S(0xFF0A0A0E, 32))
+    c.drawOval(skia.Rect.MakeXYWH(130, -590 + a, 60, 40), ink)                           # mano con el paño
+    c.restore()
+
+
+def _sil_cuerpo(c, ink, cx=0, hombros=150, alto=520):
+    body = skia.Path(); body.moveTo(cx - hombros, 0); body.cubicTo(cx - hombros, -alto * 0.6, cx - hombros * 0.8, -alto * 0.9, cx - 50, -alto)
+    body.lineTo(cx + 50, -alto); body.cubicTo(cx + hombros * 0.8, -alto * 0.9, cx + hombros, -alto * 0.6, cx + hombros, 0); body.close()
+    c.drawPath(body, ink)
+    c.drawRect(skia.Rect.MakeXYWH(cx - 28, -alto - 50, 56, 60), ink)
+    c.drawOval(skia.Rect.MakeXYWH(cx - 70, -alto - 210, 140, 170), ink)
+
+
+def sil_medico(c, t):
+    """Tarjeta del tablero: silueta de un médico con maletín (sin rostro)."""
+    ink = IL.P(0xFF101012); c.save(); c.translate(CW / 2, FOOT)
+    _sil_cuerpo(c, ink)
+    c.drawOval(skia.Rect.MakeXYWH(-110, -755, 220, 30), ink)                           # ala del bombín
+    c.drawOval(skia.Rect.MakeXYWH(-72, -830, 144, 110), ink)
+    c.drawRoundRect(skia.Rect.MakeXYWH(120, -230, 190, 140), 24, 24, ink)                # maletín de médico
+    c.drawRoundRect(skia.Rect.MakeXYWH(175, -275, 80, 60), 20, 20, IL.S(0xFF101012, 16))
+    c.restore()
+
+
+def sil_barbero(c, t):
+    """Tarjeta del tablero: silueta de un barbero con la navaja cerrada (sin rostro)."""
+    ink = IL.P(0xFF101012); c.save(); c.translate(CW / 2, FOOT)
+    _sil_cuerpo(c, ink, hombros=140)
+    c.drawLine(110, -380, 230, -560, IL.S(0xFF101012, 46))                              # brazo levantado
+    c.save(); c.translate(236, -600); c.rotate(-20)
+    c.drawRoundRect(skia.Rect.MakeXYWH(-16, -110, 32, 120), 10, 10, ink)                # navaja cerrada
+    c.restore()
+    c.drawRect(skia.Rect.MakeXYWH(-70, -720, 140, 26), ink)                            # pelo con raya
+    c.restore()
+
+
+def sil_corona(c, t):
+    """Tarjeta del tablero: silueta con corona (sin rostro)."""
+    ink = IL.P(0xFF101012); c.save(); c.translate(CW / 2, FOOT)
+    _sil_cuerpo(c, ink, hombros=170)
+    cr = skia.Path(); cr.moveTo(-80, -715); cr.lineTo(-92, -830); cr.lineTo(-46, -770); cr.lineTo(0, -850)
+    cr.lineTo(46, -770); cr.lineTo(92, -830); cr.lineTo(80, -715); cr.close(); c.drawPath(cr, ink)
+    c.restore()
+
+
 FIGS = {
+    "barbero": (53.95, 2.35, barbero),
+    "sil_medico": (0.0, 1 / FPS, sil_medico),
+    "sil_barbero": (0.0, 1 / FPS, sil_barbero),
+    "sil_corona": (0.0, 1 / FPS, sil_corona),
     "jack_a": (0.0, 3.6, jack_a),
     "jack_b": (44.0, 2.2, jack_b),
     "jack_c": (64.2, 2.3, jack_c),
