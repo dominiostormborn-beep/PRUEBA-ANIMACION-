@@ -102,8 +102,8 @@ const BASES = ['#3ac8ff', '#5affb0', '#ffd24a', '#b08aff'];
 const SEQ = Array.from({ length: 400 }, () => Math.floor(R() * 4));
 function drawScreen(t, mode) {
   const w = 768, h = 480;
-  sg.fillStyle = '#06121a'; sg.fillRect(0, 0, w, h);
-  sg.strokeStyle = 'rgba(60,160,200,0.15)'; sg.lineWidth = 1; for (let x = 0; x < w; x += 32) { sg.beginPath(); sg.moveTo(x, 0); sg.lineTo(x, h); sg.stroke(); } for (let y = 0; y < h; y += 32) { sg.beginPath(); sg.moveTo(0, y); sg.lineTo(w, y); sg.stroke(); }
+  sg.fillStyle = '#163c4e'; sg.fillRect(0, 0, w, h); { const gg = sg.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7); gg.addColorStop(0, 'rgba(60,140,170,0.35)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gg; sg.fillRect(0, 0, w, h); }
+  sg.strokeStyle = 'rgba(90,190,230,0.25)'; sg.lineWidth = 1; for (let x = 0; x < w; x += 32) { sg.beginPath(); sg.moveTo(x, 0); sg.lineTo(x, h); sg.stroke(); } for (let y = 0; y < h; y += 32) { sg.beginPath(); sg.moveTo(0, y); sg.lineTo(w, y); sg.stroke(); }
   // doble hélice girando
   const cx = 200, ph = t * 2.2;
   for (let y = 30; y < h - 30; y += 12) { const a = y * 0.035 + ph, x1 = cx + Math.sin(a) * 90, x2 = cx - Math.sin(a) * 90, z = Math.cos(a);
@@ -118,7 +118,7 @@ function drawScreen(t, mode) {
     const g = (Math.sin(t * 40) > 0.3) ? 1 : 0;
     // franjas desplazadas
     for (let i = 0; i < 9; i++) { const y = (R() * h) | 0, hh = 6 + (R() * 30 | 0), dx = (R() - 0.5) * 120; sg.drawImage(scrCv, 0, y, w, hh, dx, y, w, hh); }
-    sg.fillStyle = 'rgba(6,18,26,0.55)'; sg.fillRect(0, 0, w, h);
+    sg.fillStyle = 'rgba(20,40,52,0.3)'; sg.fillRect(0, 0, w, h);
     sg.fillStyle = 'rgba(40,24,6,0.85)'; sg.fillRect(110, 170, 548, 150); sg.strokeStyle = '#ffb02a'; sg.lineWidth = 5; sg.strokeRect(110, 170, 548, 150);
     sg.font = 'bold 110px monospace'; sg.textAlign = 'center';
     sg.fillStyle = 'rgba(80,200,255,0.6)'; sg.fillText('ERROR', w / 2 - 6 + g * 8, 286);
@@ -127,6 +127,7 @@ function drawScreen(t, mode) {
   }
   scrT.needsUpdate = true;
 }
+const fillL = new THREE.PointLight(0xc8e0f0, 0, 4, 1.4); fillL.position.set(-1.0, 0.55, 1.2); lab.add(fillL);
 const desk2 = new THREE.Group(); desk2.position.set(2.3, 0, -1.5); lab.add(desk2);
 desk2.add(box(1.8, 0.05, 0.8, mat(0xe8eef0, { roughness: 0.35 }), 0, 0.9, 0), box(1.7, 0.85, 0.7, mat(0x8a9aa0), 0, 0.44, 0));
 const mon = new THREE.Group(); mon.position.set(0, 0.925, -0.18); desk2.add(mon);
@@ -168,12 +169,12 @@ const sciB = await ctx.actor('cientifica', 1.64, { fill: 0.3, rim: 1.3, rimMax: 
 // ---------------------------------------------------------------- tomas
 const MX = 2.3, MY = 0.925 + 0.5, MZ = -1.5 - 0.18;
 const cams = {
-  j27: { cam(u) { return { pos: [lerp(-1.6, -1.1, u), lerp(1.75, 1.6, u), lerp(1.7, 1.2, u)], tgt: [0.0, 0.98, 0.0], fov: 42, focus: lerp(2.4, 1.9, u), ap: 0.03, hand: 0.008 }; } },
+  j27: { cam(u) { return { pos: [lerp(-1.3, -0.9, u), lerp(2.05, 1.9, u), lerp(1.45, 1.05, u)], tgt: [0.0, 0.8, 0.15], fov: 42, focus: lerp(2.4, 1.9, u), ap: 0.03, hand: 0.008 }; } },
   j28: { char: true, cam(u) { return { pos: [lerp(0.25, 0.1, u), 1.32, lerp(1.25, 1.05, u)], tgt: [0.04, 1.12, -0.35], fov: 44, focus: lerp(1.15, 0.95, u), ap: 0.03, hand: 0.006 }; } },
   j29: { cam(u) { return { pos: [lerp(-0.3, -0.15, u), lerp(1.45, 1.38, u), lerp(0.55, 0.45, u)], tgt: [0.03, 0.93, 0.0], fov: 42, focus: 0.75, ap: 0.035, hand: 0.004 }; } },
   j30: { cam(u) { return { pos: [0.55 + lerp(0.2, 0.15, u), lerp(1.12, 1.08, u), -0.12 + lerp(0.36, 0.3, u)], tgt: [0.55, 1.0, -0.12], fov: 40, focus: lerp(0.45, 0.37, u), ap: 0.04, hand: 0.003 }; } },
   j31: { cam(u) { return { pos: [MX + lerp(0.35, 0.1, u), MY + 0.02, MZ + lerp(1.25, 0.8, u)], tgt: [MX, MY, MZ], fov: 40, focus: lerp(1.3, 0.8, u), ap: 0.02, hand: 0.004 }; } },
-  j34: { cam(u) { return { pos: [MX + lerp(-0.15, 0.05, u), MY - 0.02, MZ + lerp(0.95, 0.75, u)], tgt: [MX, MY, MZ], fov: 40, focus: 0.85, ap: 0.02, hand: 0.004 }; } },
+  j34: { cam(u) { return { pos: [MX + lerp(-0.12, 0.0, u), MY - 0.04, MZ + lerp(1.55, 1.38, u)], tgt: [MX + 0.03, MY - 0.06, MZ], fov: 40, focus: lerp(1.55, 1.38, u), ap: 0.02, hand: 0.004 }; } },
   j35: { char: true, cam(u) { return { pos: [MX + lerp(-0.25, 0.05, u), 1.45, lerp(2.5, 2.2, u)], tgt: [MX, 1.25, -1.0], fov: 46, focus: lerp(3.0, 2.8, u), ap: 0.025, hand: 0.008 }; } },
   j36: { cam(u) { return { pos: [AX + lerp(0.5, 0.12, u), lerp(1.6, 1.48, u), lerp(1.3, 0.05, u)], tgt: [AX, 1.4, -0.92], fov: 42, focus: lerp(2.3, 1.0, u), ap: 0.025, hand: 0.006 }; } },
 };
@@ -181,7 +182,7 @@ run(ctx, cams, (t, sh) => {
   const id = sh.id, isArch = id === 'j36';
   lab.visible = !isArch; arch.visible = hero.visible = isArch; archL.visible = archFill.visible = isArch;
   for (const [s] of motes) s.visible = isArch;
-  inv.visible = id === 'j28'; sciA.visible = sciB.visible = id === 'j35';
+  inv.visible = id === 'j28'; fillL.intensity = id === 'j27' ? 4 : 0; sciA.visible = sciB.visible = id === 'j35';
   // pantalla
   drawScreen(t, id === 'j34' ? 'error' : 'dna');
   if (id === 'j34') { const g = Math.sin(t * 31) > 0.6; scr.position.x = g ? 0.012 : 0; scrL.color.set(g ? 0xffb02a : 0x5ac8ff); scrL.intensity = g ? 4 : 2.5; } else { scr.position.x = 0; scrL.color.set(0x5ac8ff); scrL.intensity = 2.5; }
