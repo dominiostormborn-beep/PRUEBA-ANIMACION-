@@ -106,6 +106,15 @@ def big_text(s, t0, t1, lines, y=0.30, size=118, cols=None):
     s.overlay(t0, t1, fn, space="top")
 
 
+def flash(s, t0, dur=0.22, col=0xFFFFF4E0, a0=0.75):
+    """Destello breve para entrar o salir del recuerdo."""
+    def fn(c, tl, u):
+        k = 1.0 - (tl - t0) / dur
+        if 0 < k <= 1:
+            c.drawRect(skia.Rect.MakeWH(W, H), paint(col, a0 * k * k))
+    s.overlay(t0, t0 + dur, fn, space="top")
+
+
 # ------------------------------------------------------------------ tomas desde plan.json
 S = {}
 for sh in plan["shots"]:
@@ -140,7 +149,7 @@ sub_y("c06", 0.72)
 s = S["c07"]; s.ambient = "grillos"; s.sfx(0.0, "perros", -31)
 for k in range(5):
     s.sfx(0.1 + k * 0.61, "step", -28)
-sub_y("c07", 0.3)
+sub_y("c07", 0.64)
 s = S["c08"]; s.ambient = "grillos"; s.sfx(0.0, "step", -28); s.sfx(MK["vio"] - s.start, "stinger", -24)
 sub_y("c08", 0.74)
 s = S["c09"]; s.ambient = "grillos"; s.sfx(0.0, "wind", -30)
@@ -155,18 +164,18 @@ sub_y("c11", 0.74)
 s = S["c12"]; s.ambient = "grillos"; s.sfx(0.3, "coins", -27); s.sfx(1.2, "tension", -28)
 sub_y("c12", 0.3)
 # 5. LA ABUELA ------------------------------------------------------------------------------------
-s = S["c13"]; s.ambient = "fuego"; s.sfx(0.0, "whoosh_rev", -27)
+s = S["c13"]; s.ambient = "fuego"; s.sfx(0.0, "whoosh_rev", -27); flash(s, 0.0)
 sub_y("c13", 0.72)
 s = S["c14"]; s.ambient = "fuego"
-sub_y("c14", 0.72)
-s = S["c15"]; s.ambient = "grillos"; s.sfx(0.0, "whoosh", -27); s.sfx(0.2, "coins", -30)
+sub_y("c14", 0.15)
+s = S["c15"]; s.ambient = "grillos"; s.sfx(0.0, "whoosh", -27); flash(s, 0.0, 0.18); s.sfx(0.2, "coins", -30)
 sub_y("c15", 0.74)
 # 6. LA HUIDA -------------------------------------------------------------------------------------
 s = S["c16"]; s.ambient = "grillos"; s.sfx(0.0, "footsteps", -26); s.sfx(0.9, "footsteps", -26); s.sfx(0.0, "respiracion", -28)
-sub_y("c16", 0.3)
-s = S["c17"]; s.ambient = "wind"; s.sfx(MK["carcajada"] - s.start - 0.1, "carcajada", -20); s.sfx(0.0, "golpe_grave", -21)
+sub_y("c16", 0.64)
+s = S["c17"]; s.ambient = "wind"; s.sfx(MK["carcajada"] - s.start - 0.1, "carcajada", -24); s.sfx(0.0, "golpe_grave", -21)
 sub_y("c17", 0.76)
-s = S["c18"]; s.ambient = "wind"; s.sfx(0.0, "galope", -22); s.sfx(0.0, "footsteps", -27)
+s = S["c18"]; s.ambient = "wind"; s.sfx(0.0, "galope", -26); s.sfx(0.0, "footsteps", -27)
 sub_y("c18", 0.7)
 # 7. TODAVÍA --------------------------------------------------------------------------------------
 s = S["c19"]; s.ambient = "wind"; s.sfx(0.0, "galope", -29)

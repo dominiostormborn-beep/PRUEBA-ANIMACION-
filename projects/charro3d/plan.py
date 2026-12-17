@@ -37,7 +37,7 @@ SHOTS = [
     ("c10", "camino", w("le dijo"), "Contrapicado del Charro con sonrisa de vendedor; levanta la bolsa cerrada"),
     # 4. EL ORO
     ("c11", "camino", w("mostró", d=-0.12), "La bolsa se abre: la luz dorada ilumina la cara del hombre, que mira el oro; el Charro cambia 1 s a la cara TENEBROSA sin que él lo note"),
-    ("c12", "camino", w("el hombre estiró", d=-0.02), "Primer plano: la mano del hombre se acerca a las monedas que brillan"),
+    ("c12", "camino", w("el hombre estiró", d=-0.02), "Entre el Charro y el hombre: la bolsa abierta ilumina de dorado la cara del hombre; su mano se acerca al oro"),
     # 5. LA ABUELA
     ("c13", "cocina", w("pero recordó", d=-0.04), "Recuerdo en sepia: la abuela en una cocina de adobe junto al fogón se voltea"),
     ("c14", "cocina", w("al charro negro", d=-0.06), "Recuerdo en sepia: la abuela, seria, levanta el dedo: «Al Charro Negro nunca le aceptes nada»"),

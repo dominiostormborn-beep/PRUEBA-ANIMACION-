@@ -1,0 +1,180 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "cocina": recuerdo en SEPIA. Cocina de adobe: fogón con leña, comal y ollas de barro, vigas, ristra de chiles,
+// ventana con rayo de luz, veladora. La abuela (gomita color miel, rebozo, trenza gris) se voltea y levanta el dedo.
+import { THREE, rng, smooth, lerp, mat, box, canvasTex, volumeCone } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, fingerPose, blinkAt } from '/engine3d/lib/gomita3d.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { abuela, AB_SERIA } from './pj.js';
+
+const ctx = await stage('charro3d', 'cocina', { exposure: 1.05, bloom: [0.55, 0.6, 0.8], near: 0.03, far: 60 });
+const { scene, camera, rr } = ctx;
+const R = rng(77);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+scene.background = new THREE.Color(0x2a1a10);
+scene.fog = new THREE.Fog(0x3a2614, 6, 14);
+
+// ---------------------------------------------------------------- texturas
+const adobeTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#d6b088'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.globalAlpha = 0.08 + R() * 0.12; g.fillStyle = ['#b88a60', '#e6c49c', '#a87a52', '#cfa47a'][i % 4];
+    const s = 4 + R() * 40; g.beginPath(); g.ellipse(R() * w, R() * h, s, s * (0.4 + R() * 0.6), R() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  // guardapolvo pintado (franja de color en la parte de abajo)
+  const y0 = h * 0.62; g.fillStyle = '#9a4a30'; g.beginPath(); g.moveTo(0, y0);
+  for (let x = 0; x <= w; x += 16) g.lineTo(x, y0 + Math.sin(x * 0.05) * 3 + (R() - 0.5) * 4);
+  g.lineTo(w, h); g.lineTo(0, h); g.fill();
+  for (let i = 0; i < 500; i++) { g.globalAlpha = 0.15; g.fillStyle = R() < 0.5 ? '#7a3420' : '#b8664a'; g.fillRect(R() * w, y0 + R() * (h - y0), 3 + R() * 20, 2 + R() * 6); }
+  g.globalAlpha = 0.45; g.strokeStyle = '#8a6040'; g.lineWidth = 2;
+  for (let i = 0; i < 10; i++) { let x = R() * w, y = R() * h * 0.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - 0.5) * 40; y += 10 + R() * 25; g.lineTo(x, y); } g.stroke(); }
+});
+adobeTex.wrapS = adobeTex.wrapT = THREE.RepeatWrapping; adobeTex.repeat.set(2, 1);
+const floorTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#8a4a2c'; g.fillRect(0, 0, w, h);
+  const n = 8, s = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = ['#9a5634', '#a4603a', '#8e4c2e', '#b06a42'][Math.floor(R() * 4)];
+    g.fillStyle = c; g.fillRect(i * s + 3, j * s + 3, s - 6, s - 6);
+    for (let k = 0; k < 30; k++) { g.globalAlpha = 0.2; g.fillStyle = '#6a3420'; g.fillRect(i * s + R() * s, j * s + R() * s, 2 + R() * 8, 2 + R() * 5); } g.globalAlpha = 1; }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3, 3);
+const woodTex = canvasTex(256, 1024, (g, w, h) => {
+  g.fillStyle = '#5a3820'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { g.globalAlpha = 0.3; g.strokeStyle = R() < 0.5 ? '#3a2412' : '#7a5030'; g.lineWidth = 1 + R() * 3;
+    const x = R() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 10, h * 0.3, x - 10, h * 0.6, x + 4, h); g.stroke(); }
+});
+const barro = mat(0xa8582e, { roughness: 0.75 }), barroOsc = mat(0x6a3018, { roughness: 0.8 });
+const wood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 });
+
+// ---------------------------------------------------------------- cuarto
+const RW = 6.4, RD = 6, RH = 2.9;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD + 4), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = -1; floor.receiveShadow = true; scene.add(floor);
+const wallM = new THREE.MeshStandardMaterial({ map: adobeTex, roughness: 0.95 });
+const back = new THREE.Mesh(new THREE.PlaneGeometry(RW, RH), wallM); back.position.set(0, RH / 2, -3); back.receiveShadow = true; scene.add(back);
+for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(RD + 4, RH), wallM); w.position.set(s * RW / 2, RH / 2, -1); w.rotation.y = -s * Math.PI / 2; w.receiveShadow = true; scene.add(w); }
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD + 4), mat(0x4a3220)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, -1); scene.add(ceil);
+for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, RW, 10), wood); b.rotation.z = Math.PI / 2; b.position.set(0, RH - 0.1, -2.8 + i * 0.8); b.castShadow = true; scene.add(b); }
+
+// ventana en la pared del fondo con rayo de luz
+const WIN = new THREE.Vector3(-1.25, 1.75, -2.98);
+const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.7), new THREE.MeshBasicMaterial({ color: 0xfff2d0 })); pane.position.copy(WIN); scene.add(pane);
+for (const [w, h, x, y] of [[0.9, 0.08, 0, 0.39], [0.9, 0.1, 0, -0.39], [0.08, 0.86, -0.41, 0], [0.08, 0.86, 0.41, 0], [0.05, 0.7, 0, 0]]) {
+  const f = box(w, h, 0.08, 0x4a2e18); f.position.set(WIN.x + x, WIN.y + y, WIN.z + 0.03); scene.add(f); }
+const shaft = volumeCone(4.2, 0.25, 0.9, 0xffe2b0, 0.16); shaft.position.copy(WIN); shaft.lookAt(WIN.x + 1.2, 0, -0.6); shaft.rotateX(-Math.PI / 2); scene.add(shaft);
+const sunIn = new THREE.DirectionalLight(0xffe0b0, 2.2); sunIn.position.set(-1.6, 4.0, -5.0); sunIn.target.position.set(0.2, 0, -0.8);
+sunIn.castShadow = true; sunIn.shadow.mapSize.set(2048, 2048); Object.assign(sunIn.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 14 });
+sunIn.shadow.bias = -0.0004; sunIn.shadow.normalBias = 0.02; scene.add(sunIn, sunIn.target);
+const hemi = new THREE.HemisphereLight(0xffe4c0, 0x5a3020, 0.55); scene.add(hemi);
+const keyL = new THREE.SpotLight(0xffd8a8, 0, 8, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);
+
+// fogón de adobe con leña encendida, comal y olla
+const FOG = new THREE.Vector3(1.75, 0, -2.45);
+{ const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.82, 0.95), new THREE.MeshStandardMaterial({ map: adobeTex, roughness: 0.95, color: 0xe8d0b0 }));
+  base.position.set(FOG.x, 0.41, FOG.z); base.castShadow = base.receiveShadow = true; scene.add(base);
+  const top = box(1.56, 0.06, 1.0, 0x8a5a3a); top.position.set(FOG.x, 0.84, FOG.z); scene.add(top);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshBasicMaterial({ color: 0x1a0a04 })); hole.position.set(FOG.x - 0.3, 0.3, FOG.z + 0.48); scene.add(hole);
+  const comal = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.03, 32), mat(0x1c1612, { roughness: 0.5, metalness: 0.4 })); comal.position.set(FOG.x - 0.32, 0.89, FOG.z + 0.05); scene.add(comal);
+  for (let i = 0; i < 3; i++) { const tor = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 24), mat(0xe8d49a)); tor.position.set(FOG.x - 0.32 + (i - 1) * 0.16, 0.912, FOG.z + 0.05 + (i % 2) * 0.08); scene.add(tor); }
+}
+function olla(r, h, m = barro) {
+  const pts = [[0, 0], [r * 0.55, 0], [r * 0.95, h * 0.25], [r, h * 0.5], [r * 0.8, h * 0.82], [r * 0.6, h * 0.9], [r * 0.68, h]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.Group(); const o = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), m); o.castShadow = true; g.add(o);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.66, r * 0.05, 8, 28), m); ring.rotation.x = Math.PI / 2; ring.position.y = h; g.add(ring);
+  return g;
+}
+{ const o = olla(0.26, 0.42); o.position.set(FOG.x + 0.35, 0.87, FOG.z - 0.05); scene.add(o);
+  const o2 = olla(0.16, 0.26, barroOsc); o2.position.set(FOG.x + 0.55, 0.87, FOG.z + 0.3); scene.add(o2); }
+// fuego (llamas aditivas) y brasas
+const fireMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+const flames = [];
+for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.05 + R() * 0.03, 0.2 + R() * 0.12, 8), fireMat); f.position.set(FOG.x - 0.42 + i * 0.04, 0.24, FOG.z + 0.42); scene.add(f); flames.push(f); }
+const embers = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0xff6a20 })); embers.position.set(FOG.x - 0.3, 0.17, FOG.z + 0.44); scene.add(embers);
+const fireL = new THREE.PointLight(0xff8a30, 8, 6, 1.6); fireL.position.set(FOG.x - 0.3, 0.6, FOG.z + 0.9); scene.add(fireL);
+// humo suave sobre el comal
+const smoke = [];
+const smokeTex = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,240,220,0.5)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0.2 })); s.userData.s = R() * 10; scene.add(s); smoke.push(s); }
+
+// repisa con jarros y veladora
+{ const sh = box(1.3, 0.05, 0.28, 0x4a2e18); sh.position.set(0.25, 1.55, -2.85); scene.add(sh);
+  for (let i = 0; i < 5; i++) { const j = olla(0.07 + R() * 0.04, 0.16 + R() * 0.08, i % 2 ? barro : barroOsc); j.position.set(-0.25 + i * 0.22, 1.575, -2.85); scene.add(j); }
+  const sh2 = box(1.3, 0.05, 0.28, 0x4a2e18); sh2.position.set(0.25, 1.05, -2.85); scene.add(sh2);
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.08, 0.06, 20), i % 2 ? barro : mat(0xd8c8a0)); p.position.set(-0.2 + i * 0.26, 1.105, -2.82); scene.add(p); } }
+// cucharas de palo colgadas
+for (let i = 0; i < 4; i++) { const c = new THREE.Group(); const st = box(0.025, 0.42, 0.015, 0x8a6a40); st.position.y = -0.21; c.add(st);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), mat(0x8a6a40)); hd.scale.set(1, 1.4, 0.4); hd.position.y = -0.44; c.add(hd);
+  c.position.set(1.2 + i * 0.14, 1.95, -2.95); c.rotation.z = (i - 1.5) * 0.06; scene.add(c); }
+// ristra de chiles en la viga
+{ const rg = new THREE.Group(); const chile = new THREE.CapsuleGeometry(0.025, 0.09, 4, 8), cm = mat(0x8a1a10, { roughness: 0.5 });
+  for (let i = 0; i < 30; i++) { const c = new THREE.Mesh(chile, cm); const y = -i * 0.03; c.position.set(Math.cos(i * 2.4) * 0.05, y, Math.sin(i * 2.4) * 0.05); c.rotation.set(Math.sin(i) * 0.6, 0, Math.cos(i * 1.7) * 0.6); rg.add(c); }
+  rg.position.set(-2.2, RH - 0.2, -2.0); scene.add(rg);
+  const rg2 = rg.clone(); rg2.position.set(2.5, RH - 0.2, -1.3); scene.add(rg2); }
+// mesa con mantel, canasta y jarro
+{ const tb = box(1.2, 0.06, 0.75, 0x5a3a20); tb.position.set(-1.7, 0.76, -1.6); tb.castShadow = true; scene.add(tb);
+  for (const [x, z] of [[-0.52, -0.3], [0.52, -0.3], [-0.52, 0.3], [0.52, 0.3]]) { const l = box(0.06, 0.74, 0.06, 0x4a2e18); l.position.set(-1.7 + x, 0.37, -1.6 + z); scene.add(l); }
+  const cl = box(0.7, 0.008, 0.7, 0xe8e0d0); cl.position.set(-1.6, 0.795, -1.55); cl.rotation.y = 0.5; scene.add(cl);
+  const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.12, 20, 1, true), mat(0xc8a060, { side: THREE.DoubleSide })); bk.position.set(-1.75, 0.86, -1.6); scene.add(bk);
+  const j = olla(0.09, 0.2); j.position.set(-1.35, 0.79, -1.4); scene.add(j);
+  const chair = box(0.42, 0.05, 0.42, 0x5a3a20); chair.position.set(-1.55, 0.45, -0.95); scene.add(chair); }
+const veladora = new THREE.PointLight(0xffb050, 0.8, 2.0, 1.5); veladora.position.set(0.75, 1.72, -2.75); scene.add(veladora);
+{ const v = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 12), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); v.position.set(0.75, 1.63, -2.82); scene.add(v); }
+
+// ---------------------------------------------------------------- la abuela
+const AB = abuela(); scene.add(AB.root);
+AB.root.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+const P = new THREE.Vector3(0.45, 0, -1.55);
+const RY_FOG = Math.atan2(FOG.x - P.x, (FOG.z + 0.6) - P.z), RY_CAM = -0.22;
+
+// ---------------------------------------------------------------- SEPIA (recuerdo)
+const sepia = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, amount: { value: 1.0 }, time: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount, time; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)); l = clamp((l - 0.5) * 1.22 + 0.47, 0.0, 1.0); l = l * l * (3.0 - 2.0 * l) * 0.35 + l * 0.65;
+      vec3 s = vec3(l * 1.08 + 0.04, l * 0.86 + 0.025, l * 0.62);
+      s = mix(s, vec3(0.20, 0.13, 0.07), 0.0);
+      vec2 d = vUv - 0.5; float vig = 1.0 - smoothstep(0.38, 0.85, length(d * vec2(1.0, 0.75)));
+      s *= 0.72 + 0.28 * vig;
+      s += 0.018 * sin(time * 47.0);
+      gl_FragColor = vec4(mix(c.rgb, s, amount), c.a); }` });
+
+const cams = {
+  // la abuela en el fogón se voltea (seria)
+  c13: { char: true, update(u, t) {
+      const turn = ease(t, 27.45, 28.25);
+      AB.root.position.copy(P); AB.root.rotation.y = lerp(RY_FOG, RY_CAM, turn);
+      AB.pose({ ...idlePose(t, 0.8), armR: [0.35 * (1 - turn) + 0.12, 0.3 - 0.12 * turn, 0.9 * (1 - turn) + 0.2, 0], armL: [0.3 * (1 - turn) + 0.12, 0.2, 0.7 * (1 - turn) + 0.2, 0], headY: (1 - turn) * 0.2 - 0.05 * turn, headX: 0.02 });
+      AB.face({ ...AB_SERIA, blink: blinkAt(t, 5), look: [lerp(0.4, 0, turn), 0] });
+      key([-0.6, 2.4, 0.6], [P.x, 1.3, P.z], 1.6); },
+    cam: (u) => ({ pos: [lerp(-0.75, -0.5, u), lerp(1.42, 1.45, u), lerp(0.75, 0.45, u)], tgt: [lerp(0.62, 0.55, u), 1.3, -1.6], fov: 40, focus: lerp(2.6, 2.25, u), ap: 0.035, hand: 0.008 }) },
+  // primer plano: levanta el dedo «al Charro Negro nunca le aceptes nada»
+  c14: { char: true, update(u, t) {
+      AB.root.position.copy(P); AB.root.rotation.y = RY_CAM;
+      const k = ease(t, 29.95, 30.35);
+      AB.pose({ ...idlePose(t, 0.6), ...fingerPose(t, k, 0.8), headX: 0.06 });
+      AB.armR.finger.visible = true;
+      const m = Math.max(0, Math.sin((t - 29.95) * 11)) * (t > 29.95 && t < 31.65 ? 1 : 0);
+      AB.face({ ...AB_SERIA, brow: 'stern', mouth: m > 0.05 ? 'talk' : 'kind', open: m * 0.32, blink: blinkAt(t, 5), look: [0.08, 0.05] });
+      key([-0.5, 2.2, 0.2], [P.x, 1.4, P.z], 1.8); },
+    cam: (u) => ({ pos: [lerp(0.0, 0.1, u), lerp(1.36, 1.4, u), lerp(0.35, 0.1, u)], tgt: [0.4, 1.4, -1.55], fov: 40, focus: lerp(1.95, 1.7, u), ap: 0.04, hand: 0.006 }) },
+};
+function key(pos, tgt, I) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.intensity = I; keyL.target.updateMatrixWorld(); }
+
+function update(t) {
+  AB.armR.finger.visible = false;
+  const fl = 0.85 + 0.1 * Math.sin(t * 17) + 0.06 * Math.sin(t * 31 + 1);
+  fireL.intensity = 8 * fl; veladora.intensity = 0.8 * (0.9 + 0.1 * Math.sin(t * 23));
+  flames.forEach((f, i) => { f.scale.set(1, 0.8 + 0.4 * Math.abs(Math.sin(t * (9 + i) + i * 1.7)), 1); f.position.y = 0.22 + f.scale.y * 0.08; });
+  smoke.forEach((s, i) => { const a = ((t * 0.12 + s.userData.s) % 1); s.position.set(FOG.x - 0.32 + Math.sin(t + i) * 0.08, 0.95 + a * 1.4, FOG.z + 0.05); s.scale.setScalar(0.3 + a * 0.8); s.material.opacity = 0.22 * Math.sin(a * Math.PI); });
+  sepia.uniforms.time.value = t;
+}
+run(ctx, cams, update);
+rr.composer.addPass(sepia);
+</script>
+</body></html>
