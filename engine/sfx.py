@@ -1137,7 +1137,42 @@ def arena_publico(d=6.0):
     return multitud(d) if 'd' in multitud.__code__.co_varnames else multitud()
 
 
-LIB = dict(sirena=sirena, porcelana=porcelana, campana_ring=campana_ring, timbre=timbre, mazo=mazo, trafico=trafico, arena_publico=arena_publico, cascos=cascos, silbato=silbato, olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
+
+def carcajada(n=9, f0=118.0):
+    """Carcajada grave y siniestra («ja-ja-ja») sintetizada: pulsos glotales filtrados por formantes de «a» + reverberación."""
+    syl, gap = 0.15, 0.075
+    d = n * (syl + gap) + 0.6
+    y = np.zeros(int(SR * d))
+    for k in range(n):
+        dur = syl * (1.25 if k == 0 else 1.0)
+        tt = np.arange(int(SR * dur)) / SR
+        f = f0 * (1.12 - 0.22 * k / n) * (1 + 0.04 * np.sin(2 * np.pi * 5.5 * tt)) * (1.06 - 0.1 * tt / dur)
+        ph = np.cumsum(f) / SR
+        src = 2 * (ph % 1.0) - 1.0                                   # diente de sierra = pulsos glotales
+        src += 0.35 * _bp(_rng.standard_normal(len(tt)), 400, 3000)    # aire
+        v = 1.0 * _bp(src, 600, 950) + 0.7 * _bp(src, 1000, 1350) + 0.3 * _bp(src, 2300, 2800) + 0.5 * _lp_fast(src, 300)
+        env = np.minimum(1, tt / 0.018) * np.exp(-tt / (dur * 0.55))
+        h = _bp(_rng.standard_normal(len(tt)), 800, 4000) * np.exp(-tt / 0.02) * 0.5   # la «j» aspirada
+        o = int(SR * (k * (syl + gap) + 0.01 + _rng.uniform(-0.01, 0.01)))
+        y[o:o + len(tt)] += (v * env + h) * (1.0 - 0.35 * k / n)
+    return _norm(reverb(y, 1.8, 0.4), 0.8)
+
+
+def galope(d=3.0, bpm=96):
+    """Galope de caballo sobre tierra (tres golpes por tranco), grave y con eco."""
+    t = _t(d); y = np.zeros_like(t)
+    stride = 60.0 / bpm * 2
+    k = 0
+    while k * stride < d:
+        for off, a in ((0.0, 1.0), (0.09, 0.8), (0.19, 0.9)):
+            o = max(0, int(SR * (k * stride + off + _rng.uniform(-0.008, 0.008))))
+            n = int(SR * 0.09)
+            if o + n < len(y):
+                y[o:o + n] += a * (_lp_fast(_noise(0.09), 420)[:n] * 2.0 + _bp(_noise(0.09), 700, 1800)[:n] * 0.4) * np.exp(-np.arange(n) / (SR * 0.02))
+        k += 1
+    return _norm(reverb(y, 1.4, 0.35), 0.7)
+
+LIB = dict(carcajada=carcajada, galope=galope, sirena=sirena, porcelana=porcelana, campana_ring=campana_ring, timbre=timbre, mazo=mazo, trafico=trafico, arena_publico=arena_publico, cascos=cascos, silbato=silbato, olas=olas, bocina_niebla=bocina_niebla, grillos=grillos, motor=motor, telefono=telefono, pluma=pluma, destello_lejano=destello_lejano,
            heartbeat=heartbeat, creak=creak, stinger=stinger, whisper=whisper, drone=drone, knock=knock,
            static=static,
 whoosh=whoosh, swish=swish, pop=pop, boing=boing, thud=thud, impact=impact, ding=ding,

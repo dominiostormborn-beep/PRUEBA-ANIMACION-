@@ -1,0 +1,481 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "camino": terracería en el campo mexicano. Magueyes, nopales, árboles secos, cercas, cruces a la orilla,
+// casitas de adobe, postes de luz. Atardecer morado-naranja → noche azul con luna llena, luciérnagas y niebla baja.
+// Personajes: estilo oficial Gomitas 3D (modelos de pj.js, los mismos en todas las tomas).
+import { THREE, rng, clamp, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, hills, fogSheets, moonDisc } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { mix, idlePose, walkPose, runPose, ridePose, offerPose, laughPose, lanternUpPose, blinkAt, STRIDE, holdAt } from '/engine3d/lib/gomita3d.js';
+import { hombre, charro, caballo, bolsaOro, farol, CH_NORMAL, CH_TERROR, HO_NORMAL } from './pj.js';
+
+const ctx = await stage('charro3d', 'camino', { exposure: 1.0, bloom: [0.5, 0.5, 0.86], near: 0.03, far: 900 });
+const { scene, camera, plan } = ctx;
+const MK = plan.marks;
+const R = rng(1910);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+
+// ---------------------------------------------------------------- cielo y hora del día (k: 0 atardecer → 1 noche)
+const SUN = new THREE.Vector3(-0.45, 0.1, -1).normalize();
+const MOON = new THREE.Vector3(0.22, 0.3, -1).normalize();
+const sky = skyDome([0x1c2860, 0x8a4a6a, 0xffa050], SUN, 0xffb070); scene.add(sky);
+scene.environment = envFromSky(ctx.renderer, sky);
+scene.fog = new THREE.FogExp2(0xc4805c, 0.0075);
+const moon = moonDisc(MOON, { dist: 700, r: 26, color: 0xeef2ff }); scene.add(moon);
+moon.traverse(o => { if (o.material) { o.material.transparent = true; } });
+const sun = new THREE.DirectionalLight(0xffb070, 3.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 160 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0x8c90c8, 0x7a4026, 0.85); scene.add(hemi);
+const keyL = new THREE.SpotLight(0xffc090, 0, 14, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);   // luz de cara por toma
+const redL = new THREE.PointLight(0xff2010, 0, 2.6, 1.6); scene.add(redL);                       // luz roja desde abajo (cara tenebrosa)
+const C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+let TOD = -1, sunTarget = new THREE.Vector3();
+function setTOD(k) {
+  TOD = k;
+  const u = sky.material.uniforms;
+  u.cTop.value.copy(C(0x1c2860, 0x040818, k)); u.cMid.value.copy(C(0x8a4a6a, 0x101c44, k)); u.cHor.value.copy(C(0xffa050, 0x24345e, k));
+  const dir = SUN.clone().lerp(MOON, smooth(k)).normalize();
+  u.sunDir.value.copy(dir); u.sunCol.value.copy(C(0xffb070, 0x6a80c0, k));
+  sun.color.copy(C(0xffb070, 0x9ab4ff, k)); sun.intensity = lerp(3.2, 1.5, k);
+  hemi.color.copy(C(0x8c90c8, 0x3a4c8a, k)); hemi.groundColor.copy(C(0x7a4026, 0x141020, k)); hemi.intensity = lerp(0.85, 0.75, k);
+  scene.fog.color.copy(C(0xc4805c, 0x1a2648, k)); scene.fog.density = lerp(0.0075, 0.011, k);
+  moon.traverse(o => { if (o.material) o.material.opacity = smooth((k - 0.35) / 0.5); });
+  fireflies.material.opacity = smooth((k - 0.6) / 0.4) * 0.95;
+  nightFog.visible = k > 0.5; nightFog.children.forEach(m => m.material.opacity = 0.16 * smooth((k - 0.5) / 0.5));
+  aimSun(sunTarget);
+}
+function aimSun(p) {
+  sunTarget.copy(p);
+  const dir = SUN.clone().lerp(MOON, smooth(Math.max(0, TOD))).normalize();
+  sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 70); sun.target.updateMatrixWorld();
+}
+
+// ---------------------------------------------------------------- texturas
+const noiseTex = (seed, base, spots, rep, n = 9000, ruts = false) => {
+  const r = rng(seed);
+  const t = canvasTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { const c = spots[Math.floor(r() * spots.length)]; g.fillStyle = c;
+      const s = 1 + r() * (i < 400 ? 22 : 4); g.globalAlpha = i < 400 ? 0.12 : 0.5; g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.5 + r() * 0.6), r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    if (ruts) for (const x of [0.3, 0.7]) { const gr = g.createLinearGradient((x - 0.09) * w, 0, (x + 0.09) * w, 0);
+      gr.addColorStop(0, 'rgba(60,30,15,0)'); gr.addColorStop(0.5, 'rgba(60,30,15,0.35)'); gr.addColorStop(1, 'rgba(60,30,15,0)'); g.fillStyle = gr; g.fillRect((x - 0.09) * w, 0, 0.18 * w, h); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t;
+};
+
+// ---------------------------------------------------------------- suelo, camino y cruce de caminos
+const gGeo = new THREE.PlaneGeometry(500, 500, 200, 200);
+{ const p = gGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
+    const far = smooth((Math.min(Math.abs(x), Math.abs(y + 100) + 0.0) - 4) / 12) * smooth((Math.abs(x) - 4) / 12);
+    p.setZ(i, far * (Math.sin(x * 0.11) * 0.9 + Math.sin(y * 0.07 + x * 0.05) * 1.2 + Math.sin(x * 0.4 + y * 0.3) * 0.25)); }
+  gGeo.computeVertexNormals(); }
+const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ map: noiseTex(3, '#9a6a44', ['#7a4a2c', '#b0825a', '#6a4028', '#c09068', '#5a5a30'], [90, 90]), roughness: 0.97 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const roadM = new THREE.MeshStandardMaterial({ map: noiseTex(5, '#b88a62', ['#8a5e3c', '#d0a47a', '#a07048', '#6a4630', '#e0b890'], [1, 60], 14000, true), roughness: 0.95 });
+const road = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 260), roadM); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.012, -90); road.receiveShadow = true; scene.add(road);
+const roadM2 = roadM.clone(); roadM2.map = noiseTex(6, '#b88a62', ['#8a5e3c', '#d0a47a', '#a07048', '#6a4630', '#e0b890'], [1, 40], 14000, true);
+const road2 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 160), roadM2); road2.rotation.set(-Math.PI / 2, 0, Math.PI / 2); road2.position.set(0, 0.014, -100); road2.receiveShadow = true; scene.add(road2);
+const onRoad = (x, z) => Math.abs(x) < 3.0 || Math.abs(z + 100) < 2.8;
+
+// ---------------------------------------------------------------- pasto seco (instanciado)
+{ const blade = new THREE.ConeGeometry(0.018, 0.42, 3); blade.translate(0, 0.21, 0);
+  const N = 30000, m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ roughness: 0.9 }), N);
+  const d = new THREE.Object3D(), c = new THREE.Color();
+  const cols = [0xd8a850, 0xc08a3a, 0xe8c070, 0xa07a3a, 0x8a8a40, 0xb89a50];
+  let k = 0;
+  while (k < N) {
+    const x = (R() - 0.5) * 40, z = 20 - R() * 140;
+    if (onRoad(x, z)) continue;
+    const tufts = 4 + Math.floor(R() * 6), s = 0.5 + R() * 1.1;
+    for (let j = 0; j < tufts && k < N; j++, k++) {
+      d.position.set(x + (R() - 0.5) * 0.25, 0, z + (R() - 0.5) * 0.25);
+      d.rotation.set((R() - 0.5) * 0.7, R() * 6, (R() - 0.5) * 0.7); d.scale.set(1, s * (0.6 + R() * 0.6), 1); d.updateMatrix();
+      m.setMatrixAt(k, d.matrix); c.setHex(cols[Math.floor(R() * cols.length)]); m.setColorAt(k, c);
+    }
+  }
+  m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+
+// ---------------------------------------------------------------- magueyes y nopales (instanciados)
+const agaveSpots = [], nopalSpots = [];
+{ const leafG = new THREE.ConeGeometry(0.1, 1, 4); leafG.translate(0, 0.5, 0); leafG.scale(1, 1, 0.32);
+  const pads = new THREE.SphereGeometry(0.2, 10, 8); pads.scale(1, 1.25, 0.22);
+  const AL = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness: 0.65 }), 2600);
+  const NP = new THREE.InstancedMesh(pads, new THREE.MeshStandardMaterial({ roughness: 0.75 }), 900);
+  const d = new THREE.Object3D(), c = new THREE.Color(); let ka = 0, kn = 0;
+  const addAgave = (x, z, s) => { agaveSpots.push([x, z]); const n = 16 + Math.floor(R() * 8);
+    for (let i = 0; i < n && ka < 2600; i++, ka++) { const yaw = i * 2.4 + R(), tilt = 0.25 + (i / n) * 1.0 + R() * 0.15;
+      d.position.set(x, 0, z); d.rotation.set(0, yaw, 0); d.rotateX(tilt); d.scale.set(s, s * (1.05 - (i / n) * 0.35) * (0.8 + R() * 0.3), s); d.updateMatrix();
+      AL.setMatrixAt(ka, d.matrix); c.setHex([0x5e8272, 0x6a8a7a, 0x527060, 0x748e6a][i % 4]); AL.setColorAt(ka, c); } };
+  const addNopal = (x, z, s) => { nopalSpots.push([x, z]); let pts = [[x, 0.2 * s, z, 0]];
+    for (let i = 0; i < 7 + Math.floor(R() * 5) && kn < 900; i++, kn++) { const [px, py, pz, a] = pts[Math.floor(R() * pts.length)];
+      const na = a + (R() - 0.5) * 1.4, nx = px + Math.sin(na) * 0.22 * s, ny = py + 0.36 * s, nz = pz + (R() - 0.5) * 0.08;
+      d.position.set(nx, ny, nz); d.rotation.set(0, R() * 0.8, -na * 0.7); d.scale.setScalar(s * (0.8 + R() * 0.3)); d.updateMatrix();
+      NP.setMatrixAt(kn, d.matrix); c.setHex([0x5a8a3a, 0x6a9a44, 0x4e7a34][i % 3]); NP.setColorAt(kn, c); pts.push([nx, ny, nz, na]); } };
+  for (let i = 0; i < 110; i++) { const side = R() < 0.5 ? -1 : 1, x = side * (3.4 + Math.pow(R(), 1.4) * 16), z = 15 - R() * 130; if (!onRoad(x, z) && Math.abs(z + 40) + Math.abs(x + 2) > 3) addAgave(x, z, 0.7 + R() * 0.9); }
+  for (let i = 0; i < 60; i++) { const side = R() < 0.5 ? -1 : 1, x = side * (3.3 + Math.pow(R(), 1.3) * 14), z = 15 - R() * 130; if (!onRoad(x, z)) addNopal(x, z, 0.8 + R() * 0.7); }
+  AL.count = ka; NP.count = kn; AL.castShadow = NP.castShadow = true; AL.receiveShadow = NP.receiveShadow = true; scene.add(AL, NP); }
+
+// ---------------------------------------------------------------- cercas
+const wood = new THREE.MeshStandardMaterial({ map: noiseTex(9, '#6a4a32', ['#4a3020', '#7a5a3a', '#3a2418'], [1, 4], 3000), roughness: 0.9 });
+for (const sx of [-1, 1]) for (let z = 12; z > -95; z -= 2.4) {
+  if (R() < 0.12 || (sx < 0 && z < -34 && z > -46)) continue;
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.25, 7), wood);
+  p.position.set(sx * 2.85 + (R() - 0.5) * 0.08, 0.6, z); p.rotation.set((R() - 0.5) * 0.12, R() * 3, (R() - 0.5) * 0.12); p.castShadow = p.receiveShadow = true; scene.add(p);
+  for (const y of [0.45, 0.95]) if (R() > 0.15) { const r = box(0.05, 0.08, 2.45, wood, sx * 2.85, y + (R() - 0.5) * 0.05, z - 1.2); r.rotation.x = (R() - 0.5) * 0.06; scene.add(r); }
+}
+
+// ---------------------------------------------------------------- casitas de adobe (el pueblo y algunos ranchos)
+function adobe(x, z, ry, { w = 7, h = 2.9, d = 4.6, lit = true, seed = 1 } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const wallT = canvasTex(512, 256, (c, W, H) => { c.fillStyle = '#c8865a'; c.fillRect(0, 0, W, H);
+    const r = rng(seed * 13); for (let i = 0; i < 1600; i++) { c.fillStyle = ['#b47048', '#d8986a', '#a8603c', '#e0aa7a'][i % 4]; c.globalAlpha = 0.35; c.fillRect(r() * W, r() * H, 2 + r() * 6, 2 + r() * 4); }
+    c.globalAlpha = 0.5; c.strokeStyle = '#8a4a2a'; c.lineWidth = 2;
+    for (const [px, py] of [[60, 170], [380, 60], [300, 190]]) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) c.strokeRect(px + i * 22 + (j % 2) * 11, py + j * 11, 22, 11);
+    c.globalAlpha = 1; const gr = c.createLinearGradient(0, H * 0.75, 0, H); gr.addColorStop(0, 'rgba(90,50,30,0)'); gr.addColorStop(1, 'rgba(90,50,30,0.5)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); });
+  const wm = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 });
+  g.add(box(w, h, d, wm, 0, h / 2, 0));
+  const tileT = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#9a4a2a'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < W; i += 16) { const gr = c.createLinearGradient(i, 0, i + 16, 0); gr.addColorStop(0, '#6a2a18'); gr.addColorStop(0.5, '#c0623a'); gr.addColorStop(1, '#6a2a18'); c.fillStyle = gr; c.fillRect(i, 0, 16, H); }
+    for (let j = 0; j < H; j += 32) { c.fillStyle = 'rgba(40,10,5,0.5)'; c.fillRect(0, j, W, 3); } });
+  tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping; tileT.repeat.set(w / 1.2, 2);
+  const tm = new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.7 });
+  for (const s of [-1, 1]) { const r = box(w + 0.6, 0.08, d / 2 + 0.7, tm, 0, h + 0.42, s * (d / 4 + 0.15)); r.rotation.x = s * 0.36; g.add(r); }
+  g.add(box(w, 0.9, 0.1, wm, 0, h + 0.3, 0));
+  g.add(box(1.05, 2.05, 0.08, mat(0x3a2414, { roughness: 0.8 }), -1.2, 1.02, d / 2 + 0.03));
+  g.add(box(1.25, 0.12, 0.2, wood, -1.2, 2.12, d / 2 + 0.06));
+  const wl = new THREE.MeshStandardMaterial({ color: 0, emissive: lit ? 0xffa850 : 0x1a1410, emissiveIntensity: lit ? 2.4 : 1, roughness: 0.4 });
+  for (const wx of [1.1, 2.6]) { g.add(box(0.85, 0.85, 0.06, wl, wx, 1.55, d / 2 + 0.02, false));
+    g.add(box(1.0, 0.1, 0.18, wood, wx, 1.08, d / 2 + 0.06), box(0.05, 0.85, 0.08, wood, wx, 1.55, d / 2 + 0.07), box(0.85, 0.05, 0.08, wood, wx, 1.55, d / 2 + 0.07)); }
+  if (lit) { const L = new THREE.PointLight(0xffa050, 6, 7, 1.6); L.position.set(1.8, 1.6, d / 2 + 0.8); g.add(L); }
+  const pot = (px, s) => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 14, 10), mat(0xa0482a, { roughness: 0.75 })); p.scale.y = 1.15; p.position.set(px, 0.22 * s, d / 2 + 0.35); p.castShadow = true; g.add(p); };
+  pot(-2.2, 1.1); pot(-2.65, 0.8); pot(0.1, 0.9);
+  return g;
+}
+adobe(-7.2, 8, Math.PI / 2, { seed: 1 }); adobe(-7.6, 18, Math.PI / 2, { w: 6, seed: 2 }); adobe(8.4, 12, -Math.PI / 2, { w: 8, d: 5, seed: 3 });
+adobe(8.8, 24, -Math.PI / 2, { w: 6, seed: 4 }); adobe(-8.2, 30, Math.PI / 2, { w: 7, seed: 5 }); adobe(-6.8, -2, Math.PI / 2, { w: 5, seed: 6, lit: false });
+adobe(-10, -58, Math.PI / 2.4, { w: 5, seed: 7 }); adobe(11, -66, -Math.PI / 2.2, { w: 6, seed: 8, lit: false }); adobe(-12, -24, Math.PI / 2, { w: 5, seed: 9 });
+
+// ---------------------------------------------------------------- postes de luz con cables
+const poles = [];
+for (let z = 30; z > -130; z -= 15) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 7.5, 8), wood); p.position.set(3.7, 3.75, z); p.rotation.z = (R() - 0.5) * 0.05; p.castShadow = true; scene.add(p);
+  scene.add(box(1.4, 0.1, 0.1, wood, 3.7, 7.1, z)); poles.push(z); }
+const cableM = new THREE.MeshBasicMaterial({ color: 0x1a1416 });
+for (let i = 0; i < poles.length - 1; i++) for (const dx of [-0.6, 0.6]) {
+  const a = new THREE.Vector3(3.7 + dx, 7.15, poles[i]), b = new THREE.Vector3(3.7 + dx, 7.15, poles[i + 1]), m = a.clone().lerp(b, 0.5); m.y -= 0.7;
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 16, 0.012, 4), cableM)); }
+
+// ---------------------------------------------------------------- árboles secos
+const bark = mat(0x3a2a22, { roughness: 1 });
+function deadTree(x, z, h, seed) {
+  const r = rng(seed), g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const branch = (parent, len, rad, depth) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.6, rad, len, 6), bark); m.position.y = len / 2; m.castShadow = true;
+    const piv = new THREE.Group(); piv.add(m); parent.add(piv);
+    if (depth > 0) for (let i = 0; i < 2 + (r() < 0.4 ? 1 : 0); i++) {
+      const c = new THREE.Group(); c.position.y = len * (0.65 + r() * 0.35); c.rotation.set((r() - 0.5) * 1.4, r() * 6, (r() - 0.5) * 1.4); piv.add(c);
+      branch(c, len * (0.6 + r() * 0.2), rad * 0.6, depth - 1);
+    }
+    return piv;
+  };
+  branch(g, h * 0.4, 0.16 * h / 5, 4);
+  return g;
+}
+const TREE = new THREE.Vector3(-3.1, 0, -41.2);
+deadTree(TREE.x, TREE.z, 6.2, 21);                       // el árbol del encuentro
+deadTree(-4.6, -12, 5.5, 4); deadTree(5.2, -26, 6.5, 8); deadTree(-12, -52, 7, 11); deadTree(4.8, -3.5, 4.8, 15); deadTree(6.5, -84, 6, 17); deadTree(-6, -106, 6.8, 19);
+for (let i = 0; i < 50; i++) { const s = 0.1 + R() * 0.35, x = (R() < 0.5 ? -1 : 1) * (2.4 + R() * 10), z = 10 - R() * 120; if (onRoad(x, z)) continue;
+  const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat(0x8a7a6a, { roughness: 1, flatShading: true })); rk.position.set(x, s * 0.4, z); rk.scale.y = 0.6; rk.rotation.set(R(), R(), R()); rk.castShadow = rk.receiveShadow = true; scene.add(rk); }
+scene.add(hills(rng(3), { w: 1200, h: 70, depth: 140, color: 0x5a3448, z: -380 }));
+scene.add(hills(rng(9), { w: 900, h: 30, depth: 90, color: 0x7a4436, z: -240, rough: 0.6 }));
+
+// ---------------------------------------------------------------- cruces a la orilla del camino (con flores de papel)
+function cruz(x, z, ry, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g);
+  const cw = mat(0x5a3a26, { roughness: 0.85 });
+  g.add(box(0.1, 1.35, 0.08, cw, 0, 0.67, 0), box(0.62, 0.09, 0.08, cw, 0, 1.0, 0));
+  for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08 + R() * 0.06, 0), mat(0xb0a090, { flatShading: true })); st.position.set((R() - 0.5) * 0.4, 0.05, (R() - 0.5) * 0.4); st.castShadow = true; g.add(st); }
+  for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshStandardMaterial({ color: [0xff4a8a, 0xffb020, 0xff6030, 0xb050ff][i % 4], roughness: 0.6 }));
+    f.position.set((i % 3 - 1) * 0.12, 1.0 + (i < 3 ? 0.08 : -0.08), 0.06); f.scale.z = 0.5; g.add(f); }
+  return g;
+}
+const CROSS = new THREE.Vector3(-2.75, 0, -20);
+cruz(CROSS.x, CROSS.z, 0.25, 1.1);
+cruz(3.0, -8, -0.4); cruz(-2.9, -56, 0.5); cruz(2.9, -74, -0.2);
+cruz(-3.2, -96.8, 0.6, 1.1); cruz(3.3, -96.6, -0.5); cruz(-3.0, -103.5, 2.6); cruz(2.4, -104.2, -0.3, 1.15);           // el cruce de caminos
+
+// ---------------------------------------------------------------- luciérnagas, polvo y niebla baja
+const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const FN = 900, fpos = new Float32Array(FN * 3), fseed = [];
+for (let i = 0; i < FN; i++) fseed.push([(R() - 0.5) * 26, 0.3 + R() * 2.2, 14 - R() * 130, R() * 9]);
+const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+const fcol = new Float32Array(FN * 3); ffG.setAttribute('color', new THREE.BufferAttribute(fcol, 3));
+const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ map: glowT, size: 0.11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, opacity: 0 }));
+scene.add(fireflies);
+const DN = 400, dpos = new Float32Array(DN * 3), dseed = [];
+for (let i = 0; i < DN; i++) dseed.push([(R() - 0.5) * 8, R() * 2.5, (R() - 0.5) * 10, R() * 6]);
+const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ map: glowT, size: 0.03, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc890 }));
+scene.add(dust);
+const nightFog = fogSheets(rng(5), { n: 3, w: 90, d: 220, y0: 0.12, y1: 0.7, color: 0x8a9ac0, opacity: 0.16, z: -60 }); scene.add(nightFog);
+// polvo que levantan los pies al correr
+const PN = 120, ppos = new Float32Array(PN * 3);
+const puffG = new THREE.BufferGeometry(); puffG.setAttribute('position', new THREE.BufferAttribute(ppos, 3));
+const puffs = new THREE.Points(puffG, new THREE.PointsMaterial({ map: glowT, size: 0.35, transparent: true, opacity: 0.0, depthWrite: false, color: 0xb89a80 }));
+scene.add(puffs);
+
+// ---------------------------------------------------------------- personajes y utilería
+const CH = charro(), HO = hombre(), RIDER = charro(), HORSE = caballo();
+CH.root.scale.setScalar(1.1); RIDER.root.scale.setScalar(1.1);          // el Charro es más alto e imponente
+const bolsa = bolsaOro(), lamp = farol();
+scene.add(CH.root, HO.root, RIDER.root, HORSE.root, bolsa.root, lamp.root);
+const all = [CH.root, HO.root, RIDER.root, HORSE.root, bolsa.root, lamp.root];
+const place = (g, x, z, ry) => { g.root.position.set(x, 0, z); g.root.rotation.y = ry; };
+const fwd = ry => new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+// cámara relativa a un personaje: d adelante, s a SU derecha (+) , y altura
+const rel = (P, ry, d, s, y) => { const f = fwd(ry), r = new THREE.Vector3(-Math.cos(ry), 0, Math.sin(ry)); return [P.x + f.x * d + r.x * s, y, P.z + f.z * d + r.z * s]; };
+const talk = (t, a, b) => (t > a && t < b ? Math.abs(Math.sin((t - a) * 11)) * 0.9 : 0);
+
+// caminata del hombre (determinista): posición z y fase
+const WALK = { t0: 13.66, z0: -30.6, freq: 0.82, stop: MK.vio - 0.1 };
+function manWalk(t) {
+  let ph = 0, z = WALK.z0; const dt = 1 / 240;
+  for (let s = WALK.t0; s < t; s += dt) { const w = 1 - smooth((s - WALK.stop) / 0.45); ph += 2 * Math.PI * WALK.freq * w * dt; z -= 2 * STRIDE * WALK.freq * w * dt; }
+  return { ph, z, w: 1 - smooth((t - WALK.stop) / 0.45) };
+}
+// carrera de regreso al pueblo
+const RUN = { t0: 33.2, z0: -38.4, freq: 1.9 };
+const runZ = t => RUN.z0 + Math.max(0, t - RUN.t0) * 2 * STRIDE * 1.35 * RUN.freq;
+
+// encuentro: dónde quedan todos
+const HAND = new THREE.Vector3();
+const MEET = { ch: new THREE.Vector3(-1.2, 0, -39.55), chRy: 0.93, ho: new THREE.Vector3(-0.45, 0, -39.95), hoRy: -0.31 };
+
+// blackout final (sólo los ojos rojos)
+let saved = null;
+function blackout(on) {
+  if (on && !saved) {
+    saved = [];
+    scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && !isIn(o, CH.headMesh)) { saved.push([o, o.visible]); o.visible = false; }
+      if (o.isLight) { saved.push([o, o.intensity, 'L']); o.intensity = 0; } });
+    scene.background = new THREE.Color(0); saved.env = scene.environment; scene.environment = null; CH.face({ blackout: true });
+  } else if (!on && saved) {
+    for (const [o, v, L] of saved) { if (L) o.intensity = v; else o.visible = v; }
+    scene.environment = saved.env; saved = null; scene.background = null; CH.face({ blackout: false });
+  }
+}
+const isIn = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
+
+function hideAll() { for (const r of all) r.visible = false; keyL.intensity = 0; redL.intensity = 0; bolsa.setOpen(0); puffs.material.opacity = 0; }
+function charroFace(terror, t, extra = {}) { CH.face({ ...(terror ? CH_TERROR : CH_NORMAL), blink: terror ? 0 : blinkAt(t, 3), ...extra }); }
+function key(pos, tgt, col, I, ang = 0.5) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.color.setHex(col); keyL.intensity = I; keyL.angle = ang; keyL.target.updateMatrixWorld(); }
+function charroAt(P, ry, t, pose, terror, extra) { CH.root.visible = true; place(CH, P.x, P.z, ry); CH.pose(pose); charroFace(terror, t, extra); CH.root.updateMatrixWorld(true); }
+function bagInHand(g, side, k, t, off = [0, 0.03, 0]) { bolsa.root.visible = true; holdAt(bolsa.root, g, side, off); bolsa.setOpen(k, t); }
+function lampInHand(t, k = 1) { lamp.root.visible = true; const p = HO.handPos(-1); lamp.root.position.set(p.x, p.y - 0.02, p.z); lamp.light.intensity = 2.6 * k * (0.93 + 0.07 * Math.sin(t * 13)); }
+function rider(x, z, ry, t, eyes = 1) {
+  HORSE.root.visible = RIDER.root.visible = true; place(HORSE, x, z, ry); HORSE.anim(t, { eyes });
+  RIDER.root.position.set(x, HORSE.seatY - 0.88 - 0.02, z); RIDER.root.rotation.y = ry;
+  const f = fwd(ry); RIDER.root.position.addScaledVector(f, -0.04);
+  RIDER.pose(ridePose(t)); RIDER.face({ ...CH_NORMAL, shade: 0.9, glow: eyes > 0.5, lid: eyes > 0.5 ? 0.25 : 0.42 });
+}
+
+// ---------------------------------------------------------------- estado común por cuadro
+function update(t, sh) {
+  blackout(false);
+  hideAll();
+  // hora del día por toma
+  const id = sh.id;
+  if (id === 'c01' || id === 'c02' || id === 'c03') setTOD(0);
+  else if (id === 'c04') setTOD(smooth((t - sh.t0) / (sh.t1 - sh.t0) * 1.25 - 0.1));
+  else setTOD(1);
+  // luciérnagas: parpadean y flotan
+  const p = fireflies.geometry.attributes.position, c = fireflies.geometry.attributes.color;
+  for (let i = 0; i < FN; i++) { const [x, y, z, s] = fseed[i];
+    p.setXYZ(i, x + Math.sin(t * 0.4 + s) * 0.6, y + Math.sin(t * 0.7 + s * 2) * 0.25, z + Math.cos(t * 0.33 + s) * 0.6);
+    const b = Math.max(0, Math.sin(t * (1.3 + (s % 1.7)) + s * 3)) ** 3; c.setXYZ(i, 0.85 * b, 1.0 * b, 0.35 * b); }
+  p.needsUpdate = true; c.needsUpdate = true;
+  nightFog.update(t);
+}
+function dustAround(t, P) {
+  const p = dust.geometry.attributes.position;
+  for (let i = 0; i < DN; i++) { const [x, y, z, s] = dseed[i]; p.setXYZ(i, P.x + x + Math.sin(t * 0.3 + s) * 0.4 + t * 0.1, y + Math.sin(t * 0.5 + s * 2) * 0.15, P.z + z); }
+  p.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- tomas
+const HOOK = new THREE.Vector3(0, 0, -6);
+const cams = {
+  // 1. HOOK: el Charro (cara NORMAL) ofrece la bolsa hacia la cámara
+  c01: { char: true, update(u, t) {
+      charroAt(HOOK, 0, t, mix(idlePose(t), { ...idlePose(t), ...offerPose(-1, 0.85, 0.25), headZ: 0.06, headX: 0.03 }, 1), false);
+      bagInHand(CH, -1, 0.45, t, [0, 0.02, 0.02]);
+      key([1.6, 2.6, HOOK.z + 3.2], [0, 1.4, HOOK.z], 0xffb890, 4.5, 0.6); aimSun(HOOK); dustAround(t, HOOK); },
+    cam: (u) => ({ pos: [lerp(0.55, 0.42, u), lerp(1.42, 1.48, u), HOOK.z + lerp(2.95, 2.45, u)], tgt: [0.02, 1.48, HOOK.z], fov: 42, focus: lerp(2.9, 2.4, u), ap: 0.03, hand: 0.01 }) },
+  // en «no lo aceptes» cambio de golpe a la cara TENEBROSA + golpe grave
+  c02: { char: true, update(u, t) {
+      const T = t >= MK.terror1;
+      const P = mix(idlePose(t), { ...idlePose(t), ...offerPose(-1, 0.85, 0.25), headX: T ? -0.05 : 0.03, headZ: T ? -0.04 : 0.06 }, 1);
+      charroAt(HOOK, 0, t, P, T, T ? { open: 0.3 + 0.05 * Math.sin(t * 3) } : {});
+      bagInHand(CH, -1, 0.45, t, [0, 0.02, 0.02]);
+      redL.intensity = T ? 0.9 : 0; redL.position.set(-0.1, 1.1, HOOK.z + 0.6);
+      key([-1.6, 2.2, HOOK.z + 2.6], [0, 1.55, HOOK.z], 0xffb890, T ? 1.2 : 4, 0.55); aimSun(HOOK); dustAround(t, HOOK); },
+    cam: (u, t) => { const T = t >= MK.terror1, k = smooth((t - MK.terror1) / 0.1), sh = T ? Math.exp(-(t - MK.terror1) * 6) * 0.03 : 0;
+      return { pos: [lerp(-1.2, -1.0, u) + Math.sin(t * 60) * sh, lerp(1.2, 1.26, u), HOOK.z + lerp(2.5, 2.2, u) - k * 0.2], tgt: [-0.05, 1.68, HOOK.z], fov: 40 - k * 3, focus: 2.4 - k * 0.2, ap: 0.035, hand: 0.008 }; } },
+  // 2. vuelo aéreo sobre el camino al atardecer
+  c03: { update(u, t) { aimSun(new THREE.Vector3(0, 0, -40)); },
+    cam: (u) => ({ pos: [lerp(5.5, 3.2, u), lerp(15, 10.5, u), lerp(-6, -22, u)], tgt: [lerp(0.5, 0, u), 0, lerp(-46, -58, u)], fov: 46, focus: 30, ap: 0.0, hand: 0.03 }) },
+  // el Charro junto a la cruz: atardecer → noche, sale la luna
+  c04: { char: true, update(u, t) {
+      const P = new THREE.Vector3(-1.7, 0, -19.6);
+      charroAt(P, 0.3, t, idlePose(t, 0.6), false, { shade: lerp(0.4, 0.85, u) });
+      key([0.6, 2.5, -15.5], [-1.7, 1.4, -19.6], 0xffc090, lerp(6, 2, u), 0.5); aimSun(P); dustAround(t, P); },
+    cam: (u) => ({ pos: [lerp(-0.45, -0.75, u), lerp(0.55, 0.62, u), lerp(-15.3, -16.1, u)], tgt: [-1.85, 1.55, -19.8], fov: 44, focus: lerp(4.3, 3.6, u), ap: 0.025, hand: 0.01 }) },
+  // primer plano: botonadura de plata → ala del sombrero
+  c05: { char: true, update(u, t) {
+      const P = new THREE.Vector3(0.2, 0, -70);
+      charroAt(P, 0, t, { ...idlePose(t, 0.5), armL: [0.1, 0.2, 0.2, 0], armR: [0.1, 0.2, 0.2, 0] }, false, { shade: 0.9 });
+      key([1.2, 1.6, -68.6], [0.2, 1.2, -70], 0xb8c8ff, 4, 0.45); aimSun(P); },
+    cam: (u) => { const k = smooth(u); return { pos: [lerp(0.5, 0.45, k), lerp(0.98, 1.72, k), -70 + lerp(0.62, 2.0, k)], tgt: [0.2, lerp(1.0, 1.82, k), -70], fov: 38, focus: lerp(0.66, 2.0, k), ap: 0.05, hand: 0.006 }; } },
+  // el caballo negro: se le encienden los ojos rojos
+  c06: { char: true, update(u, t) {
+      HORSE.root.visible = true; place(HORSE, 1.6, -70.5, -1.4);
+      const on = ease(t, MK.ojos - 0.05, MK.ojos + 0.12);
+      HORSE.anim(t, { eyes: on, headUp: on * 0.6 });
+      key([1.4, 2.4, -67.8], [0.5, 1.8, -70.3], 0x9ab4ff, 5, 0.5); aimSun(new THREE.Vector3(1.6, 0, -70.5)); },
+    cam: (u) => ({ pos: [lerp(0.05, 0.2, u), lerp(1.55, 1.62, u), lerp(-66.9, -67.5, u)], tgt: [0.85, 2.05, -70.4], fov: 40, focus: lerp(3.2, 2.7, u), ap: 0.035, hand: 0.008 }) },
+  // 3. el hombre camina con el farol
+  c07: { char: true, update(u, t) {
+      const W = manWalk(t); HO.root.visible = true; place(HO, 0.15, W.z, Math.PI);
+      const P = walkPose(W.ph); P.armR = [0.12, 0.18, 0.2, 0];
+      HO.pose(mix(idlePose(t), P, W.w)); HO.face({ ...HO_NORMAL, mouth: 'flat', blink: blinkAt(t, 1), look: [Math.sin(t * 0.8) * 0.3, 0] });
+      HO.root.updateMatrixWorld(true); lampInHand(t);
+      key([1.2, 2.2, W.z - 2.2], [0.15, 1.3, W.z], 0x9ab4ff, 4, 0.5); aimSun(new THREE.Vector3(0, 0, W.z)); },
+    cam: (u, t) => { const z = manWalk(t).z; return { pos: [0.55, lerp(0.95, 1.05, u), z - lerp(3.7, 3.3, u)], tgt: [0.1, 1.15, z], fov: 42, focus: 3.5, ap: 0.03, hand: 0.012 }; } },
+  // se detiene, levanta el farol y se sorprende
+  c08: { char: true, update(u, t) {
+      const W = manWalk(t); HO.root.visible = true; place(HO, 0.15, W.z, Math.PI);
+      const s = ease(t, MK.vio, MK.vio + 0.18), up = ease(t, MK.vio + 0.05, MK.vio + 0.4);
+      let P = walkPose(W.ph); P.armR = [0.12, 0.18, 0.2, 0];
+      P = mix(idlePose(t), P, W.w); P = mix(P, { ...P, ...lanternUpPose(1), lean: -0.06, headX: -0.04, headY: 0.25 }, up);
+      HO.pose(P);
+      HO.face(s > 0.5 ? { brow: 'raised', mouth: 'o', pupil: 0.62, look: [0.35, 0.05], blink: 0 } : { ...HO_NORMAL, blink: blinkAt(t, 1), look: [0, 0] });
+      HO.root.updateMatrixWorld(true); lampInHand(t);
+      key([-1.0, 2.2, W.z - 2.0], [0.15, 1.5, W.z], 0x9ab4ff, 3, 0.5); aimSun(new THREE.Vector3(0, 0, W.z)); },
+    cam: (u, t) => { const z = manWalk(t).z; return { pos: [lerp(-0.62, -0.5, u), lerp(1.5, 1.55, u), z - lerp(1.75, 1.35, u)], tgt: [0.12, 1.55, z], fov: 40, focus: lerp(1.85, 1.45, u), ap: 0.045, hand: 0.01 }; } },
+  // sobre el hombro del hombre: el Charro bajo el árbol seco
+  c09: { char: true, update(u, t) {
+      const z = manWalk(t).z;
+      HO.root.visible = true; place(HO, 0.15, z, Math.PI + 0.32); HO.pose({ ...idlePose(t), ...lanternUpPose(0.8) }); HO.face({ brow: 'raised', mouth: 'o', pupil: 0.65, look: [0, 0] });
+      HO.root.updateMatrixWorld(true); lampInHand(t);
+      const P = new THREE.Vector3(-1.75, 0, -40.6);
+      const m = talk(t, MK.vio + 1.75, MK.vio + 3.2);
+      charroAt(P, 0.38, t, { ...idlePose(t), armL: [0.45, 0.75, 0.4, 0.5], headZ: 0.08 }, false, m > 0 ? { mouth: 'talk', open: m } : {});
+      key([0.3, 2.4, -37.5], [-1.75, 1.5, -40.6], 0xffb070, 3.5, 0.4); aimSun(P); },
+    cam: (u, t) => { const z = manWalk(t).z; return { pos: [lerp(1.05, 0.95, u), 1.85, z + lerp(0.95, 0.8, u)], tgt: [-1.62, 1.62, -40.6], fov: 26, focus: lerp(5.4, 5.1, u), ap: 0.04, hand: 0.008 }; } },
+  // contrapicado del Charro: sonrisa de vendedor, levanta la bolsa cerrada
+  c10: { char: true, update(u, t) {
+      const P = new THREE.Vector3(-1.75, 0, -40.6), up = ease(t, 21.4, 22.2);
+      charroAt(P, 0.38, t, { ...idlePose(t), ...offerPose(-1, 0.75 * up, 0.15), headX: 0.06, headZ: 0.07 }, false, { look: [0.1, -0.1] });
+      if (up > 0.02) bagInHand(CH, -1, 0, t);
+      key(rel(P, 0.38, 1.6, -0.9, 2.3), [P.x, 1.5, P.z], 0xffb070, 4, 0.45); aimSun(P); },
+    cam: (u) => { const P = new THREE.Vector3(-1.75, 0, -40.6); const a = rel(P, 0.38, lerp(2.45, 2.15, u), lerp(-0.55, -0.4, u), lerp(1.1, 1.15, u)); return { pos: a, tgt: [P.x, 1.72, P.z], fov: 42, focus: lerp(2.5, 2.2, u), ap: 0.035, hand: 0.008 }; } },
+  // la bolsa se abre: luz dorada en la cara del hombre; 1 s de cara tenebrosa sin que él lo note
+  c11: { char: true, update(u, t) {
+      const open = ease(t, MK.oro, MK.oro + 0.3), T = t >= MK.terror2 && t < MK.terror2 + 1.0;
+      charroAt(MEET.ch, MEET.chRy, t, { ...idlePose(t), ...offerPose(-1, 0.95, 0.2), headY: -0.35, headX: 0.1 }, T, T ? { look: [-0.2, 0] } : { look: [-0.4, -0.3] });
+      bagInHand(CH, -1, open, t);
+      HO.root.visible = true; place(HO, MEET.ho.x, MEET.ho.z, MEET.hoRy);
+      HO.pose({ ...idlePose(t), lean: 0.12 * open, headX: 0.3 * open, headY: -0.35 * open, armR: [0.12, 0.18, 0.2, 0] });
+      HO.face(open > 0.3 ? { brow: 'raised', mouth: open > 0.8 ? 'smile' : 'o', pupil: 0.9, look: [-0.35, -0.7], shineCol: '#ffc830', blink: 0 } : { brow: 'raised', mouth: 'o', look: [-0.4, -0.2], blink: 0 });
+      HO.root.updateMatrixWorld(true); lampInHand(t, 0.6);
+      redL.intensity = T ? 0.8 : 0; { const h = CH.headPos(); redL.position.set(h.x + 0.1, h.y - 0.55, h.z + 0.35); }
+      key([0.6, 2.4, -36.6], [-1.0, 1.4, -39.6], 0x9ab4ff, 4, 0.5); aimSun(MEET.ch); },
+    cam: (u, t) => { const k = t >= MK.terror2 ? smooth((t - MK.terror2) / 0.08) * (1 - smooth((t - MK.terror2 - 1.0) / 0.08)) : 0;
+      return { pos: [lerp(-0.62, -0.7, u), lerp(1.62, 1.58, u), lerp(-36.1, -36.6, u)], tgt: [-0.82, 1.45, -39.7], fov: 38 - k * 2, focus: lerp(3.5, 3.0, u), ap: 0.03, hand: 0.008 }; } },
+  // primer plano: la mano se acerca al oro
+  c12: { char: true, update(u, t) {
+      charroAt(MEET.ch, MEET.chRy, t, { ...idlePose(t, 0.4), ...offerPose(-1, 0.95, 0.2), headY: -0.35, headX: 0.1 }, false, { look: [-0.4, -0.3] });
+      bagInHand(CH, -1, 1, t);
+      HO.root.visible = true; place(HO, MEET.ho.x, MEET.ho.z, MEET.hoRy);
+      const r = ease(t, 25.1, 26.9);
+      HO.pose({ ...idlePose(t), lean: 0.14 + 0.08 * r, headX: 0.3, headY: -0.35, ...offerPose(-1, 0.25 + 0.75 * r, 0.55), armL: [0.12, 0.18, 0.2, 0] });
+      HO.face({ brow: 'raised', mouth: 'smile', pupil: 0.9, look: [-0.35, -0.7], shineCol: '#ffc830', blink: 0 });
+      HO.root.updateMatrixWorld(true); HAND.copy(HO.handPos(-1));
+      key([0.2, 2.0, -37.8], [-1.0, 1.2, -39.6], 0x9ab4ff, 3, 0.5); aimSun(MEET.ch); },
+    cam: (u) => { const b = bolsa.root.position, m = b.clone().lerp(HAND, 0.4), d = HAND.clone().sub(b).setY(0).normalize(), n = new THREE.Vector3(-d.z, 0, d.x); if (n.z < 0) n.negate();
+      return { pos: [m.x + n.x * lerp(0.95, 0.8, u), m.y + 0.16, m.z + n.z * lerp(0.95, 0.8, u)], tgt: [m.x, m.y + 0.08, m.z], fov: 40, focus: lerp(0.95, 0.8, u), ap: 0.06, hand: 0.006 }; } },
+  // 5. vuelta a la noche: la mano se detiene, se retira; se da la vuelta
+  c15: { char: true, update(u, t) {
+      charroAt(MEET.ch, MEET.chRy, t, { ...idlePose(t, 0.4), ...offerPose(-1, 0.95, 0.2), headY: -0.35 }, false, { look: [-0.4, -0.1] });
+      bagInHand(CH, -1, 1, t);
+      HO.root.visible = true;
+      const back = ease(t, 31.85, 32.3), turn = ease(t, 32.55, 33.2);
+      place(HO, MEET.ho.x, MEET.ho.z, MEET.hoRy + turn * 1.5);
+      HO.pose({ ...idlePose(t), lean: 0.22 * (1 - back), headX: 0.3 * (1 - back) - 0.04 * back, ...offerPose(-1, 1 - 0.9 * back, 0.55), armL: [0.12, 0.18, 0.2, 0], headY: -0.35 * (1 - back) - 0.5 * back * (1 - turn) });
+      HO.face(back > 0.4 ? { brow: 'stern', mouth: 'grit', pupil: 1, look: [-0.2 * (1 - turn), 0], shineCol: null, blink: 0 } : { brow: 'raised', mouth: 'smile', pupil: 0.9, look: [-0.5, -0.75], shineCol: '#ffc830', blink: 0 });
+      HO.root.updateMatrixWorld(true); lampInHand(t, 0.6);
+      key([-1.2, 2.2, -36.6], [-0.55, 1.5, -39.0], 0x9ab4ff, 5, 0.5); aimSun(MEET.ho); },
+    cam: (u) => ({ pos: [lerp(-0.85, -0.78, u), lerp(1.45, 1.5, u), lerp(-37.55, -37.8, u)], tgt: [-0.45, 1.62, -39.95], fov: 40, focus: lerp(2.45, 2.2, u), ap: 0.04, hand: 0.01 }) },
+  // 6. corre por el camino con el farol
+  c16: { char: true, update(u, t) {
+      const z = runZ(t), ph = (t - RUN.t0) * 2 * Math.PI * RUN.freq;
+      HO.root.visible = true; place(HO, 0.1, z, 0);
+      const P = runPose(ph); P.armR = [0.6 + Math.sin(ph) * 0.4, 0.15, 0.6, 0]; HO.pose(P);
+      HO.face({ brow: 'worried', mouth: 'grit', pupil: 0.7, look: [0, 0.1], blink: 0 });
+      HO.root.updateMatrixWorld(true); lampInHand(t, 0.8);
+      charroAt(MEET.ch, MEET.chRy, t, idlePose(t), false, { shade: 0.9 }); CH.root.position.z = -41.0;
+      puffsAt(t, z, ph);
+      key([0.8, 2.0, z + 2.5], [0.1, 1.2, z], 0x9ab4ff, 5, 0.5); aimSun(new THREE.Vector3(0, 0, z)); },
+    cam: (u, t) => { const z = runZ(t); return { pos: [lerp(0.7, 0.45, u), 0.85, z + lerp(3.3, 3.0, u)], tgt: [0.05, 1.15, z - 0.4], fov: 44, focus: 3.1, ap: 0.025, hand: 0.025 }; } },
+  // carcajada del Charro TENEBROSO
+  c17: { char: true, update(u, t) {
+      const P = new THREE.Vector3(-1.75, 0, -40.6);
+      charroAt(P, 0.38, t, { ...idlePose(t), ...laughPose(t) }, true, { open: 0.55 + 0.4 * Math.abs(Math.sin(t * 7.5)), look: [0, 0.2] });
+      redL.intensity = 1.0; redL.position.copy(new THREE.Vector3(...rel(P, 0.38, 0.55, 0, 1.0)));
+      key(rel(P, 0.38, 1.5, 0.8, 2.3), [P.x, 1.6, P.z], 0x6a80c0, 4, 0.45); aimSun(P); },
+    cam: (u, t) => { const P = new THREE.Vector3(-1.75, 0, -40.6); const a = rel(P, 0.38, lerp(2.6, 2.3, u), 0.12, lerp(1.45, 1.5, u));
+      return { pos: [a[0] + Math.sin(t * 37) * 0.006, a[1] + Math.sin(t * 29) * 0.006, a[2]], tgt: [P.x, 1.9, P.z], fov: 44, focus: lerp(2.6, 2.3, u), ap: 0.04, hand: 0.012 }; } },
+  // corre hacia la cámara; al fondo, el Charro a caballo contra la luna
+  c18: { char: true, update(u, t) {
+      const z = -32.5 + (t - 37.35) * 2.6, ph = (t - 37.35) * 2 * Math.PI * RUN.freq;
+      HO.root.visible = true; place(HO, 0.35, z, 0);
+      const P = runPose(ph); P.armR = [0.6 + Math.sin(ph) * 0.4, 0.15, 0.6, 0]; HO.pose(P);
+      HO.face({ brow: 'worried', mouth: 'grit', pupil: 0.7, blink: 0 });
+      HO.root.updateMatrixWorld(true); lampInHand(t, 0.8);
+      rider(2.0, -42, 0.1, t, 1);
+      puffsAt(t, z, ph, 0.35);
+      key([0.5, 1.5, z + 2.0], [-0.35, 1.2, z], 0x9ab4ff, 3, 0.5); aimSun(new THREE.Vector3(0.5, 0, -40)); },
+    cam: (u, t) => { const z = -32.5 + (t - 37.35) * 2.6; return { pos: [0.75, 0.55, lerp(-23.4, -23.8, u)], tgt: [1.55, 2.6, -42], fov: 44, focus: Math.max(1.5, -23.6 - z), ap: 0.015, hand: 0.02 }; } },
+  // 7. aérea con niebla: el Charro a caballo, pequeño a lo lejos
+  c19: { update(u, t) { rider(0.4, -78, 0.1, t, 1); aimSun(new THREE.Vector3(0, 0, -78)); },
+    cam: (u) => ({ pos: [lerp(-6, -3.5, u), lerp(14, 11, u), lerp(-52, -58, u)], tgt: [0.4, 0.8, -80], fov: 40, focus: 25, ap: 0.0, hand: 0.03 }) },
+  // cruce de caminos con cruces: espera bajo la luna
+  c20: { char: true, update(u, t) { rider(1.0, -100.8, -0.45, t, 1); HORSE.anim(t, { eyes: 1, turn: Math.sin(t * 0.6) * 0.15 });
+      key([-0.8, 2.8, -96.5], [1.0, 1.8, -100.8], 0x9ab4ff, 6, 0.4); aimSun(new THREE.Vector3(1, 0, -100.8)); },
+    cam: (u) => ({ pos: [lerp(-1.4, -1.0, u), lerp(0.85, 1.0, u), lerp(-94.6, -95.6, u)], tgt: [0.75, 1.95, -100.8], fov: 44, focus: lerp(6.4, 5.4, u), ap: 0.02, hand: 0.012 }) },
+  // 8. CIERRE: cara TENEBROSA a la cámara, extiende la bolsa; corte a negro con los ojos rojos
+  c21: { char: true, update(u, t) {
+      const P = new THREE.Vector3(-1.75, 0, -40.6), ext = ease(t, 44.2, 45.0);
+      charroAt(P, 0.38, t, { ...idlePose(t, 0.5), ...offerPose(-1, 0.35 + 0.6 * ext, 0.3), headX: -0.02 }, true, { open: 0.3, look: [0, 0] });
+      bagInHand(CH, -1, 1, t);
+      redL.intensity = 0.9; redL.position.copy(new THREE.Vector3(...rel(P, 0.38, 0.5, 0, 1.0)));
+      key(rel(P, 0.38, 1.4, -0.6, 2.4), [P.x, 1.55, P.z], 0x6a80c0, 3, 0.45); aimSun(P);
+      if (t >= MK.blackout) blackout(true); },
+    cam: (u) => { const P = new THREE.Vector3(-1.75, 0, -40.6); const a = rel(P, 0.38, lerp(2.6, 2.25, u), 0.0, 1.7); return { pos: a, tgt: [P.x, 1.86, P.z], fov: 44, focus: lerp(2.55, 2.2, u), ap: 0.04, hand: 0.006 }; } },
+};
+function puffsAt(t, z, ph, x = 0.1) {
+  puffs.material.opacity = 0.18; const p = puffs.geometry.attributes.position;
+  for (let i = 0; i < PN; i++) { const age = ((i / PN) + t * 1.6) % 1, back = age * 1.5;
+    p.setXYZ(i, x + Math.sin(i * 7.3) * 0.25 * (0.3 + age), 0.05 + age * 0.35, z - 0.2 - back * (i % 2 ? 1 : 0.6)); }
+  p.needsUpdate = true;
+}
+run(ctx, cams, update);
+</script>
+</body></html>

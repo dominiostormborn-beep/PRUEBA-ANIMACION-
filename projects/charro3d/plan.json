@@ -1,0 +1,162 @@
+{
+ "fps": 30,
+ "duration": 46.74,
+ "shots": [
+  {
+   "id": "c01",
+   "set": "camino",
+   "t0": 0.0,
+   "t1": 2.1,
+   "desc": "Atardecer morado-naranja: el Charro (cara NORMAL) de pie en el camino extiende hacia la cámara una bolsa de oro que brilla · LEYENDA MEXICANA"
+  },
+  {
+   "id": "c02",
+   "set": "camino",
+   "t0": 2.1,
+   "t1": 4.62,
+   "desc": "Contrapicado 3/4 del Charro con la bolsa; en «no lo aceptes» cambia de golpe a la cara TENEBROSA (pupilas rojas, sonrisa de dientes, luz roja desde abajo)"
+  },
+  {
+   "id": "c03",
+   "set": "camino",
+   "t0": 4.62,
+   "t1": 6.26,
+   "desc": "Vuelo aéreo sobre el camino de terracería al atardecer: magueyes, nopales, cruces, casitas de adobe y postes"
+  },
+  {
+   "id": "c04",
+   "set": "camino",
+   "t0": 6.26,
+   "t1": 8.98,
+   "desc": "El Charro junto a una cruz a la orilla del camino; el cielo pasa del atardecer a la noche y sale la luna llena"
+  },
+  {
+   "id": "c05",
+   "set": "camino",
+   "t0": 8.98,
+   "t1": 11.32,
+   "desc": "Primer plano: la botonadura de plata brilla; la cámara sube hasta el ala ancha del sombrero"
+  },
+  {
+   "id": "c06",
+   "set": "camino",
+   "t0": 11.32,
+   "t1": 13.66,
+   "desc": "Primer plano del caballo negro de gomita bajo la luna; en «ojos» se le encienden los ojos rojos"
+  },
+  {
+   "id": "c07",
+   "set": "camino",
+   "t0": 13.66,
+   "t1": 16.44,
+   "desc": "El hombre (sombrero de palma, paliacate) camina de noche con su farol; atrás, las luces del pueblo"
+  },
+  {
+   "id": "c08",
+   "set": "camino",
+   "t0": 16.44,
+   "t1": 18.86,
+   "desc": "El hombre se detiene, levanta el farol y se sorprende"
+  },
+  {
+   "id": "c09",
+   "set": "camino",
+   "t0": 18.86,
+   "t1": 20.92,
+   "desc": "Sobre el hombro del hombre: el Charro bajo un árbol seco, cara NORMAL: «¿Necesitas dinero, amigo?»"
+  },
+  {
+   "id": "c10",
+   "set": "camino",
+   "t0": 20.92,
+   "t1": 22.74,
+   "desc": "Contrapicado del Charro con sonrisa de vendedor; levanta la bolsa cerrada"
+  },
+  {
+   "id": "c11",
+   "set": "camino",
+   "t0": 22.74,
+   "t1": 24.92,
+   "desc": "La bolsa se abre: la luz dorada ilumina la cara del hombre, que mira el oro; el Charro cambia 1 s a la cara TENEBROSA sin que él lo note"
+  },
+  {
+   "id": "c12",
+   "set": "camino",
+   "t0": 24.92,
+   "t1": 27.1,
+   "desc": "Primer plano: la mano del hombre se acerca a las monedas que brillan"
+  },
+  {
+   "id": "c13",
+   "set": "cocina",
+   "t0": 27.1,
+   "t1": 29.9,
+   "desc": "Recuerdo en sepia: la abuela en una cocina de adobe junto al fogón se voltea"
+  },
+  {
+   "id": "c14",
+   "set": "cocina",
+   "t0": 29.9,
+   "t1": 31.8,
+   "desc": "Recuerdo en sepia: la abuela, seria, levanta el dedo: «Al Charro Negro nunca le aceptes nada»"
+  },
+  {
+   "id": "c15",
+   "set": "camino",
+   "t0": 31.8,
+   "t1": 33.2,
+   "desc": "Vuelta a la noche: la mano del hombre se detiene y se retira; él se da la vuelta"
+  },
+  {
+   "id": "c16",
+   "set": "camino",
+   "t0": 33.2,
+   "t1": 35.48,
+   "desc": "El hombre corre por el camino con el farol; polvo y luciérnagas; al fondo, el árbol seco"
+  },
+  {
+   "id": "c17",
+   "set": "camino",
+   "t0": 35.48,
+   "t1": 37.35,
+   "desc": "Primer plano del Charro TENEBROSO riéndose a carcajadas, luz roja desde abajo"
+  },
+  {
+   "id": "c18",
+   "set": "camino",
+   "t0": 37.35,
+   "t1": 39.5,
+   "desc": "El hombre corre hacia la cámara; al fondo, contra la luna, la silueta del Charro montado en su caballo de ojos rojos"
+  },
+  {
+   "id": "c19",
+   "set": "camino",
+   "t0": 39.5,
+   "t1": 41.95,
+   "desc": "Toma aérea del camino con niebla baja; el Charro a caballo, pequeño en la distancia"
+  },
+  {
+   "id": "c20",
+   "set": "camino",
+   "t0": 41.95,
+   "t1": 44.06,
+   "desc": "Cruce de caminos con cruces: el Charro a caballo espera bajo la luna llena"
+  },
+  {
+   "id": "c21",
+   "set": "camino",
+   "t0": 44.06,
+   "t1": 46.74,
+   "desc": "Primer plano: el Charro TENEBROSO mira a la cámara y extiende la bolsa de oro; corte a negro con sus ojos rojos · ¿TÚ LO ACEPTARÍAS?"
+  }
+ ],
+ "marks": {
+  "terror1": 3.42,
+  "oro": 23.28,
+  "terror2": 23.73,
+  "ojos": 12.2,
+  "vio": 17.08,
+  "carcajada": 36.18,
+  "blackout": 45.68
+ }
+}
