@@ -76,6 +76,8 @@ def speed_lines(center, strength, seed, inner=0.33, color=(255, 255, 255)):
 def bloom(img, amount=0.35, thr=0.72):
     lum = img.max(axis=2, keepdims=True)
     m = np.clip((lum - thr) / (1 - thr), 0, 1)
+    # adaptativo: si gran parte del cuadro ya es muy brillante, menos bloom (evita que todo quede blanco)
+    amount = amount / (1 + 14 * float(m.mean()))
     b = (np.clip(img * m, 0, 1) * 255).astype(np.uint8)
     small = Image.fromarray(b).resize((W // 4, H // 4), Image.BILINEAR)
     b1 = np.asarray(small.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255
