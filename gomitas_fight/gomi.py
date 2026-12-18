@@ -1718,7 +1718,7 @@ def std_args(exposure=-0.55):
     return ap.parse_args()
 
 
-def render_frames(args, S, CAMV, cam, per_frame=None):
+def render_frames(args, S, CAMV, cam, per_frame=None, skip=()):
     os.makedirs(args.out, exist_ok=True)
     if args.frames == 'all':
         frames = list(range(NF))
@@ -1730,6 +1730,7 @@ def render_frames(args, S, CAMV, cam, per_frame=None):
         frames = list(range(0, NF, k))
     else:
         frames = [int(x) for x in args.frames.split(',')]
+    frames = [f for f in frames if f not in skip]
     for f in frames:
         path = os.path.join(os.path.abspath(args.out), '%04d.png' % f)
         if args.skip_existing and os.path.exists(path):

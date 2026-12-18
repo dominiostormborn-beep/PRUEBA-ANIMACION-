@@ -12,8 +12,12 @@ Cada episodio (ep02_montana.py, ...) escribe en post.json:
     afterimage f0, f1                                   estela de frames anteriores
     bloom      f0, f1, amt                              bloom extra
     ono        f, txt, pt, rot, size, cols              onomatopeyas (POW!, BOOM!)
+    black      f0, f1, a0, a1, fade_from                pantalla negra (corte a negro / fundido)
+    letterbox  f0, f1, h, fade                          franjas de cine arriba y abajo
+    namecard   f0, f1, txt, sub, col, side, y           nombre del personaje estilo anime
+    vs         f0, f1, left, right, colL, colR          pantalla de VS
 
-Uso: python3 post_fx.py frames_dir out_dir [lista,de,frames]
+Uso: python3 post_fx.py frames_dir out_dir [lista,de,frames | a-b]
 """
 import json, math, os, random, sys
 import numpy as np
@@ -188,8 +192,98 @@ def ono_pos(pt):
 
 TITLES, FLASH, CHROMA, INVERT = of('title'), of('flash'), of('chroma'), of('invert')
 SPEED, AFTER, BLOOM, ONO = of('speed'), of('afterimage'), of('bloom'), of('ono')
+BLACKS, LBOX, NAMES, VSS = of('black'), of('letterbox'), of('namecard'), of('vs')
 
-ONLY = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else None
+
+def nc(L):
+    # capa que puede salir del cuadro (animaciones de entrada)
+    return (L[0], L[1], True) if L else None
+
+
+def ease_out(t):
+    t = max(0.0, min(1.0, t))
+    return 1 - (1 - t) ** 3
+
+
+def black_alpha(f):
+    a = 0.0
+    for e in BLACKS:
+        if e['f0'] <= f <= e['f1']:
+            ff = e.get('fade_from', e['f0'])
+            if f < ff:
+                a = max(a, e.get('a0', 1.0))
+            else:
+                t = (f - ff) / max(1, e['f1'] + 1 - ff)
+                a = max(a, e.get('a0', 1.0) + (e.get('a1', 0.0) - e.get('a0', 1.0)) * t)
+    return a
+
+
+def letterbox(out, f):
+    for e in LBOX:
+        if e['f0'] <= f < e['f1']:
+            fd = e.get('fade', 8)
+            k = min(1.0, (f - e['f0'] + 1) / fd, (e['f1'] - f) / fd)
+            h = int(H * e['h'] * smooth(k))
+            if h > 0:
+                d = ImageDraw.Draw(out)
+                d.rectangle((0, 0, W, h), fill=(0, 0, 0, 255))
+                d.rectangle((0, H - h, W, H), fill=(0, 0, 0, 255))
+
+
+def namecard(out, f, e):
+    age, left = f - e['f0'], e['f1'] - f
+    k_in = ease_out(age / 7)
+    k_out = ease_out(left / 6)
+    sgn = -1 if e.get('side', 'left') == 'left' else 1
+    dx = sgn * W * 1.1 * (1 - k_in) - sgn * W * 1.1 * (1 - k_out)
+    yc = H * e.get('y', 0.74)
+    col = tuple(e['col'])
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    sk = 90
+    hh = 120
+    poly = [(-200 + dx, yc - hh + sk / 2), (W + 200 + dx, yc - hh - sk / 2), (W + 200 + dx, yc + hh - sk / 2),
+            (-200 + dx, yc + hh + sk / 2)]
+    d.polygon(poly, fill=col + (215,))
+    d.line([(-200 + dx, yc + hh + sk / 2 + 14), (W + 200 + dx, yc + hh - sk / 2 + 14)], fill=(255, 255, 255, 230), width=8)
+    d.line([(-200 + dx * 1.3, yc - hh + sk / 2 - 14), (W + 200 + dx * 1.3, yc - hh - sk / 2 - 14)], fill=(255, 255, 255, 160), width=4)
+    out.alpha_composite(lay)
+    xt = W * (0.36 if sgn < 0 else 0.64) + dx * 0.7
+    L = text_layer(e['txt'], 190, (xt, yc - 22), -5, 1.0, (255, 255, 255), tuple(min(255, c + 140) for c in col), 14)
+    L2 = text_layer(e.get('sub', ''), 50, (xt + 40 * -sgn * 0, yc + 98), -5, 1.0, (255, 255, 255), (230, 230, 230), 8,
+                    shadow=False) if e.get('sub') else None
+    return [nc(L), nc(L2)]
+
+
+def vs_screen(out, f, e):
+    age, left = f - e['f0'], e['f1'] - f
+    k = ease_out(age / 6)
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    sh = (1 - k) * W
+    tilt = 260
+    d.polygon([(-sh, 0), (W / 2 + tilt / 2 - sh, 0), (W / 2 - tilt / 2 - sh, H), (-sh, H)], fill=tuple(e['colL']) + (110,))
+    d.polygon([(W / 2 + tilt / 2 + sh, 0), (W + sh, 0), (W + sh, H), (W / 2 - tilt / 2 + sh, H)], fill=tuple(e['colR']) + (110,))
+    d.line([(W / 2 + tilt / 2, 0), (W / 2 - tilt / 2, H)], fill=(255, 255, 255, int(255 * k)), width=18)
+    out.alpha_composite(lay)
+    ls = []
+    jit = random.Random(f).uniform(-10, 10) if age < 6 else 0
+    ls.append(text_layer('VS', 360, (W / 2 + jit, H * 0.47), -8, pop_scale(age - 3, 4, 1.5), (255, 250, 150), (255, 60, 20), 20))
+    ls.append(text_layer(e['left'], 150, (W * 0.3 - (1 - k) * W, H * 0.2), -6, 1.0, (255, 255, 255),
+                         tuple(min(255, c + 140) for c in e['colL']), 14))
+    ls.append(text_layer(e['right'], 150, (W * 0.7 + (1 - k) * W, H * 0.8), -6, 1.0, (255, 255, 255),
+                         tuple(min(255, c + 140) for c in e['colR']), 14))
+    return [nc(x) for x in ls]
+
+
+ONLY = None
+if len(sys.argv) > 3:
+    if '-' in sys.argv[3] and ',' not in sys.argv[3]:
+        a_, b_ = sys.argv[3].split('-')
+        ONLY = list(range(int(a_), int(b_) + 1))
+    else:
+        ONLY = [int(x) for x in sys.argv[3].split(',')]
+ONLY = set(ONLY) if ONLY is not None else None
 prev = []
 ono_anchor = {}
 for f in range(NF):
@@ -201,6 +295,11 @@ for f in range(NF):
             if fr['cut']:
                 prev = []
             prev = (prev + [load(f)])[-4:]
+        continue
+    ba = black_alpha(f)
+    if ba >= 0.999 or not os.path.exists(os.path.join(SRC, '%04d.png' % f)):
+        Image.new('RGB', (W, H), (0, 0, 0)).save(os.path.join(DST, '%04d.png' % f))
+        prev = []
         continue
     img = load(f)
     raw = img
@@ -245,10 +344,19 @@ for f in range(NF):
         img = img * (1 - flash) + flash * np.array([1.0, 0.97, 0.9], np.float32)
     if inv:
         img = impact(img, inv)
+    if ba > 0:
+        img = img * (1 - ba)
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).convert('RGBA')
+    letterbox(out, f)
 
     # --- textos
     layers = []
+    for e in NAMES:
+        if e['f0'] <= f < e['f1']:
+            layers += namecard(out, f, e)
+    for e in VSS:
+        if e['f0'] <= f < e['f1']:
+            layers += vs_screen(out, f, e)
     for i, e in enumerate(ONO):
         age = f - e['f']
         if 0 <= age < 13:
@@ -275,8 +383,10 @@ for f in range(NF):
     for L in layers:
         if L:
             lw, lh = L[0].size
-            x = min(max(L[1][0], 10), max(10, W - 10 - lw))   # que no se salga del cuadro
-            y = min(max(L[1][1], 10), max(10, H - 10 - lh))
+            x, y = L[1]
+            if len(L) < 3:     # que no se salga del cuadro
+                x = min(max(x, 10), max(10, W - 10 - lw))
+                y = min(max(y, 10), max(10, H - 10 - lh))
             out.paste(L[0], (x, y), L[0])
     out.convert('RGB').save(os.path.join(DST, '%04d.png' % f))
     if f % 20 == 0:

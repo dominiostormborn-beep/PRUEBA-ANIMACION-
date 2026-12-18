@@ -4,6 +4,7 @@
 post.json['audio'] = {
   cues:      [{f, kind, gain, ...}]   kind: whoosh(dur,f0,f1) punch(pitch,tail) boom(dur) scrape(dur)
                                          gong teleport rockcrash charge(dur) zap(dur) twinkle
+                                         step(pitch) wind(dur) crack block thud heartbeat(dur) riser(dur)
   bpm:       tempo de la musica
   music_env: [[f0, f1, v0, v1]]       volumen de la musica (rampas)
   lowpass:   [[f0, f1]]               musica filtrada (camara lenta)
@@ -270,6 +271,75 @@ def twinkle():
     return reverb(x * 0.6, ((0.11, 0.4), (0.23, 0.25)))
 
 
+def step(pitch=1.0):
+    """paso sobre tierra: golpe grave corto + arenilla."""
+    d = 0.16
+    n = int(d * SR)
+    body = sine_sweep(110 * pitch, 60 * pitch, d, 0.4) * env(n, 0.001, 0.06, 5)
+    grit = bp(noise(d), 1500 * pitch, 7000) * env(n, 0.001, 0.08, 6) * 0.35
+    return np.tanh(2 * (body + grit))
+
+
+def wind(dur):
+    """viento: ruido filtrado con rafagas lentas."""
+    n = int(dur * SR)
+    x = noise(dur)
+    t = np.linspace(0, dur, n)
+    g = 0.55 + 0.45 * np.sin(2 * np.pi * 0.23 * t + 1.0) * np.sin(2 * np.pi * 0.11 * t)
+    low = lp(x, 500) * 1.6
+    hi = bp(x, 900, 2600) * (0.25 + 0.5 * np.clip(g - 0.5, 0, 1))
+    e = np.minimum(1, t / 0.6) * np.minimum(1, (dur - t) / 0.6)
+    return (low + hi) * g * e
+
+
+def crack():
+    """nudillos / cuello tronando: 3 clics secos."""
+    d = 0.18
+    x = np.zeros(int(d * SR))
+    for k, t0 in enumerate((0.0, 0.035, 0.07)):
+        dd = 0.012
+        c = bp(noise(dd), 2000, 9000) * env(int(dd * SR), 0.0002, dd, 8)
+        place(x, c, t0 + rng.uniform(-0.005, 0.005), 1.0 - 0.2 * k)
+    return x * 1.6
+
+
+def block():
+    """golpe bloqueado: mas apagado que un punch."""
+    d = 0.25
+    n = int(d * SR)
+    body = sine_sweep(180, 90, d, 0.5) * env(n, 0.001, 0.08, 5)
+    slap = bp(noise(d), 600, 3000) * env(n, 0.0005, 0.04, 6) * 0.8
+    return np.tanh(2.2 * (body + slap))
+
+
+def thud():
+    d = 0.6
+    n = int(d * SR)
+    body = sine_sweep(80, 35, d, 0.5) * env(n, 0.002, 0.35, 4)
+    dirt = bp(noise(d), 300, 3000) * env(n, 0.001, 0.2, 5) * 0.5
+    return np.tanh(2.5 * (body * 1.3 + dirt))
+
+
+def heartbeat(dur):
+    x = np.zeros(int(dur * SR) + SR)
+    t = 0.0
+    while t < dur:
+        for o, g in ((0.0, 1.0), (0.17, 0.7)):
+            d = 0.18
+            n = int(d * SR)
+            place(x, lp(sine_sweep(70, 45, d, 0.5) * env(n, 0.002, 0.1, 4), 300), t + o, g)
+        t += 0.55
+    return np.tanh(x * 2.5)
+
+
+def riser(dur):
+    n = int(dur * SR)
+    t = np.linspace(0, 1, n)
+    tone = sine_sweep(120, 900, dur, 2.0) * 0.4 + sine_sweep(180, 1350, dur, 2.0) * 0.2
+    nz = hp(noise(dur), 2000) * t ** 2 * 0.5
+    return (tone + nz) * t ** 1.5
+
+
 sfx = np.zeros(N)
 for c in AU['cues']:
     k = c['kind']
@@ -295,6 +365,20 @@ for c in AU['cues']:
         x = zap(max(0.2, c.get('dur', 1.0)))
     elif k == 'twinkle':
         x = twinkle()
+    elif k == 'step':
+        x = step(c.get('pitch', 1.0))
+    elif k == 'wind':
+        x = wind(max(0.5, c.get('dur', 2.0)))
+    elif k == 'crack':
+        x = crack()
+    elif k == 'block':
+        x = block()
+    elif k == 'thud':
+        x = thud()
+    elif k == 'heartbeat':
+        x = heartbeat(max(0.3, c.get('dur', 1.0)))
+    elif k == 'riser':
+        x = riser(max(0.3, c.get('dur', 1.0)))
     else:
         print('cue desconocido', k)
         continue
