@@ -11,7 +11,7 @@
 import { THREE, rng, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, hills, fogSheets, moonDisc, wetStreak, lowTree } from '/engine3d/lib/kit.js';
 import { stage, run } from '/engine3d/lib/stage.js';
 import { Water } from 'three/addons/objects/Water.js';
-import { mix, idlePose, walkPose, blinkAt, STRIDE, holdAt, farol } from '/engine3d/lib/gomita3d.js';
+import { mix, idlePose, walkPose, runPose, scaredPose, blinkAt, STRIDE, holdAt, farol } from '/engine3d/lib/gomita3d.js';
 import * as P from './pj.js';
 
 const ctx = await stage('llorona3d', 'rio', { exposure: 1.0, bloom: [0.55, 0.5, 0.85], near: 0.03, far: 950 });
@@ -332,7 +332,7 @@ function willow(x, z, h, seed) {
     d.position.set(x + Math.cos(a) * rr, g.position.y + y, z + Math.sin(a) * rr); d.rotation.set((r() - 0.5) * 0.15, a, (r() - 0.5) * 0.15); d.scale.set(1, h * (0.35 + r() * 0.35), 1); d.updateMatrix();
     STR.setMatrixAt(kst, d.matrix); c.setHex([0x5a7a30, 0x6a8a3a, 0x7a9a44, 0x4a6a28][i % 4]); STR.setColorAt(kst, c); }
 }
-for (const [x, z, h, s] of [[-14, -16.4, 7.5, 1], [-1.5, -16.8, 6.5, 2], [11, -16.2, 8, 3], [26, -16.6, 7, 4], [-28, -16, 7.5, 5], [-19, -3.4 + 4.5, 6, 6], [15.5, -2.2 + 0.9, 6.8, 7], [-34, 0.8, 7, 8]]) willow(x, z, h, s);
+for (const [x, z, h, s] of [[-14, -16.4, 7.5, 1], [-1.5, -16.8, 6.5, 2], [11, -16.2, 8, 3], [26, -16.6, 7, 4], [-28, -16, 7.5, 5], [-34, 0.8, 7, 8]]) willow(x, z, h, s);
 STR.count = kst; STR.castShadow = true; STR.frustumCulled = false; scene.add(STR);
 for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 140, z = R() < 0.5 ? -19 - R() * 30 : 18 + R() * 30;
   const t = lowTree(R, { type: R() < 0.3 ? 'pine' : 'oak', h: 5 + R() * 4, leaf: [0x3a5a28, 0x4a6a30, 0x2e4a22][i % 3] }); t.position.set(x, H(x, z), z); t.rotation.y = R() * 6; t.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(t); }
@@ -386,7 +386,7 @@ const fwd = ry => new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
 const rel = (Pt, ry, d, s, y) => { const f = fwd(ry), r = new THREE.Vector3(-Math.cos(ry), 0, Math.sin(ry)); return [Pt.x + f.x * d + r.x * s, y, Pt.z + f.z * d + r.z * s]; };
 const shake = (t, t0, amp, dec = 5) => t < t0 ? [0, 0] : [Math.sin((t - t0) * 71) * amp * Math.exp(-(t - t0) * dec), Math.cos((t - t0) * 53) * amp * Math.exp(-(t - t0) * dec)];
 
-function hideAll() { for (const r of all) r.visible = false; keyL.intensity = 0; blueL.intensity = 0; fillL.intensity = 0; glints.material.opacity = 0; streak.visible = streak2.visible = false; lamp.light.intensity = 0; }
+function hideAll() { for (const r of all) r.visible = false; keyL.intensity = 0; blueL.intensity = 0; fillL.intensity = 0; glints.material.opacity = 0; streak.visible = streak2.visible = false; lamp.light.intensity = 0; blueL.distance = 3.2; if (typeof resetMaria === 'function') resetMaria(); }
 function key(pos, tgt, col, I, ang = 0.5) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.color.setHex(col); keyL.intensity = I; keyL.angle = ang; keyL.target.updateMatrixWorld(); }
 function lampInHand(t, k = 1) { lamp.root.visible = true; const p = HO.handPos(-1); lamp.root.position.set(p.x, p.y - 0.02, p.z); lamp.light.intensity = 2.6 * k * (0.93 + 0.07 * Math.sin(t * 13)); }
 // la Llorona flotando: y sobre el suelo/agua, ondea el vestido, luz azul desde abajo si está tenebrosa
@@ -409,12 +409,136 @@ function manWalk(t) {
 }
 const MANZ = PZ - 0.2;
 
+
+// ---------------------------------------------------------------- más personajes: el rico, la otra mujer, los niños
+const RI = P.rico(), OT = P.otra(), N1 = P.nino(), N2 = P.nina();
+scene.add(RI.root, OT.root, N1.root, N2.root);
+all.push(RI.root, OT.root, N1.root, N2.root);
+const RIHAT = RI.hat.position.clone();
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xbcd0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(aura); all.push(aura);
+function auraOn(k = 1, s = 1) { aura.visible = true; const p = LL.root.position; aura.position.set(p.x, p.y + 1.1, p.z); aura.scale.set(3.2 * s, 4.2 * s, 1); aura.material.opacity = 0.45 * k; }
+const SEAT = (t) => ({ bob: 0, lean: 0.02, legL: [1.5, 0.08, 1.45], legR: [1.5, 0.08, 1.45], armL: [0.55, 0.1, 0.9, 0], armR: [0.55, 0.1, 0.9, 0], headZ: Math.sin(t * 0.8) * 0.03 });
+const KNEEL = { bob: -0.36, legL: [0.15, 0.05, 1.75], legR: [0.15, 0.05, 1.75] };
+// María vuelve a su color de gomita rosada (la transformación la cambia)
+let mariaGhost = false;
+const MARIA_DRESS = new THREE.Color(0x34558a);
+function resetMaria() { if (!mariaGhost) return; MA.setSkin(P.MARIA_SKIN, 0.06); MA.ghost(0); MA.dress.mat.color.copy(MARIA_DRESS); MA.dress.mat.emissive.copy(MARIA_DRESS);
+  MA.dress.obj.scale.y = 1; MA.legL.hp.visible = MA.legR.hp.visible = true; mariaGhost = false; }
+
+// ---------------------------------------------------------------- calesa (carruaje abierto) tirada por un caballo café
+const CAR = new THREE.Group(); scene.add(CAR); all.push(CAR);
+const HORSE = P.caballoTiro(); HORSE.root.position.set(0, 0, 2.35); CAR.add(HORSE.root);
+const wheels = [];
+{ const lac = new THREE.MeshStandardMaterial({ color: 0x1a1c24, roughness: 0.35, metalness: 0.2 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc8a040, roughness: 0.3, metalness: 0.85 });
+  const velvet = mat(0x8a1a24, { roughness: 0.9 }), leather = mat(0x141210, { roughness: 0.6 }), spokeM = mat(0x6a2a1a, { roughness: 0.6 });
+  CAR.add(box(1.25, 0.5, 1.05, lac, 0, 0.8, 0.0));
+  for (const s of [-1, 1]) CAR.add(box(0.03, 0.04, 1.06, gold, s * 0.63, 0.98, 0.0, false));
+  CAR.add(box(1.28, 0.04, 1.08, gold, 0, 1.06, 0.0, false));
+  CAR.add(box(1.15, 0.14, 0.55, velvet, 0, 1.12, -0.18));
+  CAR.add(box(1.15, 0.55, 0.1, velvet, 0, 1.42, -0.46));
+  const dash = box(1.2, 0.45, 0.05, lac, 0, 0.85, 0.72); dash.rotation.x = -0.5; CAR.add(dash);
+  CAR.add(box(1.0, 0.05, 0.4, lac, 0, 0.55, 0.62));
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.28, 20, 1, true, Math.PI, Math.PI / 2), leather); hood.rotation.z = Math.PI / 2; hood.position.set(0, 1.25, -0.35); hood.material.side = THREE.DoubleSide; hood.castShadow = true; CAR.add(hood);
+  for (const s of [-1, 1]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8), spokeM); sh.rotation.x = Math.PI / 2 - 0.08; sh.position.set(s * 0.42, 0.92, 1.6); sh.castShadow = true; CAR.add(sh); }
+  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.12), new THREE.MeshStandardMaterial({ color: 0x0a0806, emissive: 0xffb060, emissiveIntensity: 1.5 })); l.position.set(s * 0.66, 1.25, 0.6); CAR.add(l); }
+  for (const s of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(s * 0.74, 0.62, -0.05); CAR.add(w);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 8, 40), spokeM); rim.rotation.y = Math.PI / 2; w.add(rim);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 6, 40), leather); tire.rotation.y = Math.PI / 2; w.add(tire);
+    for (let i = 0; i < 12; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.18, 0.025), spokeM); sp.rotation.x = i / 12 * Math.PI; w.add(sp); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), gold); hub.rotation.z = Math.PI / 2; w.add(hub);
+    w.traverse(o => { if (o.isMesh) o.castShadow = true; }); wheels.push(w); }
+}
+// coloca la calesa (x a lo largo del camino, va hacia +x) con el rico y la otra sentados
+function calesa(x, t, speed, riders = true) {
+  CAR.visible = true; CAR.position.set(x, 0, PZ - 0.1); CAR.rotation.y = Math.PI / 2;
+  for (const w of wheels) w.rotation.x = x / 0.62;
+  HORSE.anim(t, { eyes: 0, headUp: 0.1 }); HORSE.walk(x / 0.55 * Math.PI * 0.5, Math.min(1, speed));
+  CAR.updateMatrixWorld(true);
+  if (riders) for (const [g, s] of [[RI, 0.3], [OT, -0.3]]) { g.root.visible = true;
+    const p = new THREE.Vector3(s, 1.19 - 0.8, -0.2).applyMatrix4(CAR.matrixWorld); g.root.position.copy(p); g.root.rotation.y = Math.PI / 2;
+    g.pose({ ...SEAT(t), ...(g === RI ? { armL: [1.0, 0.1, 0.8, 0], armR: [1.0, 0.1, 0.8, 0] } : {}), headY: g === OT ? -0.25 : 0 });
+    g.face({ ...(g === RI ? P.RI_NORMAL : P.OT_NORMAL), blink: blinkAt(t, g === RI ? 5 : 6) }); g.flow(t, 0.3); g.root.updateMatrixWorld(true); }
+}
+
+// ---------------------------------------------------------------- velas que se apagan y humo
+const SMN = 60, smoke = [];
+const smokeT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(210,215,225,0.7)'); gr.addColorStop(1, 'rgba(210,215,225,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+for (let i = 0; i < SMN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); smoke.push(s); }
+const candleList = [];                     // [house, flame, posición mundial]
+scene.updateMatrixWorld(true);
+for (const h of houses) for (const f of h.flames || []) { const p = new THREE.Vector3(); f.getWorldPosition(p); candleList.push([h, f, p]); }
+const VELAS0 = (MK.velas ?? 33.37) + 0.15, VELAS1 = VELAS0 + 1.1;
+// la ola de apagones viene desde lejos (x = -30) hacia la cámara (x = 8)
+const outTime = x => lerp(VELAS0, VELAS1, smooth((x + 30) / 40));
+function candlesOut(t) {
+  for (const h of houses) if (h.g) { const x = h.g.position.x; h.out = h.g.position.z > 0 && h.g.position.z < 8 ? 1 - smooth((t - outTime(x)) / 0.06) : h.out; h.apply(); }
+  let k = 0;
+  for (const [h, f, p] of candleList) { if (!h.g || h.g.position.z > 8 || h.g.position.z < 0) continue; const dt = t - outTime(h.g.position.x);
+    for (let j = 0; j < 2 && k < SMN; j++, k++) { const s = smoke[k]; if (dt < 0 || dt > 1.4) { s.visible = false; continue; }
+      s.visible = true; const a = dt + j * 0.25; s.position.set(p.x + Math.sin(a * 3 + j) * 0.05 * a, p.y + 0.05 + a * 0.35, p.z + 0.05); s.scale.setScalar(0.08 + a * 0.22); s.material.opacity = 0.55 * Math.max(0, 1 - a / 1.4); } }
+  for (; k < SMN; k++) smoke[k].visible = false;
+}
+function allCandles(k) { for (const h of houses) { h.out = k; h.apply(); } for (const s of smoke) s.visible = false; }
+// los niños: corren en círculo (jugando) o abrazan a su mamá
+const K0 = new THREE.Vector3(-1.8, 0, -1.15);
+function kids(t, mode) {
+  [[N1, 0, 7], [N2, Math.PI * 0.85, 8]].forEach(([g, o, seed]) => { g.root.visible = true;
+    if (mode === 'run') { const a = t * 2.4 + o, r = 0.78; place(g, K0.x + Math.cos(a) * r, K0.z + Math.sin(a) * r * 0.8, Math.atan2(-Math.sin(a), Math.cos(a) * 0.8));
+      g.pose(runPose(t * 9 + o, 0.85)); g.face({ ...P.NI_FELIZ, lashes: g === N2, blink: blinkAt(t, seed) }); }
+    else { const s = g === N1 ? -1 : 1; place(g, K0.x + s * 0.38, K0.z + 0.22, -s * (Math.PI / 2 - 0.35));
+      g.pose({ ...idlePose(t), armL: [1.35, 0.3, 0.35, 0], armR: [1.35, 0.3, 0.35, 0], headY: s * 0.35, headZ: -s * 0.1 });
+      g.face({ brow: 'raised', mouth: 'smile', blush: 0.6, lashes: g === N2, blink: blinkAt(t, seed), look: [s * 0.4, 0] }); }
+    g.flow(t, 0.3); g.root.updateMatrixWorld(true); });
+}
+const CARX = 4.4;
+const carX = t => CARX + 1.8 * Math.pow(Math.max(0, t - 15.0), 1.4);
+const M14 = new THREE.Vector3(1.4, 0, PZ + 1.25), M14ry = Math.PI / 2 - 0.3;
+const m18x = t => -3.4 + Math.min(t - 20.95, 1.4) * 0.8 - (t > 22.35 ? 0 : 0);
+const M20 = new THREE.Vector3(2.3, 0, -5.05);
+const CLK = new THREE.Vector3(CHURCH.x - 4.2, 8.3, CHURCH.z - 6.83);
+const LP = new THREE.Vector3(-17.6, 0, 0.9);
+// el hombre del camino (presente) y la figura lejos sobre el río
+const MP2 = new THREE.Vector3(12, 0, PZ - 0.2), FAR = new THREE.Vector3(-1.5, 0, -11.0);
+const RYM = Math.atan2(FAR.x - MP2.x, FAR.z - MP2.z);
+function man2(t, mode) {
+  HO.root.visible = true; place(HO, MP2.x, MP2.z, RYM);
+  const up = { armR: [1.0, 0.25, 1.0, 0] };
+  if (mode === 'hear') { HO.pose({ ...idlePose(t), ...up, headY: 0.05 }); HO.face({ ...P.HO_MIEDO, look: [0, 0], blink: blinkAt(t, 1) }); }
+  if (mode === 'listen') { HO.pose({ ...idlePose(t), ...up, headY: 0.25, headZ: 0.12 }); HO.face({ brow: 'raised', mouth: 'flat', look: [0.6, 0], pupil: 0.8, blink: blinkAt(t, 1) }); }
+  if (mode === 'freeze') { HO.pose({ ...idlePose(t, 0.3), ...up, headY: 0.35 }); HO.face({ brow: 'worried', mouth: 'o', look: [0.8, 0], pupil: 0.45, blink: 0 }); }
+  if (mode === 'terror') { HO.pose({ ...idlePose(t, 0.3), ...scaredPose(0.7), headY: 0.1 + Math.sin(t * 30) * 0.015 }); HO.face({ brow: 'worried', mouth: 'scream', open: 0.85, look: [0.7, 0], pupil: 0.4, blink: 0 }); }
+  HO.root.updateMatrixWorld(true); if (mode !== 'terror') lampInHand(t);
+  const h = HO.headPos(); key(rel(h, RYM, 1.2, 0.6, h.y + 1.0), [h.x, h.y - 0.2, h.z], 0x9ab4ff, 4, 0.45);
+}
+function farLL(t) { lloronaAt(FAR.x, FAR.z, RYM + Math.PI, t, false, {}, 0.5); auraOn(1, 1.3); blueL.position.set(FAR.x, 2, FAR.z + 1); blueL.distance = 6; blueL.intensity = 4; }
+// l32: LL a la izquierda del hombre; la cámara pasa del frente a una vista que los encuadra a los dos
+const L32 = { f: -0.15, l: 0.55 };
+const l32LL = () => { const f = fwd(RYM), l = fwd(RYM + Math.PI / 2); return new THREE.Vector3(MP2.x + f.x * L32.f + l.x * L32.l, 0, MP2.z + f.z * L32.f + l.z * L32.l); };
+function camL32(t) {
+  const h = HO.headPos().clone(), k = ease(t, 38.7, MK.lado - 0.04), [sx, sy] = shake(t, MK.lado, 0.035, 3.5);
+  const f = fwd(RYM), l = fwd(RYM + Math.PI / 2);
+  const mf = L32.f / 2, ml = L32.l / 2;                                   // punto medio entre las dos cabezas (coords. locales)
+  const d = new THREE.Vector2(L32.l, -L32.f).normalize();                  // perpendicular a la línea entre ellos (hacia el frente)
+  const a = [1.3, 0], b = [mf + d.x * 2.2, ml + d.y * 2.2];
+  const cf = lerp(a[0], b[0], smooth(k)), cl = lerp(a[1], b[1], smooth(k));
+  const pos = [h.x + f.x * cf + l.x * cl + sx, h.y - 0.02 + sy, h.z + f.z * cf + l.z * cl];
+  const tf = lerp(0, mf * 1.25, smooth(k)), tl = lerp(0, ml * 1.25, smooth(k));
+  return { pos, tgt: [h.x + f.x * tf + l.x * tl, h.y + 0.05 * k, h.z + f.z * tf + l.z * tl], fov: 44, focus: lerp(1.3, 2.2, k), ap: 0.03, hand: 0.008 };
+}
+function refl() { streak.visible = streak2.visible = true; }
+
 // ---------------------------------------------------------------- estado común por cuadro
 const NIGHT = new Set(['l01', 'l02', 'l03', 'l04']);
 function update(t, sh) {
   hideAll();
   const id = sh.id, n = +id.slice(1);
-  setTOD(NIGHT.has(id) || n >= 23 ? 1 : n >= 16 && n <= 22 ? 0.55 : 0);
+  const TODS = { l17: 0.75, l21: 0.8, l22: lerp(0.55, 1, ease(t, 25.9, 27.2)), l20: 0.6 };
+  setTOD(TODS[id] ?? (NIGHT.has(id) || n >= 23 ? 1 : n >= 16 && n <= 22 ? 0.55 : 0));
+  allCandles(n >= 29 && n <= 33 ? 0 : 1); if (id === 'l28') candlesOut(t);
+  clock.face.material.emissiveIntensity = 0; bell.pivot.rotation.z = 0; clock.setTime(11, 52);
   windU.value = t;
   water.material.uniforms.time.value = t * 0.6;
   riverFog.update(t * 3);
@@ -487,6 +611,146 @@ const cams = {
   // contrapicado desde el agua
   l09: { char: true, update(u, t) { maria(t, 'wring'); glints.material.opacity = 0.9; aimSun(WASH); },
     cam: (u, t, lin) => ({ pos: [WASH.x + lerp(0.35, 0.15, lin), WY + 0.3, WASH.z - lerp(1.8, 1.5, lin)], tgt: [WASH.x - 0.05, 0.85, WASH.z], fov: 50, focus: 1.6, ap: 0.03, hand: 0.008 }) },
+  // 3. María y el hombre rico en el puente de piedra; él se quita el sombrero
+  l10: { char: true, update(u, t) { refl(); const zc = -10, y = deckY(zc);
+      MA.root.visible = true; place(MA, BX - 0.05, zc + 0.48, Math.PI / 2 + 0.75, y); MA.pose({ ...idlePose(t), headX: -0.06, armL: [0.25, 0.15, 0.9, 0.3], armR: [0.25, 0.15, 0.9, 0.3] });
+      MA.face({ ...P.MA_DULCE, blush: 1, blink: blinkAt(t, 4), look: [0, 0.1] }); MA.flow(t, 0.3);
+      const k = ease(t, 10.55, 11.0) * (1 - ease(t, 11.35, 11.65));
+      RI.root.visible = true; place(RI, BX + 0.05, zc - 0.48, 0.8, y); RI.pose({ ...idlePose(t), armR: [2.55 * k + 0.05, 0.25 * k + 0.1, 1.5 * k, 0], headX: 0.08 * k });
+      RI.hat.position.set(RIHAT.x, RIHAT.y + 0.13 * k, RIHAT.z + 0.04 * k); RI.hat.rotation.x = -0.45 * k;
+      RI.face({ ...P.RI_NORMAL, blink: blinkAt(t, 5) });
+      key([BX + 2.6, y + 2.4, zc + 1.2], [BX, y + 1.2, zc], 0xffc080, 5, 0.5); aimSun(new THREE.Vector3(BX, y, zc)); },
+    cam: (u, t, lin) => { const y = deckY(-10); const pos = [BX + lerp(4.9, 4.4, lin), y + 1.3, -10.05]; moonStreak(pos);
+      return { pos, tgt: [BX, y + 1.0, -10.0], fov: 40, focus: lerp(4.9, 4.4, lin), ap: 0.03, hand: 0.01 }; } },
+  // los dos hijos juegan y corren en la orilla
+  l11: { char: true, update(u, t) { kids(t, 'run'); aimSun(K0); key([K0.x + 1.5, 2.2, K0.z + 2.4], [K0.x, 0.5, K0.z], 0xffc080, 4, 0.6); },
+    cam: (u, t, lin) => ({ pos: [K0.x + lerp(0.6, 0.1, lin), 0.8, K0.z + 3.3], tgt: [K0.x + 0.1, 0.55, K0.z - 0.1], fov: 50, focus: 3.5, ap: 0.03, hand: 0.015 }) },
+  // María abraza a sus hijos; el hombre rico mira hacia otro lado
+  l12: { char: true, update(u, t) {
+      MA.root.visible = true; place(MA, K0.x, K0.z, 0); MA.pose({ ...idlePose(t, 0.5), ...KNEEL, lean: 0.06, headZ: 0.12, armL: [1.0, 1.05, 0.9, 0.6], armR: [1.0, 1.05, 0.9, 0.6] });
+      MA.face({ ...P.MA_DULCE, blush: 0.8, mouth: 'open', blink: blinkAt(t, 4) }); MA.flow(t, 0.2);
+      kids(t, 'hug');
+      RI.root.visible = true; place(RI, K0.x + 0.95, K0.z - 1.0, Math.PI / 2 + 0.35); RI.pose({ ...idlePose(t), headY: 0.45, armL: [0.1, 0.1, 0.2, 0], armR: [0.1, 0.1, 0.2, 0] });
+      RI.hat.position.copy(RIHAT); RI.hat.rotation.x = 0; RI.face({ brow: 'neutral', mouth: 'flat', look: [0.6, 0], blink: blinkAt(t, 5) });
+      key([K0.x - 1.2, 2.4, K0.z + 2.2], [K0.x, 0.9, K0.z], 0xffc080, 5, 0.6); aimSun(K0); },
+    cam: (u, t, lin) => ({ pos: [K0.x + lerp(0.15, 0.35, lin), 1.15, K0.z + lerp(3.0, 2.75, lin)], tgt: [K0.x + 0.3, 1.1, K0.z - 0.4], fov: 44, focus: 3.1, ap: 0.03, hand: 0.01 }) },
+  // el rico se va hacia la calesa con la otra mujer
+  l13: { char: true, update(u, t) { calesa(CARX, t, 0, false);
+      const x = -0.4 + (t - 13.8) * 1.0, ph = (t - 13.8) * 2 * Math.PI * 0.9;
+      for (const [g, dz, seed] of [[RI, 0.27, 5], [OT, -0.27, 6]]) { g.root.visible = true; place(g, x, PZ + dz, Math.PI / 2);
+        const W = walkPose(ph); g.pose(g === RI ? { ...W, armL: [0.35, 0.05, 1.2, -0.3] } : { ...W, armR: [0.4, 0.05, 1.2, 0.3], headY: 0.3 });
+        g.face({ ...(g === RI ? P.RI_NORMAL : P.OT_NORMAL), blink: blinkAt(t, seed), look: g === OT ? [0.4, 0] : [0, 0] }); g.flow(t, 0.4); }
+      RI.hat.position.copy(RIHAT); RI.hat.rotation.x = 0;
+      key([x + 2.0, 2.4, PZ + 2.0], [x, 1.2, PZ], 0xffc080, 5, 0.6); aimSun(new THREE.Vector3(x, 0, PZ)); },
+    cam: (u, t, lin) => { const x = -0.4 + (t - 13.8) * 1.0; return { pos: [x + 2.3, 1.35, PZ + 2.5], tgt: [x + 0.35, 1.15, PZ], fov: 46, focus: 3.0, ap: 0.025, hand: 0.012 }; } },
+  // la calesa se va por el camino; María (en primer plano, de espaldas) la ve alejarse
+  l14: { char: true, update(u, t) { const x = carX(t); calesa(x, t, Math.min(1, (t - 15) * 1.2));
+      MA.root.visible = true; place(MA, M14.x, M14.z, M14ry); MA.pose({ ...idlePose(t), headX: 0.05, armL: [0.15, 0.1, 0.5, 0], armR: [0.15, 0.1, 0.5, 0] }); MA.face(P.MA_TRISTE); MA.flow(t, 0.4);
+      key([x - 1.5, 2.6, PZ + 2.0], [x, 1.2, PZ], 0xffc080, 4, 0.5); aimSun(new THREE.Vector3(x, 0, PZ)); },
+    cam: (u, t, lin) => { const p = rel(M14, M14ry, -1.9, -0.45, 1.5); return { pos: p, tgt: [carX(t) + 0.5, 1.35, PZ], fov: 42, focus: lerp(3.5, 6.0, lin), ap: 0.03, hand: 0.01 }; } },
+  // primer plano de María con lágrimas: rabia y dolor
+  l15: { char: true, update(u, t) {
+      MA.root.visible = true; place(MA, M14.x, M14.z, M14ry); MA.pose({ ...idlePose(t), headX: -0.04, headZ: 0.05 * Math.sin(t * 5), armL: [0.15, 0.1, 0.5, 0], armR: [0.15, 0.1, 0.5, 0] });
+      MA.face(t < 17.0 ? P.MA_TRISTE : { ...P.MA_RABIA, tears: { col: 'clear', k: 1 } }); MA.flow(t, 0.4);
+      const h = MA.headPos(); key([h.x + 1.6, h.y + 1.2, h.z + 0.6], [h.x, h.y, h.z], 0xffb070, 5, 0.4); aimSun(M14); },
+    cam: (u, t, lin) => { const h = MA.headPos(), p = rel(h, M14ry, lerp(1.4, 1.15, lin), 0.15, h.y - 0.04); return { pos: p, tgt: [h.x, h.y - 0.06, h.z], fov: 40, focus: lerp(1.4, 1.15, lin), ap: 0.05, hand: 0.006 }; } },
+  // 4. al anochecer: María lleva a los niños de la mano hacia el río (de espaldas, lejos)
+  l16: { char: true, update(u, t) { const z = 0.8 - (t - 18.12) * 1.15, ph = (t - 18.12) * 2 * Math.PI * 0.95;
+      MA.root.visible = true; place(MA, -4.8, z, Math.PI); MA.pose({ ...walkPose(ph, 0.8), armL: [0.1, 0.42, 0.1, 0], armR: [0.1, 0.42, 0.1, 0] }); MA.face(P.MA_TRISTE); MA.flow(t, 0.4);
+      for (const [g, dx, o] of [[N1, -0.52, 0.4], [N2, 0.52, 1.1]]) { g.root.visible = true; place(g, -4.8 + dx, z + 0.05, Math.PI);
+        g.pose({ ...walkPose(ph * 1.25 + o, 0.9), armL: dx > 0 ? [0.3, 0.6, 0.1, 0] : [0.05, 0.12, 0.1, 0], armR: dx < 0 ? [0.3, 0.6, 0.1, 0] : [0.05, 0.12, 0.1, 0] }); g.face(P.NI_FELIZ); g.flow(t, 0.3); }
+      aimSun(new THREE.Vector3(-4.8, 0, z)); },
+    cam: (u, t, lin) => ({ pos: [-4.4, 2.1, lerp(7.2, 6.6, lin)], tgt: [-4.9, 0.7, -3.4], fov: 40, focus: 7.5, ap: 0.0, hand: 0.01 }) },
+  // el río vacío con niebla
+  l17: { update(u, t) { refl(); aimSun(new THREE.Vector3(-6, 0, RZ)); },
+    cam: (u, t, lin) => { const pos = [lerp(-0.8, -2.0, lin), 0.48, -6.5]; moonStreak(pos, 0.7); return { pos, tgt: [14, 0.7, -10.6], fov: 46, focus: 12, ap: 0.0, hand: 0.01 }; } },
+  // María regresa sola por el camino, cabizbaja
+  l18: { char: true, update(u, t) { const x = m18x(t), ph = (t - 20.95) * 2 * Math.PI * 0.75;
+      MA.root.visible = true; place(MA, x, PZ + 0.2, Math.PI / 2); MA.pose({ ...walkPose(ph, 0.6), headX: 0.32, armL: [0.02, 0.1, 0.05, 0], armR: [0.02, 0.1, 0.05, 0] });
+      MA.face({ brow: 'sad', mouth: 'flat', lashes: true, look: [0, -0.6], blink: blinkAt(t, 4), tears: null }); MA.flow(t, 0.3);
+      key([x + 2.2, 2.4, PZ + 1.6], [x, 1.2, PZ], 0xffa070, 4, 0.5); aimSun(new THREE.Vector3(x, 0, PZ)); },
+    cam: (u, t, lin) => { const x = m18x(t); return { pos: [x + lerp(3.0, 2.6, lin), 1.1, PZ + 0.95], tgt: [x, 0.95, PZ + 0.2], fov: 44, focus: 2.8, ap: 0.025, hand: 0.01 }; } },
+  // primer plano: María se detiene y entiende lo que pasó
+  l19: { char: true, update(u, t) { const x = m18x(t), k = ease(t, 22.6, 22.95);
+      MA.root.visible = true; place(MA, x, PZ + 0.2, Math.PI / 2); MA.pose({ ...idlePose(t), ...scaredPose(k), headX: 0.3 * (1 - k) });
+      MA.face(k < 0.3 ? { brow: 'sad', mouth: 'flat', lashes: true, look: [0, -0.6], tears: null } : { brow: 'worried', mouth: 'o', open: 1, pupil: 0.48, lashes: true, look: [0, 0], blink: 0, tears: { col: 'clear', k: 0.6 } }); MA.flow(t, 0.3);
+      const h = MA.headPos(); key([h.x + 1.5, h.y + 1.0, h.z + 0.8], [h.x, h.y, h.z], 0xffa070, 5, 0.4); aimSun(new THREE.Vector3(x, 0, PZ)); },
+    cam: (u, t, lin) => { const h = MA.headPos(); return { pos: [h.x + lerp(1.45, 1.15, lin), h.y - 0.05, h.z + 0.1], tgt: [h.x, h.y - 0.1, h.z], fov: 40, focus: lerp(1.45, 1.15, lin), ap: 0.05, hand: 0.006 }; } },
+  // María de rodillas en la orilla, gritando
+  l20: { char: true, update(u, t) { refl();
+      MA.root.visible = true; place(MA, M20.x, M20.z, Math.PI); MA.pose({ ...KNEEL, lean: 0.12, headX: -0.22, armL: [1.25, 0.55, 0.2, 0], armR: [1.25, 0.55, 0.2, 0], headZ: Math.sin(t * 9) * 0.02 });
+      MA.face({ brow: 'sad', mouth: 'scream', open: 1, lashes: true, tears: { col: 'clear', k: 1 }, look: [0, 0.3], blink: 0 }); MA.flow(t, 0.4);
+      const h = MA.headPos(); key([h.x - 1.2, h.y + 1.4, h.z - 2.0], [h.x, h.y - 0.3, h.z], 0xb0a0ff, 5, 0.5); aimSun(M20); },
+    cam: (u, t, lin) => { const pos = [M20.x + lerp(0.6, 0.35, lin), 0.55, M20.z - lerp(2.6, 2.1, lin)]; moonStreak(pos, 0.6);
+      return { pos, tgt: [M20.x, 1.0, M20.z], fov: 44, focus: 2.3, ap: 0.03, hand: 0.015 }; } },
+  // el reloj de la torre: la medianoche; la campana se mueve
+  l21: { update(u, t, lin) { clock.setTime(11, 52 + lin * 8); bell.pivot.rotation.z = Math.sin((t - 24.6) * 4.2) * 0.45; clock.face.material.emissiveIntensity = 0.35;
+      key([CLK.x - 1.5, CLK.y - 2.5, CLK.z - 4.0], [CLK.x, CLK.y + 1.5, CLK.z], 0xffc080, 9, 0.45); aimSun(CLK); },
+    cam: (u, t, lin) => ({ pos: [CLK.x - lerp(0.9, 0.6, lin), CLK.y - lerp(1.6, 1.3, lin), CLK.z - lerp(3.6, 2.9, lin)], tgt: [CLK.x, CLK.y + lerp(0.3, 1.6, lin), CLK.z + 0.6], fov: 46, focus: 3.5, ap: 0.02, hand: 0.01 }) },
+  // TRANSFORMACIÓN: el color cálido se vuelve blanco-azulado translúcido; se eleva y ya no toca el suelo
+  l22: { char: true, update(u, t) { refl(); const k = ease(t, 25.95, 26.95);
+      MA.root.visible = true; mariaGhost = true;
+      MA.setSkin(new THREE.Color(P.MARIA_SKIN).lerp(new THREE.Color(P.LLORONA_SKIN), k).getHex(), 0.06 + 0.25 * k);
+      MA.dress.mat.color.copy(MARIA_DRESS).lerp(new THREE.Color(0xf0f4ff), k); MA.dress.mat.emissive.copy(MA.dress.mat.color);
+      MA.ghost(k); MA.dress.obj.scale.y = 1 + 0.45 * k; MA.legL.hp.visible = MA.legR.hp.visible = k < 0.5;
+      place(MA, M20.x, M20.z, Math.PI, H(M20.x, M20.z) + 0.5 * k + Math.sin(t * 1.6) * 0.04 * k);
+      MA.pose(mix({ ...KNEEL, lean: 0.12, headX: -0.22, armL: [1.25, 0.55, 0.2, 0], armR: [1.25, 0.55, 0.2, 0] }, { ...idlePose(t, 0.6), legL: [0, 0, 0.3], legR: [0, 0, 0.3], armL: [0.4, 0.35, 0.5, 0], armR: [0.4, 0.35, 0.5, 0], headX: 0.1 }, k));
+      MA.face(k < 0.55 ? { brow: 'sad', mouth: 'cry', open: 1, lashes: true, tears: { col: 'clear', k: 1 }, look: [0, 0.3], blink: 0 } : { ...P.LL_VAGA });
+      MA.flow(t, 0.3 + 0.7 * k); MA.root.updateMatrixWorld(true);
+      const h = MA.headPos(); blueL.position.set(h.x, h.y - 0.7, h.z - 0.5); blueL.intensity = 2.5 * k;
+      aura.visible = true; aura.position.set(h.x, h.y - 0.4, h.z); aura.scale.set(3, 3.8, 1); aura.material.opacity = 0.4 * k;
+      key([h.x - 1.0, h.y + 1.2, h.z - 2.0], [h.x, h.y - 0.4, h.z], C(0xffa070, 0x9ab8ff, k).getHex(), 4, 0.5); aimSun(M20); },
+    cam: (u, t, lin) => { const a = lerp(-0.55, 0.45, lin), r = lerp(2.6, 2.2, lin); const pos = [M20.x + Math.sin(a) * r, lerp(0.8, 1.15, lin), M20.z - Math.cos(a) * r]; moonStreak(pos, 0.6);
+      return { pos, tgt: [M20.x, lerp(1.0, 1.35, lin), M20.z], fov: 44, focus: r, ap: 0.03, hand: 0.01 }; } },
+  // 5. la Llorona flota sobre el río, vestido ondeando, luna llena y niebla
+  l23: { char: true, update(u, t) { refl(); lloronaAt(-1.5, -10.4, 0.15, t, false, {}, 0.45); auraOn(0.7); key([0.5, 3.5, -7.0], [-1.5, 1.6, -10.4], 0x9ab8ff, 5, 0.4); aimSun(new THREE.Vector3(-1.5, 0, -10.4)); },
+    cam: (u, t, lin) => { const pos = [lerp(-0.4, -0.8, lin), lerp(0.45, 0.6, lin), -5.7]; moonStreak(pos); return { pos, tgt: [-1.45, 1.85, -10.4], fov: 44, focus: 4.8, ap: 0.02, hand: 0.01 }; } },
+  // el vestido flota sobre el agua: no toca el suelo
+  l24: { char: true, update(u, t) { refl(); lloronaAt(1.8, -9.2, 0.3, t, false, {}, 0.62); auraOn(0.5); key([3.5, 2.5, -7.2], [1.8, 0.6, -9.2], 0x9ab8ff, 5, 0.45); aimSun(new THREE.Vector3(1.8, 0, -9.2)); },
+    cam: (u, t, lin) => { const pos = [lerp(2.6, 2.3, lin), WY + lerp(0.22, 0.34, lin), -6.9]; moonStreak(pos); return { pos, tgt: [1.85, lerp(0.42, 0.62, lin), -9.2], fov: 44, focus: 2.4, ap: 0.04, hand: 0.008 }; } },
+  // travelling: la Llorona busca a sus hijos entre los carrizos
+  l25: { char: true, update(u, t, lin) { refl(); const x = -8.6 - 2.4 * lin;
+      lloronaAt(x, -5.9, -Math.PI / 2 - 0.35, t, false, { pose: { headY: Math.sin(t * 2.0) * 0.6, armL: [0.9, 0.3, 0.4, 0] } }, 0.35); auraOn(0.4, 0.8);
+      key([x + 1.5, 2.8, -8.0], [x, 1.5, -5.9], 0x9ab8ff, 5, 0.45); aimSun(new THREE.Vector3(x, 0, -5.9)); },
+    cam: (u, t, lin) => { const x = -8.6 - 2.4 * lin; const pos = [x + 0.7, 1.1, -8.5]; moonStreak(pos); return { pos, tgt: [x - 0.2, 1.55, -5.9], fov: 42, focus: 2.7, ap: 0.03, hand: 0.012 }; } },
+  // calle del pueblo de noche, velas en las ventanas
+  l26: { update(u, t) { aimSun(new THREE.Vector3(-10, 0, 2)); fillL.position.set(-20, 2.5, 0.5); fillL.intensity = 2; },
+    cam: (u, t, lin) => ({ pos: [lerp(-27.5, -23.5, lin), 1.45, 0.8], tgt: [6, 1.7, 2.8], fov: 46, focus: 8, ap: 0.015, hand: 0.012 }) },
+  // CARA TENEBROSA: «¡Ay, mis hijos!»
+  l27: { char: true, update(u, t) { lloronaAt(LP.x, LP.z, Math.PI, t, true, { face: { open: 0.88 + 0.12 * Math.sin(t * 11) } }, 0.3);
+      key([LP.x + 1.0, 2.6, LP.z - 1.8], [LP.x, 1.8, LP.z], 0x9ab8ff, 3.5, 0.4); fillL.position.set(LP.x - 1.2, 1.2, LP.z - 1.0); fillL.intensity = 1.2; aimSun(LP); },
+    cam: (u, t, lin) => { const h = LL.headPos(), [sx, sy] = shake(t, 32.48, 0.03, 3); const d = lerp(1.35, 1.0, 1 - Math.pow(1 - lin, 3));
+      return { pos: [h.x + 0.12 + sx, h.y - 0.42 + sy, h.z - d], tgt: [h.x, h.y + 0.02, h.z], fov: 42, focus: d, ap: 0.03, hand: 0.008, roll: 0.1 }; } },
+  // las velas del pueblo se apagan una tras otra (humo)
+  l28: { update(u, t) { aimSun(new THREE.Vector3(-10, 0, 2)); },
+    cam: (u, t, lin) => ({ pos: [lerp(8.5, 7.5, lin), 1.5, 0.35], tgt: [-26, 1.6, 2.7], fov: 44, focus: 8, ap: 0.015, hand: 0.012 }) },
+  // 6. un hombre en el camino oye un llanto fuerte: ella está lejos, sobre el río
+  l29: { char: true, update(u, t) { refl(); man2(t, 'hear'); farLL(t); aimSun(MP2); },
+    cam: (u, t, lin) => { const pos = rel(MP2, RYM, -lerp(2.6, 2.3, lin), 0.65, 1.95); moonStreak(pos); return { pos, tgt: [FAR.x, 1.4, FAR.z], fov: 40, focus: 2.0, ap: 0.02, hand: 0.012 }; } },
+  // teleobjetivo: la Llorona pequeña, lejos sobre el río
+  l30: { char: true, update(u, t) { refl(); man2(t, 'hear'); farLL(t); aimSun(FAR); },
+    cam: (u, t, lin) => { const pos = rel(MP2, RYM, -0.2, -0.55, 2.15); moonStreak(pos); return { pos, tgt: [FAR.x, lerp(1.85, 1.95, lin), FAR.z], fov: lerp(12, 10, lin), focus: 15, ap: 0.005, hand: 0.004 }; } },
+  // primer plano del hombre: el llanto se oye débil y lejano
+  l31: { char: true, update(u, t) { man2(t, 'listen'); aimSun(MP2); },
+    cam: (u, t, lin) => { const h = HO.headPos(), p = rel(h, RYM, lerp(1.5, 1.25, lin), -0.2, h.y - 0.05); return { pos: p, tgt: [h.x, h.y - 0.1, h.z], fov: 40, focus: lerp(1.5, 1.25, lin), ap: 0.04, hand: 0.008 }; } },
+  // la cámara gira: la Llorona está JUNTO a él
+  l32: { char: true, update(u, t) { man2(t, t < MK.lado ? 'listen' : 'freeze');
+      if (t >= MK.lado - 0.08) { const p = l32LL(); const c = camL32(t);
+        lloronaAt(p.x, p.z, Math.atan2(c.pos[0] - p.x, c.pos[2] - p.z), t, true, { face: { open: 0.85 + 0.15 * Math.sin(t * 10) }, blue: 2.4 }, 0.12); } },
+    cam: (u, t) => camL32(t) },
+  // el hombre aterrado, con la luz azul de ella en la cara
+  l33: { char: true, update(u, t) { man2(t, 'terror'); const b = rel(MP2, RYM, 0.25, -0.6, 1.55); blueL.position.set(...b); blueL.intensity = 3.5; },
+    cam: (u, t, lin) => { const h = HO.headPos(), [sx, sy] = shake(t, 40.1, 0.02, 1.5), p = rel(h, RYM, lerp(1.6, 1.35, lin), 0.1, h.y + 0.02);
+      return { pos: [p[0] + sx, p[1] + sy, p[2]], tgt: [h.x, h.y - 0.02, h.z], fov: 40, focus: lerp(1.25, 1.0, lin), ap: 0.04, hand: 0.015 }; } },
+  // 9. el pueblo hoy, de noche, con niebla (desde el puente)
+  l41: { update(u, t) { refl(); aimSun(new THREE.Vector3(4, 0, 2)); },
+    cam: (u, t, lin) => { const z = -8.9 + lin * 0.5, pos = [BX + 0.4, deckY(z) + 1.6, z]; moonStreak(pos); return { pos, tgt: [7, 3.4, 6], fov: 48, focus: 15, ap: 0.0, hand: 0.015 }; } },
+  // 10. CIERRE: la CARA TENEBROSA se acerca muy rápido a la cámara
+  l46: { char: true, update(u, t) { refl(); const k = Math.pow(Math.min(1, Math.max(0, (t - 56.56) / (MK.blackout - 0.05 - 56.56))), 2.4);
+      lloronaAt(1.2, lerp(-12.5, -3.62, k), 0.0, t, true, { face: { open: 0.85 + 0.15 * Math.sin(t * 12) }, blue: 3.2 }, 0.3);
+      key([2.2, 2.6, -2.0], [1.2, 1.7, -4.0], 0x9ab8ff, 3 + 3 * k, 0.5); aimSun(new THREE.Vector3(1.2, 0, -6)); },
+    cam: (u, t, lin) => { const pos = [1.32, 1.72, -2.45]; moonStreak(pos); const h = LL.headPos(), [sx, sy] = shake(t, MK.blackout - 0.6, 0.015, 1);
+      return { pos: [pos[0] + sx, pos[1] + sy, pos[2]], tgt: [lerp(1.25, h.x + 0.05, 0.7), lerp(1.7, h.y, 0.8), h.z], fov: 42, focus: pos[2] - h.z > 0 ? Math.hypot(pos[2] - h.z, pos[1] - h.y) : 2, ap: 0.025, hand: 0.008 }; } },
 };
 // María lavando: de rodillas en la orilla, frente al agua
 function maria(t, mode) {

@@ -174,11 +174,15 @@ const busy = (x, z) => (Math.abs(x) < 17 && z > 13 && z < 52) || (Math.abs(x) < 
 // canoas en los canales
 const canoeM = new THREE.MeshStandardMaterial({ map: tex(11, '#5a3a22', ['#3a2414', '#6a4a2e', '#4a2e1a'], [2, 1]), roughness: 0.85 });
 function canoe(len = 4.4) {
+  // acalli: casco de tronco ahuecado (media elipsoide abierta) con borda redondeada
   const g = new THREE.Group();
-  const s = new THREE.Shape(); s.moveTo(-len / 2, 0); s.quadraticCurveTo(-len * 0.3, 0.42, 0, 0.42); s.quadraticCurveTo(len * 0.3, 0.42, len / 2, 0); s.quadraticCurveTo(len * 0.3, -0.42, 0, -0.42); s.quadraticCurveTo(-len * 0.3, -0.42, -len / 2, 0);
-  const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }), canoeM);
-  hull.rotation.x = Math.PI / 2; hull.position.y = 0.2; hull.castShadow = true; g.add(hull);
-  const inner = new THREE.Mesh(new THREE.ShapeGeometry(s), mat(0x24160c)); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.9, 0.82, 1); inner.position.y = 0.23; g.add(inner);
+  const hm = canoeM.clone(); hm.side = THREE.DoubleSide;
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), hm);
+  hull.scale.set(0.46, 0.42, len / 2); hull.position.y = 0.26; hull.castShadow = true; g.add(hull);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 40), canoeM); rim.rotation.x = Math.PI / 2; rim.scale.set(0.46, len / 2, 1); rim.position.y = 0.26; g.add(rim);
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(1, 32), mat(0x2a180c)); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.38, len / 2 * 0.9, 1); inner.position.y = 0.06; g.add(inner);
+  for (const zz of [-len * 0.28, len * 0.28]) g.add(box(0.8, 0.05, 0.22, canoeM, 0, 0.16, zz));
+  g.rotation.order = 'YXZ';
   scene.add(g); return g;
 }
 const canoes = [canoe(), canoe(), canoe(3.8), canoe()];
@@ -208,13 +212,13 @@ function mexicas(t, fear, extra = {}) {
     if (g.flow) g.flow(t, 0.3); g.root.updateMatrixWorld(true); });
 }
 // la figura blanca sobre el lago
-const FIG = new THREE.Vector3(9, 0, -78);
-function figura(t, k = 1) {
-  LL.root.visible = true; place(LL, FIG.x + Math.sin(t * 0.4) * 0.4, 0.45 + Math.sin(t * 1.5) * 0.08, FIG.z, Math.PI * 0.05);
+const FIG = new THREE.Vector3(9, 0, -78), FIG37 = new THREE.Vector3(5.6, 0, -45);
+function figura(t, k = 1, P0 = FIG) {
+  LL.root.visible = true; place(LL, P0.x + Math.sin(t * 0.4) * 0.4, 0.45 + Math.sin(t * 1.5) * 0.08, P0.z, Math.PI * 0.05);
   LL.pose({ ...idlePose(t, 0.6), armL: [0.35, 0.3, 0.5, 0], armR: [0.35, 0.3, 0.5, 0], headX: 0.15 });
   LL.face({ ...P.LL_VAGA, hairCover: 0.6 }); LL.flow(t, 1); LL.root.updateMatrixWorld(true);
-  aura.visible = true; aura.position.set(LL.root.position.x, 1.5, FIG.z); aura.scale.set(5, 6, 1); aura.material.opacity = 0.45 * k;
-  blueL.position.set(FIG.x, 1.8, FIG.z + 1.2); blueL.intensity = 4 * k;
+  aura.visible = true; aura.position.set(LL.root.position.x, 1.5, P0.z); aura.scale.set(5, 6, 1); aura.material.opacity = 0.45 * k;
+  blueL.position.set(P0.x, 1.8, P0.z + 1.2); blueL.intensity = 4 * k;
 }
 
 // ---------------------------------------------------------------- estado común
@@ -237,7 +241,7 @@ const cams = {
   // canal con canoas: un mexica rema, la cámara lo acompaña
   l36: { char: true, update(u, t, lin) {
       const x = lerp(-34, -30.5, lin), z = -6;
-      canoes.forEach((c, i) => { c.visible = true; const cx = [x, -46, -24, -52][i], cz = [z, -5.2, -6.8, -6.6][i]; c.position.set(cx, Math.sin(t * 1.3 + i) * 0.02, cz); c.rotation.set(Math.sin(t * 1.1 + i) * 0.02, Math.PI / 2 + (i ? 0.2 * i : 0), 0); });
+      canoes.forEach((c, i) => { c.visible = true; const cx = [x, -46, -24, -52][i], cz = [z, -5.2, -6.8, -6.6][i]; c.position.set(cx, Math.sin(t * 1.3 + i) * 0.02, cz); c.rotation.set(0, Math.PI / 2 + (i ? 0.2 * i : 0), Math.sin(t * 1.1 + i) * 0.025); });
       ROW.root.visible = true; place(ROW, x - 0.2, -0.32 + 0.23, z, Math.PI / 2);
       const st = Math.sin(t * 4.0);
       ROW.pose({ bob: -0.38, legL: [0.15, 0.1, 1.75], legR: [0.15, 0.1, 1.75], lean: 0.25 + 0.08 * st, headX: -0.1, headY: -0.15,
@@ -245,10 +249,10 @@ const cams = {
       ROW.face({ ...P.MX_MIEDO, brow: 'worried', mouth: 'flat', blink: blinkAt(t, 3), look: [-0.4, 0] }); ROW.root.updateMatrixWorld(true);
       paddle.visible = true; const a = ROW.handPos(-1), b = ROW.handPos(1); paddle.position.copy(a).lerp(b, 0.5); paddle.position.y -= 0.25; paddle.rotation.set(0, 0, 0.5 + 0.4 * st);
       lightTorches(new THREE.Vector3(x, 1, z), t, 1); key([x + 2, 2.4, z - 2], [x, 0.6, z], 0xffa060, 4, 0.5); aimMoon(new THREE.Vector3(x, 0, z)); },
-    cam: (u, t, lin) => { const x = lerp(-34, -30.5, lin); return { pos: [x + lerp(2.6, 2.3, lin), 0.75, -6 - lerp(2.2, 1.8, lin)], tgt: [x - 0.4, 0.75, -6], fov: 46, focus: 3.0, ap: 0.025, hand: 0.012 }; } },
+    cam: (u, t, lin) => { const x = lerp(-34, -30.5, lin); return { pos: [x + lerp(3.0, 2.6, lin), lerp(1.15, 1.0, lin), -6 - lerp(2.4, 2.0, lin)], tgt: [x - 0.3, 0.55, -6], fov: 44, focus: 3.0, ap: 0.025, hand: 0.012 }; } },
   // mexicas asustados en la calzada miran hacia el lago (de espaldas, la figura blanca a lo lejos)
-  l37: { char: true, update(u, t) { mexicas(t, 0.6); figura(t, 0.8); lightTorches(new THREE.Vector3(0, 1, -30), t, 1); key([0, 3, -26], [0, 1.2, -30], 0xffa060, 3, 0.5); aimMoon(new THREE.Vector3(0, 0, -30)); },
-    cam: (u) => ({ pos: [lerp(-1.6, -0.8, u), lerp(1.5, 1.6, u), lerp(-26.0, -26.8, u)], tgt: [0.4, 1.3, -38], fov: 44, focus: 3.6, ap: 0.02, hand: 0.015 }) },
+  l37: { char: true, update(u, t) { mexicas(t, 0.6); figura(t, 1.6, FIG37); aura.scale.set(4.5, 5.5, 1); lightTorches(new THREE.Vector3(0, 1, -30), t, 1.2); key([FIG37.x - 2, 3.5, FIG37.z + 5], [FIG37.x, 1.4, FIG37.z], 0xb8ccff, 9, 0.25); aimMoon(new THREE.Vector3(0, 0, -30)); },
+    cam: (u) => ({ pos: [lerp(-0.35, -0.2, u), lerp(2.2, 2.3, u), lerp(-24.6, -25.3, u)], tgt: [2.9, 1.75, -38], fov: 46, focus: 12, ap: 0.006, hand: 0.015 }) },
   // sobre el lago flota una figura blanca (teleobjetivo)
   l38: { char: true, update(u, t) { figura(t, 1); lightTorches(new THREE.Vector3(0, 1, -40), t, 0.6); key([FIG.x - 1, 3.5, FIG.z + 4], [FIG.x, 1.5, FIG.z], 0x9ab8ff, 4, 0.3); aimMoon(FIG); },
     cam: (u) => ({ pos: [0.6, 1.9, -31.5], tgt: [FIG.x, lerp(1.55, 1.7, u), FIG.z], fov: lerp(15, 11, u), focus: 48, ap: 0.01, hand: 0.006 }) },
@@ -260,7 +264,7 @@ const cams = {
   l40: { char: true, update(u, t) { const k = ease(t, 49.15, 49.55);
       mexicas(t, 1, { 0: { ...pointPose(1, k, 0.1), headY: 0.1 } }); figura(t, 0.9); lightTorches(new THREE.Vector3(-1.3, 1, -30), t, 1.3);
       key([-3.2, 2.6, -31.5], [-1.3, 1.6, -30], 0xffa060, 5, 0.5); aimMoon(new THREE.Vector3(0, 0, -30)); },
-    cam: (u) => ({ pos: [lerp(-3.5, -3.1, u), 1.55, lerp(-28.6, -29.1, u)], tgt: [-0.6, 1.75, -32.5], fov: 44, focus: 2.8, ap: 0.025, hand: 0.014 }) },
+    cam: (u) => ({ pos: [lerp(-4.2, -3.9, u), 2.0, lerp(-32.1, -31.8, u)], tgt: [-1.0, 1.95, -30.3], fov: 44, focus: 3.0, ap: 0.025, hand: 0.014 }) },
 };
 run(ctx, cams, update);
 </script>

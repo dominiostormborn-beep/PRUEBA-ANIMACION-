@@ -177,6 +177,113 @@ s = cam("l08", "zoom", zoom=(1.0, 1.06)); s.ambient = "rio_tarde"; s.sfx(0.1, "s
 sub_y("l08", 0.77)
 s = cam("l09", zoom=(1.0, 1.05)); s.ambient = "rio_tarde"; s.sfx(0.3, "water", -31)
 sub_y("l09", 0.22)
+# 3. EL HOMBRE RICO, LOS HIJOS, EL ABANDONO ----------------------------------------------------------
+s = cam("l10", "whip", zoom=(1.0, 1.06)); s.ambient = "rio_tarde"; s.sfx(0.4, "sparkle", -31)
+sub_y("l10", 0.62)
+s = cam("l11", "whip", zoom=(1.04, 1.0)); s.ambient = "rio_tarde"
+for k in range(3):
+    s.sfx(0.1 + k * 0.3, "step", -31)
+sub_y("l11", 0.74)
+s = cam("l12", "zoom", zoom=(1.0, 1.07)); s.ambient = "rio_tarde"
+sub_y("l12", 0.17)
+s = cam("l13", "whip", zoom=(1.0, 1.05)); s.ambient = "rio_tarde"; s.sfx(0.5, "carreta", -29); s.sfx(0.85, "tension", -30)
+sub_y("l13", 0.62)
+s = cam("l14", "whip", zoom=(1.0, 1.08)); s.ambient = "rio_tarde"; s.sfx(0.0, "carreta", -27); s.sfx(0.2, "cascos", -29)
+sub_y("l14", 0.17)
+s = cam("l15", "zoom", zoom=(1.0, 1.1), shake=[(0.6, 1.66, 3)]); s.ambient = "rio_tarde"; s.sfx(0.2, "tension", -28)
+sub_y("l15", 0.74)
+# 4. EL ANTES Y EL DESPUÉS (nada se muestra) ---------------------------------------------------------
+s = cam("l16", zoom=(1.08, 1.0)); s.ambient = "rio"; s.sfx(0.0, "whoosh_rev", -29); s.sfx(0.3, "grillos", -31)
+sub_y("l16", 0.25)
+s = cam("l17", "zoom", zoom=(1.0, 1.05)); s.ambient = "viento_carrizos"; s.sfx(0.0, "subboom", -26)
+sub_y("l17", 0.42)
+s = cam("l18", "whip", zoom=(1.0, 1.04)); s.ambient = "rio"
+for k in range(3):
+    s.sfx(0.1 + k * 0.48, "step", -30)
+sub_y("l18", 0.6)
+s = cam("l19", "zoom", zoom=(1.0, 1.09), punch=[(0.5, 0.05)]); s.ambient = "rio"; s.sfx(0.45, "golpe_grave", -24)
+sub_y("l19", 0.74)
+# 5. DEMASIADO TARDE: el reloj y la transformación --------------------------------------------------
+s = cam("l20", "whip", zoom=(1.0, 1.05), shake=[(0.0, 1.05, 7)]); s.ambient = "rio"; s.sfx(0.2, "tension", -27)
+sub_y("l20", 0.2)
+s = cam("l21", "whip", zoom=(1.0, 1.08)); s.ambient = "rio"; s.sfx(0.05, "campana_iglesia", -26); s.sfx(0.0, "tick", -30)
+sub_y("l21", 0.17)
+s = cam("l22", "zoom", zoom=(1.0, 1.07)); s.ambient = "rio_noche"; s.sfx(0.3, "riser", -28); s.sfx(1.15, "sparkle", -29)
+flash(s, 1.2, 0.35, 0xFFC8DCFF, 0.6)
+sub_y("l22", 0.68)
+# 6. LA LLORONA SOBRE EL RÍO · ¡AY, MIS HIJOS! ------------------------------------------------------
+s = cam("l23", "flash", zoom=(1.0, 1.06)); s.ambient = "rio_noche"; s.sfx(0.2, "llanto", -29); s.sfx(0.0, "viento_carrizos", -30)
+sub_y("l23", 0.2)
+s = cam("l24", "whip", zoom=(1.05, 1.0)); s.ambient = "rio_noche"; s.sfx(0.0, "wind", -30)
+sub_y("l24", 0.42)
+s = cam("l25", zoom=(1.0, 1.05)); s.ambient = "rio_noche"; s.sfx(0.1, "llanto", -27)
+sub_y("l25", 0.68)
+s = cam("l26", "whip", zoom=(1.0, 1.06)); s.ambient = "rio_noche"; s.sfx(0.0, "grillos", -30); s.sfx(0.6, "tension", -28)
+sub_y("l26", 0.45)
+s = cam("l27", zoom=(1.0, 1.08)); s.ambient = "rio_noche"
+susto("l27", m("ay") - s.start)
+s.cam.shake.append((s.start + 0.5, s.end, 6))
+sub_y("l27", 0.74)
+s = cam("l28", "whip", zoom=(1.0, 1.05)); s.ambient = "rio_noche"
+for k in range(5):
+    s.sfx(m("velas") + 0.15 - s.start + k * 0.24, "vela_apagar", -27 - (k % 2))
+sub_y("l28", 0.4)
+# 7. SI LO OYES CERCA ESTÁ LEJOS... -----------------------------------------------------------------
+s = cam("l29", "whip", zoom=(1.0, 1.05)); s.ambient = "rio_noche"; s.sfx(0.0, "llanto_cerca", -26)
+sub_y("l29", 0.2)
+s = cam("l30", "zoom", zoom=(1.0, 1.1)); s.ambient = "rio_noche"; s.sfx(0.0, "llanto", -29)
+sub_y("l30", 0.2)
+s = cam("l31", "whip", zoom=(1.0, 1.06), shake=[(0.3, 1.4, 4)]); s.ambient = "rio_noche"
+s.sfx(0.2, "llanto", -34); s.sfx(0.0, "tension_fria", -29); s.sfx(0.5, "respiracion", -30)
+sub_y("l31", 0.74)
+s = cam("l32", "whip", zoom=(1.0, 1.05)); s.ambient = "rio_noche"
+susto("l32", m("lado") - s.start)
+sub_y("l32", 0.17)
+s = cam("l33", zoom=(1.0, 1.07), shake=[(0.0, 1.1, 8)]); s.ambient = "rio_noche"; s.sfx(0.1, "respiracion", -28)
+sub_y("l33", 0.74)
+# 8. TENOCHTITLAN · ANTES DE LA CONQUISTA -----------------------------------------------------------
+s = cam("l34", "flash", zoom=(1.0, 1.08)); s.ambient = "wind"; s.sfx(0.0, "whoosh", -28); s.sfx(0.1, "tambor_eco", -29)
+sub_y("l34", 0.5)
+s = cam("l35", "whip", zoom=(1.0, 1.05)); s.ambient = "fuego"; s.sfx(0.0, "tambor_eco", -28)
+big_text(s, 0.05, s.end - s.start, ["ANTES DE LA", "CONQUISTA"], y=0.13, size=104, cols=[BLANCO, AMARILLO])
+sub_y("l35", 0.62)
+s = cam("l36", "whip", zoom=(1.0, 1.05)); s.ambient = "fuego"; s.sfx(0.2, "water_slow", -29); s.sfx(0.75, "water", -31)
+sub_y("l36", 0.68)
+s = cam("l37", zoom=(1.0, 1.06)); s.ambient = "fuego"; s.sfx(0.3, "llanto", -30); s.sfx(0.2, "tension", -29)
+sub_y("l37", 0.2)
+s = cam("l38", "zoom", zoom=(1.0, 1.1)); s.ambient = "wind"; s.sfx(0.0, "llanto", -28)
+sub_y("l38", 0.24)
+s = cam("l39", "whip", zoom=(1.0, 1.06), shake=[(0.0, 1.15, 5)]); s.ambient = "fuego"; s.sfx(0.1, "respiracion", -30)
+sub_y("l39", 0.6)
+s = cam("l40", zoom=(1.0, 1.07), punch=[(0.2, 0.05)]); s.ambient = "fuego"; s.sfx(0.15, "stinger", -24); s.sfx(0.4, "tambor_eco", -28)
+sub_y("l40", 0.17)
+# 9. HOY: LA ABUELA ADVIERTE ------------------------------------------------------------------------
+s = cam("l41", "whip", zoom=(1.0, 1.06)); s.ambient = "rio_noche"; s.sfx(0.1, "campana_iglesia", -29); s.sfx(0.3, "perros", -31)
+sub_y("l41", 0.42)
+s = cam("l42", "whip", zoom=(1.0, 1.05)); s.ambient = "fuego"; s.sfx(0.0, "grillos", -31)
+sub_y("l42", 0.13)
+s = cam("l43", "zoom", zoom=(1.0, 1.08)); s.ambient = "fuego"; s.sfx(0.3, "tension", -29)
+sub_y("l43", 0.17)
+s = cam("l44", zoom=(1.0, 1.05)); s.ambient = "fuego"; s.sfx(0.2, "whoosh_rev", -28); s.sfx(0.3, "llanto", -31)
+sub_y("l44", 0.72)
+s = cam("l45", "whip", zoom=(1.0, 1.07), punch=[(0.75, 0.05)]); s.ambient = "fuego"; s.sfx(0.7, "golpe_grave", -22)
+sub_y("l45", 0.68)
+# 10. CIERRE: ¿TÚ LA HAS ESCUCHADO? -----------------------------------------------------------------
+s = cam("l46", "flash", zoom=(1.0, 1.12), shake=[(0.6, m("blackout") - S["l46"].start, 10)]); s.ambient = "rio_noche"
+susto("l46", 0.0)
+s.sfx(0.3, "llanto", -28); s.sfx(0.4, "riser", -27)
+bo = m("blackout") - s.start
+s.sfx(bo - 0.03, "grito_eco", -18); s.sfx(bo, "subboom", -22)
+
+
+def negro(c, tl, u):
+    c.drawRect(skia.Rect.MakeWH(W, H), paint(0xFF000000))
+
+
+s.overlay(bo, s.end - s.start + 0.2, negro, space="top")
+big_text(s, bo + 0.12, s.end - s.start + 0.2, ["¿TÚ LA HAS", "ESCUCHADO?"], y=0.44, size=122, cols=[BLANCO, ROJO])
+sub_y("l46", 0.2)
+v.SUB_Y.insert(0, (m("blackout"), 99, 2.0))          # tras el corte a negro sólo queda el texto final
 
 if __name__ == "__main__":
     args = sys.argv[1:]

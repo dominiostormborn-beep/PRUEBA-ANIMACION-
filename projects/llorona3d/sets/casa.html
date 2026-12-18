@@ -1,0 +1,177 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "casa": la casa de adobe de la abuela, de noche. La abuela, junto a la puerta abierta, le advierte a su nieto
+// con el dedo levantado. Al fondo, por la ventana, una figura blanca pasa flotando.
+// Cuarto: pared del fondo en z = -3 con la ventana (x = -1.35) y la puerta abierta (x = 1.25) hacia la calle de noche.
+import { THREE, rng, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, fogSheets } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, fingerPose, blinkAt, scaredPose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const ctx = await stage('llorona3d', 'casa', { exposure: 1.05, bloom: [0.55, 0.55, 0.82], near: 0.03, far: 300 });
+const { scene, camera } = ctx;
+const R = rng(91);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const MOON = new THREE.Vector3(0.3, 0.3, -1).normalize();
+const sky = skyDome([0x050a1e, 0x12204a, 0x2a3c66], MOON, 0x7088c8); scene.add(sky);
+scene.environment = envFromSky(ctx.renderer, sky);
+scene.fog = new THREE.FogExp2(0x1c2a50, 0.035);
+
+// ---------------------------------------------------------------- texturas
+const adobeTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#d6b088'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.globalAlpha = 0.08 + R() * 0.12; g.fillStyle = ['#b88a60', '#e6c49c', '#a87a52', '#cfa47a'][i % 4];
+    const s = 4 + R() * 40; g.beginPath(); g.ellipse(R() * w, R() * h, s, s * (0.4 + R() * 0.6), R() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  const y0 = h * 0.62; g.fillStyle = '#2e5a7a'; g.beginPath(); g.moveTo(0, y0);
+  for (let x = 0; x <= w; x += 16) g.lineTo(x, y0 + Math.sin(x * 0.05) * 3 + (R() - 0.5) * 4);
+  g.lineTo(w, h); g.lineTo(0, h); g.fill();
+  for (let i = 0; i < 500; i++) { g.globalAlpha = 0.15; g.fillStyle = R() < 0.5 ? '#1e4a6a' : '#4a7a9a'; g.fillRect(R() * w, y0 + R() * (h - y0), 3 + R() * 20, 2 + R() * 6); }
+});
+adobeTex.wrapS = adobeTex.wrapT = THREE.RepeatWrapping; adobeTex.repeat.set(2, 1);
+const floorTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#8a4a2c'; g.fillRect(0, 0, w, h); const n = 8, s = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = ['#9a5634', '#a4603a', '#8e4c2e', '#b06a42'][Math.floor(R() * 4)]; g.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3, 3);
+const woodM = mat(0x5a3820, { roughness: 0.85 }), darkWood = mat(0x3a2414, { roughness: 0.8 });
+const barro = mat(0xa8582e, { roughness: 0.75 }), barroOsc = mat(0x6a3018, { roughness: 0.8 });
+
+// ---------------------------------------------------------------- cuarto (la pared del fondo con hueco de ventana y de puerta)
+const RW = 6.4, RH = 2.9, BZ = -3;
+const wallM = new THREE.MeshStandardMaterial({ map: adobeTex, roughness: 0.95 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, 9), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = 0.5; floor.receiveShadow = true; scene.add(floor);
+const WIN = { x: -0.3, y: 1.55, w: 0.95, h: 0.9 }, DOOR = { x: 1.25, w: 1.0, h: 2.1 };
+{ const s = new THREE.Shape(); s.moveTo(-RW / 2, 0); s.lineTo(RW / 2, 0); s.lineTo(RW / 2, RH); s.lineTo(-RW / 2, RH); s.lineTo(-RW / 2, 0);
+  const hole = (x0, y0, x1, y1) => { const p = new THREE.Path(); p.moveTo(x0, y0); p.lineTo(x0, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); p.lineTo(x0, y0); s.holes.push(p); };
+  hole(WIN.x - WIN.w / 2, WIN.y - WIN.h / 2, WIN.x + WIN.w / 2, WIN.y + WIN.h / 2);
+  hole(DOOR.x - DOOR.w / 2, 0.001, DOOR.x + DOOR.w / 2, DOOR.h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }); const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / RW + 0.5, uv.getY(i) / RH);
+  const m = new THREE.Mesh(g, wallM); m.position.z = BZ - 0.35; m.receiveShadow = true; m.castShadow = true; scene.add(m); }
+for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(9, RH), wallM); w.position.set(sx * RW / 2, RH / 2, 0.5); w.rotation.y = -sx * Math.PI / 2; w.receiveShadow = true; scene.add(w); }
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, 9), mat(0x4a3220)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, RH, 0.5); scene.add(ceil);
+for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, RW, 10), woodM); b.rotation.z = Math.PI / 2; b.position.set(0, RH - 0.1, -2.8 + i * 0.8); b.castShadow = true; scene.add(b); }
+// marco y barrotes de la ventana, postigo abierto
+for (const [w, h, x, y] of [[WIN.w + 0.16, 0.09, 0, WIN.h / 2 + 0.04], [WIN.w + 0.2, 0.12, 0, -WIN.h / 2 - 0.05], [0.08, WIN.h, -WIN.w / 2 - 0.04, 0], [0.08, WIN.h, WIN.w / 2 + 0.04, 0]])
+  scene.add(box(w, h, 0.4, darkWood, WIN.x + x, WIN.y + y, BZ - 0.17));
+for (let i = 1; i < 5; i++) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, WIN.h, 6), mat(0x1a1612, { metalness: 0.5, roughness: 0.5 })); bar.position.set(WIN.x - WIN.w / 2 + i * WIN.w / 5, WIN.y, BZ - 0.3); scene.add(bar); }
+{ const sh = box(0.48, WIN.h, 0.04, woodM, WIN.x - WIN.w / 2 - 0.26, WIN.y, BZ + 0.18); sh.rotation.y = 1.1; scene.add(sh); }
+// marco de la puerta y la hoja abierta hacia dentro
+for (const [w, h, x, y] of [[DOOR.w + 0.2, 0.14, 0, DOOR.h + 0.06], [0.1, DOOR.h, -DOOR.w / 2 - 0.05, DOOR.h / 2], [0.1, DOOR.h, DOOR.w / 2 + 0.05, DOOR.h / 2]])
+  scene.add(box(w, h, 0.42, darkWood, DOOR.x + x, y, BZ - 0.17));
+{ const leaf = new THREE.Group(); leaf.position.set(DOOR.x + DOOR.w / 2, 0, BZ); leaf.rotation.y = -1.25; scene.add(leaf);
+  leaf.add(box(DOOR.w, DOOR.h - 0.02, 0.06, darkWood, -DOOR.w / 2, DOOR.h / 2, 0));
+  for (const y of [0.4, 1.0, 1.6]) leaf.add(box(DOOR.w - 0.1, 0.06, 0.08, woodM, -DOOR.w / 2, y, 0.02)); }
+
+// ---------------------------------------------------------------- muebles: fogón con fuego, repisa con ollas, mesa, altar con veladoras
+const FOG = new THREE.Vector3(2.4, 0, -1.6);
+{ const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.82, 1.4), new THREE.MeshStandardMaterial({ map: adobeTex, roughness: 0.95, color: 0xe8d0b0 }));
+  base.position.set(FOG.x + 0.2, 0.41, FOG.z); base.castShadow = base.receiveShadow = true; scene.add(base);
+  const comal = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 32), mat(0x1c1612, { roughness: 0.5, metalness: 0.4 })); comal.position.set(FOG.x + 0.2, 0.84, FOG.z - 0.3); scene.add(comal);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.42), new THREE.MeshBasicMaterial({ color: 0x1a0a04 })); hole.rotation.y = -Math.PI / 2; hole.position.set(FOG.x - 0.28, 0.3, FOG.z - 0.3); scene.add(hole); }
+function olla(r, h, m = barro) {
+  const pts = [[0, 0], [r * 0.55, 0], [r * 0.95, h * 0.25], [r, h * 0.5], [r * 0.8, h * 0.82], [r * 0.6, h * 0.9], [r * 0.68, h]].map(([x, y]) => new THREE.Vector2(x, y));
+  const o = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), m); o.castShadow = true; return o;
+}
+{ const o = olla(0.24, 0.4); o.position.set(FOG.x + 0.25, 0.84, FOG.z + 0.3); scene.add(o); }
+const fireMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+const flames = [];
+for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.045 + R() * 0.03, 0.2, 8), fireMat); f.position.set(FOG.x - 0.29, 0.24, FOG.z - 0.42 + i * 0.045); scene.add(f); flames.push(f); }
+const fireL = new THREE.PointLight(0xff8a30, 7, 6, 1.6); fireL.position.set(FOG.x - 0.8, 0.6, FOG.z - 0.3); scene.add(fireL);
+// repisa con ollas y jarros (pared izquierda)
+{ for (const y of [1.05, 1.6]) { scene.add(box(0.28, 0.05, 1.5, woodM, -RW / 2 + 0.16, y, -1.4));
+    for (let i = 0; i < 5; i++) { const j = olla(0.07 + R() * 0.04, 0.15 + R() * 0.08, i % 2 ? barro : barroOsc); j.position.set(-RW / 2 + 0.16, y + 0.025, -2.0 + i * 0.3); scene.add(j); } } }
+// mesa con mantel y jarro
+{ scene.add(box(1.1, 0.06, 0.7, woodM, -1.9, 0.76, -0.4)); for (const [x, z] of [[-0.48, -0.28], [0.48, -0.28], [-0.48, 0.28], [0.48, 0.28]]) scene.add(box(0.06, 0.74, 0.06, darkWood, -1.9 + x, 0.37, -0.4 + z));
+  const cl = box(0.7, 0.008, 0.7, mat(0xe8e0d0), -1.85, 0.795, -0.38, false); cl.rotation.y = 0.5; scene.add(cl);
+  const j = olla(0.09, 0.2); j.position.set(-1.7, 0.79, -0.3); scene.add(j); }
+// altarcito con veladoras junto a la ventana (luz cálida en la cara de la abuela)
+const candleFl = [];
+const flameT = canvasTex(64, 128, (g, w, h) => { const gr = g.createRadialGradient(32, 84, 2, 32, 70, 52); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.2, 'rgba(255,200,90,0.9)'); gr.addColorStop(0.5, 'rgba(255,120,30,0.35)'); gr.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+{ scene.add(box(0.9, 0.06, 0.3, woodM, -1.85, 1.12, BZ + 0.15));
+  for (let i = 0; i < 3; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 12), mat(0xc83a2a, { emissive: 0x8a1a10, emissiveIntensity: 0.6 })); v.position.set(-2.1 + i * 0.25, 1.21, BZ + 0.15); scene.add(v);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.scale.set(0.07, 0.14, 1); f.position.set(-2.1 + i * 0.25, 1.32, BZ + 0.15); scene.add(f); candleFl.push(f); }
+  const img = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.46), new THREE.MeshStandardMaterial({ map: canvasTex(128, 172, (g, w, h) => { g.fillStyle = '#e8c860'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4a8a'; g.beginPath(); g.ellipse(w / 2, h * 0.58, w * 0.3, h * 0.38, 0, 0, 7); g.fill(); g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(w / 2, h * 0.3, w * 0.12, 0, 7); g.fill(); g.strokeStyle = '#8a5a20'; g.lineWidth = 8; g.strokeRect(0, 0, w, h); }), roughness: 0.6 }));
+  img.position.set(-1.85, 1.48, BZ + 0.02); scene.add(img); }
+const candleL = new THREE.PointLight(0xffb050, 1.6, 3.0, 1.5); candleL.position.set(-1.5, 1.4, BZ + 0.6); scene.add(candleL);
+
+// ---------------------------------------------------------------- afuera: la calle de noche con niebla (se ve por la puerta y la ventana)
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), mat(0x4a3a2c, { roughness: 1 })); g.rotation.x = -Math.PI / 2; g.position.set(0, -0.01, -33); g.receiveShadow = true; scene.add(g);
+  const wm = mat(0xc8b090, { roughness: 1 }), rm = mat(0x7a3a24, { roughness: 0.8 });
+  for (const [x, z, w] of [[-6, -11, 5], [1.5, -12.5, 6], [8.5, -11.5, 5], [-12, -14, 6]]) { scene.add(box(w, 2.8, 4, wm, x, 1.4, z)); scene.add(box(w + 0.5, 0.15, 4.5, rm, x, 2.9, z));
+    const wl = box(0.7, 0.7, 0.05, new THREE.MeshStandardMaterial({ color: 0x0a0806, emissive: 0xffa040, emissiveIntensity: 1.6 }), x + 1, 1.5, z + 2.02, false); scene.add(wl); }
+  for (const [x, z, h] of [[-3.5, -18, 6], [5, -20, 7], [-9, -22, 7]]) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, h * 0.5, 6), mat(0x2a1e16)); tr.position.set(x, h * 0.25, z); scene.add(tr);
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(h * 0.3, 1), mat(0x1e3020, { flatShading: true })); c.position.set(x, h * 0.62, z); c.scale.y = 0.8; scene.add(c); } }
+const outFog = fogSheets(rng(7), { n: 3, w: 40, d: 20, y0: 0.1, y1: 1.2, color: 0xa8b8e0, opacity: 0.12, z: -17 }); scene.add(outFog);
+const moonL = new THREE.DirectionalLight(0x9ab4ff, 1.4); moonL.position.set(8, 14, -30); moonL.target.position.set(0, 0, -8); scene.add(moonL, moonL.target);
+const outBlue = new THREE.PointLight(0x7aa0ff, 2.5, 7, 1.4); outBlue.position.set(0, 1.6, -5.5); scene.add(outBlue);
+scene.add(new THREE.HemisphereLight(0xffd8b0, 0x3a2218, 0.45));
+const keyL = new THREE.SpotLight(0xffd0a0, 0, 8, 0.5, 0.8, 1.2); keyL.castShadow = true; keyL.shadow.mapSize.set(1024, 1024); scene.add(keyL, keyL.target);
+const blueL = new THREE.PointLight(0x9ab8ff, 0, 5, 1.4); scene.add(blueL);
+function key(pos, tgt, I, col = 0xffd0a0) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.intensity = I; keyL.color.setHex(col); keyL.target.updateMatrixWorld(); }
+
+// ---------------------------------------------------------------- personajes
+const AB = P.abuela(), NI = P.nieto(), LL = P.llorona();
+scene.add(AB.root, NI.root, LL.root);
+const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xbcd0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(aura);
+const ABP = new THREE.Vector3(0.45, 0, -2.15), NIP = new THREE.Vector3(-0.1, 0, -1.0);
+const RY_AB = Math.atan2(NIP.x - ABP.x, NIP.z - ABP.z), RY_NI = Math.atan2(ABP.x - NIP.x, ABP.z - NIP.z);
+const RY_WIN = Math.atan2(WIN.x - ABP.x, BZ - ABP.z);
+function abuela(t, k, turn = 0) {
+  AB.root.visible = true; AB.root.position.copy(ABP); AB.root.rotation.y = lerp(RY_AB, RY_WIN, turn);
+  AB.pose({ ...idlePose(t, 0.7), ...fingerPose(t, k * (1 - turn), 0.8), headX: 0.04 - 0.06 * turn });
+  AB.armR.finger.visible = k > 0.3 && turn < 0.5;
+  const m = Math.max(0, Math.sin((t - 51.6) * 11)) * (turn < 0.2 ? 1 : 0);
+  AB.face(turn > 0.3 ? { ...P.AB_SERIA, brow: 'worried', mouth: 'o', open: 0.6, look: [0.4, 0], blink: 0, lid: 0 } : { ...P.AB_SERIA, brow: 'stern', mouth: m > 0.05 ? 'talk' : 'kind', open: m * 0.32, blink: blinkAt(t, 5), look: [0.05, 0.1] });
+  AB.root.updateMatrixWorld(true);
+}
+function nieto(t, fear) {
+  NI.root.visible = true; NI.root.position.copy(NIP); NI.root.rotation.y = RY_NI;
+  NI.pose({ ...idlePose(t), ...scaredPose(0.35 * fear), headX: -0.15 });
+  NI.face({ brow: 'worried', mouth: fear > 0.5 ? 'o' : 'flat', pupil: lerp(0.8, 0.55, fear), look: [0, -0.35], blink: fear > 0.5 ? 0 : blinkAt(t, 2) });
+  NI.root.updateMatrixWorld(true);
+}
+// la figura blanca pasa flotando por fuera de la ventana (de izquierda a derecha)
+function fantasma(t, t0, t1) {
+  const u = (t - t0) / (t1 - t0); if (u < 0 || u > 1) { LL.root.visible = aura.visible = false; return; }
+  LL.root.visible = true; const x = lerp(-3.0, 2.6, u), z = -4.6;
+  LL.root.position.set(x, 0.35 + Math.sin(t * 1.6) * 0.05, z); LL.root.rotation.y = Math.PI / 2 - 0.25;
+  LL.pose({ ...idlePose(t, 0.6), armL: [0.35, 0.3, 0.5, 0], armR: [0.35, 0.3, 0.5, 0], headY: -0.7 });
+  LL.face({ ...P.LL_VAGA }); LL.flow(t, 1); LL.root.updateMatrixWorld(true);
+  aura.visible = true; aura.position.set(x, 1.5, z); aura.scale.set(3, 4, 1); aura.material.opacity = 0.5;
+  blueL.position.set(x, 1.6, z + 1.0); blueL.intensity = 3;
+}
+
+const cams = {
+  // la abuela, junto a la puerta abierta, advierte a su nieto con el dedo levantado
+  l42: { char: true, update(u, t) { const k = ease(t, 51.7, 52.0); abuela(t, k); nieto(t, 0.3); fantasma(t, 99, 100); key([0.9, 2.3, -0.2], [ABP.x, 1.35, ABP.z], 3.5); },
+    cam: (u, t, lin) => ({ pos: [lerp(-0.95, -0.75, lin), 1.2, lerp(0.75, 0.45, lin)], tgt: [0.3, 1.15, -2.0], fov: 46, focus: lerp(3.0, 2.7, lin), ap: 0.03, hand: 0.01 }) },
+  // primer plano del niño, asustado
+  l43: { char: true, update(u, t) { abuela(t, 1); nieto(t, ease(t, 53.1, 53.4)); fantasma(t, 99, 100); key([0.3, 2.0, -2.2], [NIP.x, 0.9, NIP.z], 3.0); },
+    cam: (u, t, lin) => { const h = NI.headPos(); return { pos: [h.x - lerp(0.6, 0.5, lin), h.y + 0.1, h.z - lerp(0.95, 0.8, lin)], tgt: [h.x, h.y - 0.02, h.z], fov: 42, focus: lerp(1.15, 0.9, lin), ap: 0.05, hand: 0.008 }; } },
+  // detrás de la abuela, por la ventana, una figura blanca pasa flotando
+  l44: { char: true, update(u, t) { abuela(t, 1); nieto(t, 0.7); fantasma(t, 54.15, 55.6); key([0.9, 2.3, -0.2], [ABP.x, 1.35, ABP.z], 3.0); },
+    cam: (u, t, lin) => ({ pos: [lerp(-0.85, -0.7, lin), 1.15, lerp(0.6, 0.35, lin)], tgt: [0.05, 1.4, -2.5], fov: 44, focus: lerp(3.0, 2.8, lin), ap: 0.02, hand: 0.01 }) },
+  // la abuela voltea hacia la ventana: «o te lleva la Llorona»
+  l45: { char: true, update(u, t) { const turn = ease(t, 55.5, 55.95); abuela(t, 1, turn); nieto(t, 1); fantasma(t, 99, 100); key([WIN.x, 2.1, BZ + 0.5], [ABP.x, 1.4, ABP.z], 3.2); },
+    cam: (u, t, lin) => { const h = AB.headPos(); return { pos: [WIN.x + lerp(0.12, 0.05, lin), 1.45, BZ - lerp(0.75, 0.55, lin)], tgt: [lerp(h.x - 0.1, h.x, lin), h.y - 0.15, h.z], fov: 46, focus: Math.hypot(h.x - WIN.x, h.z - BZ) + 0.6, ap: 0.03, hand: 0.012 }; } },
+};
+
+function update(t) {
+  LL.root.visible = aura.visible = false; blueL.intensity = 0;
+  const fl = 0.85 + 0.1 * Math.sin(t * 17) + 0.06 * Math.sin(t * 31 + 1);
+  fireL.intensity = 7 * fl; candleL.intensity = 1.6 * (0.9 + 0.1 * Math.sin(t * 23));
+  flames.forEach((f, i) => { f.scale.set(1, 0.8 + 0.4 * Math.abs(Math.sin(t * (9 + i) + i * 1.7)), 1); f.position.y = 0.22 + f.scale.y * 0.08; });
+  candleFl.forEach((f, i) => f.scale.set(0.07, 0.14 * (0.9 + 0.12 * Math.sin(t * 19 + i * 2)), 1));
+  outFog.update(t * 2);
+}
+run(ctx, cams, update);
+</script>
+</body></html>
