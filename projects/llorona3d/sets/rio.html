@@ -630,7 +630,7 @@ const cams = {
       MA.root.visible = true; place(MA, K0.x, K0.z, 0); MA.pose({ ...idlePose(t, 0.5), ...KNEEL, lean: 0.06, headZ: 0.12, armL: [1.0, 1.05, 0.9, 0.6], armR: [1.0, 1.05, 0.9, 0.6] });
       MA.face({ ...P.MA_DULCE, blush: 0.8, mouth: 'open', blink: blinkAt(t, 4) }); MA.flow(t, 0.2);
       kids(t, 'hug');
-      RI.root.visible = true; place(RI, K0.x + 0.95, K0.z - 1.0, Math.PI / 2 + 0.35); RI.pose({ ...idlePose(t), headY: 0.45, armL: [0.1, 0.1, 0.2, 0], armR: [0.1, 0.1, 0.2, 0] });
+      RI.root.visible = true; place(RI, K0.x + 0.62, K0.z - 1.15, Math.PI / 2 + 0.35); RI.pose({ ...idlePose(t), headY: 0.45, armL: [0.1, 0.1, 0.2, 0], armR: [0.1, 0.1, 0.2, 0] });
       RI.hat.position.copy(RIHAT); RI.hat.rotation.x = 0; RI.face({ brow: 'neutral', mouth: 'flat', look: [0.6, 0], blink: blinkAt(t, 5) });
       key([K0.x - 1.2, 2.4, K0.z + 2.2], [K0.x, 0.9, K0.z], 0xffc080, 5, 0.6); aimSun(K0); },
     cam: (u, t, lin) => ({ pos: [K0.x + lerp(0.15, 0.35, lin), 1.15, K0.z + lerp(3.0, 2.75, lin)], tgt: [K0.x + 0.3, 1.1, K0.z - 0.4], fov: 44, focus: 3.1, ap: 0.03, hand: 0.01 }) },
