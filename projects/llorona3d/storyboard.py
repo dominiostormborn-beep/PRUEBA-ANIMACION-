@@ -38,13 +38,33 @@ class Video3D(Video):
         self.sub_style["y"] = next((y for (a, b, y) in self.SUB_Y if a <= t < b), 0.5)
         return super().render_frame(t, surface)
 
+    # Mezcla más suave (revisión del usuario): los gritos y llantos de la Llorona quedan igual;
+    # el resto de los efectos baja SFX_BAJA dB y los cambios de escena sólo suenan en unas pocas tomas, más bajos.
+    VOZ_LLORONA = {"llanto", "llanto_cerca", "grito_eco"}
+    SFX_BAJA = 7.0
+    TRANS_SONIDO = {"l05", "l23", "l34", "l41", "l46"}
+    TRANS_DB = -36.0
+
+    def _auto_sfx(self):
+        ev = []
+        for sid in self.TRANS_SONIDO:
+            st = S[sid]
+            ev.append((st.start - (0.2 if st.transition == "whip" else 0.1), "whoosh" if st.transition == "whip" else "swish", self.TRANS_DB))
+        for st in self.shots:
+            for (t, n, vol) in st.events:
+                db = vol if vol < 0 else self.mix_opts["default_db"]
+                if n not in self.VOZ_LLORONA:
+                    db -= self.SFX_BAJA
+                ev.append((st.start + t, n, db))
+        return ev + self.global_events
+
 
 v = Video3D(HERE, audio="narracion_eco.wav", lang="es", tail=1.0,
             sub_style=dict(font=FONT_ANTON, size=150, y=0.5, x=CX, maxw=0.74, upper=True, stroke=0.3,
                            color=BLANCO, max_words=1, max_chars=40,
                            keywords={**{k: AMARILLO for k in AMARILLAS}, **{k: ROJO for k in ROJAS}},
                            phrases=[("¡ay mis hijos", ROJO)]))
-v.mix_opts = dict(sfx_db=True, amb_db=-30.0, default_db=-28.0, max_db=-18.0)
+v.mix_opts = dict(sfx_db=True, amb_db=-37.0, default_db=-28.0, max_db=-18.0)
 v.default_fx = dict(grain=0.06, vignette=0.32)
 NEUTRO = dict(sat=1.0, contrast=1.02, warm=0.0, bright=0.0)
 
@@ -168,7 +188,7 @@ susto("l04", m("cerca") - s.start)
 sub_y("l04", 0.17)
 # 2. MARÍA (pasado, atardecer) ---------------------------------------------------------------------
 s = cam("l05", "zoom", zoom=(1.0, 1.1)); s.ambient = "rio_tarde"; flash(s, 0.0, 0.3, 0xFFFFE6C0, 0.8)
-s.sfx(0.0, "whoosh_rev", -28); s.sfx(0.35, "campana_iglesia", -29)
+s.sfx(0.35, "campana_iglesia", -29)
 s = cam("l06", "whip", zoom=(1.02, 1.0)); s.ambient = "rio_tarde"
 sub_y("l06", 0.42)
 s = cam("l07", zoom=(1.0, 1.07)); s.ambient = "rio_tarde"; s.sfx(0.2, "water", -31); s.sfx(0.75, "water", -32)
@@ -193,7 +213,7 @@ sub_y("l14", 0.17)
 s = cam("l15", "zoom", zoom=(1.0, 1.1), shake=[(0.6, 1.66, 3)]); s.ambient = "rio_tarde"; s.sfx(0.2, "tension", -28)
 sub_y("l15", 0.74)
 # 4. EL ANTES Y EL DESPUÉS (nada se muestra) ---------------------------------------------------------
-s = cam("l16", zoom=(1.08, 1.0)); s.ambient = "rio"; s.sfx(0.0, "whoosh_rev", -29); s.sfx(0.3, "grillos", -31)
+s = cam("l16", zoom=(1.08, 1.0)); s.ambient = "rio"; s.sfx(0.3, "grillos", -31)
 sub_y("l16", 0.25)
 s = cam("l17", "zoom", zoom=(1.0, 1.05)); s.ambient = "viento_carrizos"; s.sfx(0.0, "subboom", -26)
 sub_y("l17", 0.42)
@@ -242,7 +262,7 @@ sub_y("l32", 0.17)
 s = cam("l33", zoom=(1.0, 1.07), shake=[(0.0, 1.1, 8)]); s.ambient = "rio_noche"; s.sfx(0.1, "respiracion", -28)
 sub_y("l33", 0.74)
 # 8. TENOCHTITLAN · ANTES DE LA CONQUISTA -----------------------------------------------------------
-s = cam("l34", "flash", zoom=(1.0, 1.08)); s.ambient = "wind"; s.sfx(0.0, "whoosh", -28); s.sfx(0.1, "tambor_eco", -29)
+s = cam("l34", "flash", zoom=(1.0, 1.08)); s.ambient = "wind"; s.sfx(0.1, "tambor_eco", -29)
 sub_y("l34", 0.5)
 s = cam("l35", "whip", zoom=(1.0, 1.05)); s.ambient = "fuego"; s.sfx(0.0, "tambor_eco", -28)
 big_text(s, 0.05, s.end - s.start, ["ANTES DE LA", "CONQUISTA"], y=0.13, size=104, cols=[BLANCO, AMARILLO])
