@@ -1,0 +1,508 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "rio": pueblo colonial mexicano junto a un río. Casas de adobe, iglesia con reloj y campana, puente de piedra,
+// carrizos, sauces llorones, cerros y la luna reflejada en el agua.
+// Pasado: atardecer cálido (k=0). Presente fantasma: noche azul con niebla sobre el río (k=1).
+// El río corre a lo largo de x, centrado en z = -10 (orillas en z ≈ -5.5 y -14.5). El pueblo queda del lado +z.
+import { THREE, rng, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, hills, fogSheets, moonDisc, wetStreak, lowTree } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { mix, idlePose, walkPose, blinkAt, STRIDE, holdAt, farol } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const ctx = await stage('llorona3d', 'rio', { exposure: 1.0, bloom: [0.55, 0.5, 0.85], near: 0.03, far: 950 });
+const { scene, camera, plan } = ctx;
+const MK = plan.marks;
+const R = rng(1520);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const RZ = -10;                      // centro del río
+const WY = -0.25;                    // nivel del agua
+
+// ---------------------------------------------------------------- cielo y hora del día
+const SUN = new THREE.Vector3(-0.55, 0.07, -1).normalize();
+const MOON = new THREE.Vector3(0.18, 0.26, -1).normalize();
+const sky = skyDome([0x24306a, 0xb05a62, 0xffa04a], SUN, 0xffb060); scene.add(sky);
+scene.fog = new THREE.FogExp2(0xd08a60, 0.006);
+const moon = moonDisc(MOON, { dist: 700, r: 30, color: 0xeef2ff }); scene.add(moon);
+moon.traverse(o => { if (o.material) o.material.transparent = true; });
+const sun = new THREE.DirectionalLight(0xffb070, 3.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 180 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0x9a90c8, 0x7a4a2a, 0.85); scene.add(hemi);
+const keyL = new THREE.SpotLight(0xffc090, 0, 14, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);     // luz de cara por toma
+const blueL = new THREE.PointLight(0x5a90ff, 0, 3.2, 1.4); scene.add(blueL);                       // luz azul fría desde abajo (cara tenebrosa)
+const fillL = new THREE.PointLight(0x7a9aff, 0, 8, 1.5); scene.add(fillL);                         // relleno frío por toma
+const C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+const envCache = new Map();
+let TOD = -1, sunTarget = new THREE.Vector3();
+function setTOD(k) {
+  k = Math.round(k * 20) / 20;
+  if (k === TOD) return; TOD = k;
+  const u = sky.material.uniforms;
+  u.cTop.value.copy(C(0x24306a, 0x050a1e, k)); u.cMid.value.copy(C(0xb05a62, 0x12204a, k)); u.cHor.value.copy(C(0xffa04a, 0x2a3c66, k));
+  const dir = SUN.clone().lerp(MOON, smooth(k)).normalize();
+  u.sunDir.value.copy(dir); u.sunCol.value.copy(C(0xffb060, 0x7088c8, k));
+  sun.color.copy(C(0xffb070, 0x9ab4ff, k)); sun.intensity = lerp(3.3, 1.6, k);
+  hemi.color.copy(C(0x9a90c8, 0x3a4e90, k)); hemi.groundColor.copy(C(0x7a4a2a, 0x141828, k)); hemi.intensity = lerp(0.85, 0.8, k);
+  scene.fog.color.copy(C(0xd08a60, 0x1c2a50, k)); scene.fog.density = lerp(0.006, 0.012, k);
+  moon.traverse(o => { if (o.material) o.material.opacity = smooth((k - 0.35) / 0.5); });
+  const night = smooth((k - 0.45) / 0.5);
+  riverFog.visible = night > 0.01; riverFog.children.forEach((m, i) => m.material.opacity = (0.1 + 0.05 * (i % 2)) * night);
+  fireflies.material.opacity = smooth((k - 0.7) / 0.3) * 0.9;
+  for (const h of houses) h.setLit(night);
+  { const wu = water.material.uniforms; wu.waterColor.value.copy(C(0x2a2a30, 0x0a1424, k)); wu.sunColor.value.copy(C(0xffb060, 0x9ab4ff, k)); wu.sunDirection.value.copy(dir); }
+  if (!envCache.has(k)) envCache.set(k, envFromSky(ctx.renderer, sky));
+  scene.environment = envCache.get(k);
+  aimSun(sunTarget);
+}
+function aimSun(p) {
+  sunTarget.copy(p);
+  const dir = SUN.clone().lerp(MOON, smooth(Math.max(0, TOD))).normalize();
+  sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 80); sun.target.updateMatrixWorld();
+}
+
+// ---------------------------------------------------------------- texturas
+const noiseTex = (seed, base, spots, rep, n = 9000) => {
+  const r = rng(seed);
+  const t = canvasTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { const c = spots[Math.floor(r() * spots.length)]; g.fillStyle = c;
+      const s = 1 + r() * (i < 400 ? 22 : 4); g.globalAlpha = i < 400 ? 0.12 : 0.5; g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.5 + r() * 0.6), r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t;
+};
+const stoneTex = (seed, rep) => { const r = rng(seed);
+  const t = canvasTex(512, 512, (g, W, H) => { g.fillStyle = '#7a6a5a'; g.fillRect(0, 0, W, H);
+    for (let y = 0, row = 0; y < H; y += 32, row++) for (let x = -(row % 2) * 30; x < W; x += 60) {
+      const c = 120 + r() * 50 | 0; g.fillStyle = `rgb(${c},${c - 14},${c - 30})`; g.fillRect(x + 2, y + 2, 56, 28);
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 2, y + 24, 56, 6); }
+    for (let i = 0; i < 2500; i++) { g.fillStyle = r() < 0.5 ? 'rgba(40,50,30,0.25)' : 'rgba(255,240,220,0.12)'; g.fillRect(r() * W, r() * H, 2 + r() * 4, 2 + r() * 3); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t; };
+
+// ---------------------------------------------------------------- terreno con el cauce del río
+function H(x, z) {
+  const d = Math.abs(z - RZ);
+  let h = lerp(-0.95, 0, smooth((d - 3.9) / 1.9));
+  h += 0.06 * Math.sin(x * 0.7) * smooth((d - 6) / 2);
+  const far = Math.max(-z - 24, z - 30);
+  if (far > 0) h += smooth(far / 30) * (1.4 + Math.sin(x * 0.09) * 1.2 + Math.sin(x * 0.23 + z * 0.1) * 0.5);
+  return h;
+}
+const gGeo = new THREE.PlaneGeometry(320, 260, 320, 520);
+{ const p = gGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = -p.getY(i); p.setZ(i, H(x, z)); }
+  gGeo.computeVertexNormals(); }
+const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ map: noiseTex(3, '#7a7444', ['#5a6a34', '#8a8450', '#6a5434', '#9a8a5a', '#4a5a2c', '#7a5a3a'], [70, 60]), roughness: 0.97 }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = 0; ground.receiveShadow = true; scene.add(ground);
+// lodo de las orillas
+{ const m = new THREE.MeshStandardMaterial({ map: noiseTex(4, '#4a3a2a', ['#3a2a1c', '#5a4632', '#2a2018', '#6a5a44'], [60, 2]), roughness: 0.6, transparent: true, opacity: 0.85 });
+  for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(320, 2.4, 320, 4); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = RZ + s * (4.7 + p.getY(i) * 0.9 * s); p.setZ(i, H(x, z) + 0.015); p.setY(i, -z); }
+    g.computeVertexNormals(); const b = new THREE.Mesh(g, m); b.rotation.x = -Math.PI / 2; b.receiveShadow = true; scene.add(b); } }
+// camino junto al río
+const pathM = new THREE.MeshStandardMaterial({ map: noiseTex(5, '#b08a62', ['#8a6440', '#c8a47a', '#9a7048', '#6a4a30'], [60, 1], 14000), roughness: 0.95 });
+const PZ = -3.2;
+{ const pth = new THREE.Mesh(new THREE.PlaneGeometry(200, 2.6), pathM); pth.rotation.x = -Math.PI / 2; pth.position.set(0, 0.012, PZ); pth.receiveShadow = true; scene.add(pth);
+  const st = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 9), pathM); st.rotation.x = -Math.PI / 2; st.position.set(-6, 0.013, 1.5); st.receiveShadow = true; scene.add(st); }
+
+// ---------------------------------------------------------------- agua con ondas (refleja el cielo)
+const rippleN = (() => { const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), im = g.createImageData(S, S);
+  const r = rng(77), grids = [8, 16, 32, 64].map(n => ({ n, v: Array.from({ length: n * n }, () => r()) }));
+  const vn = (G, x, y) => { const n = G.n, fx = x / S * n, fy = y / S * n, i = Math.floor(fx), j = Math.floor(fy), u = smooth(fx - i), w = smooth(fy - j);
+    const at = (a, b) => G.v[((b % n + n) % n) * n + ((a % n + n) % n)];
+    return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), w); };
+  const hgt = (x, y) => grids.reduce((acc, G, k) => acc + vn(G, x, y) / (k + 1), 0);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1);
+    const n = new THREE.Vector3(-dx * 6, -dy * 6, 1).normalize(), i = (y * S + x) * 4;
+    im.data[i] = (n.x * 0.5 + 0.5) * 255; im.data[i + 1] = (n.y * 0.5 + 0.5) * 255; im.data[i + 2] = (n.z * 0.5 + 0.5) * 255; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(70, 3); return t; })();
+const water = new Water(new THREE.PlaneGeometry(320, 12), { textureWidth: 768, textureHeight: 768, waterNormals: rippleN,
+  sunDirection: SUN.clone(), sunColor: 0xffc080, waterColor: 0x1a2a30, distortionScale: 1.6, fog: true });
+water.material.uniforms.size.value = 6.0;
+water.rotation.x = -Math.PI / 2; water.position.set(0, WY, RZ); scene.add(water);
+// reflejo de la luna / del sol sobre el agua: franja que va de la orilla lejana hacia la cámara
+const streak = wetStreak(0xdce6ff, 9, 1.6, 0.8); streak.position.y = WY + 0.02; scene.add(streak);
+const streak2 = wetStreak(0xdce6ff, 9, 4.0, 0.25); streak2.position.y = WY + 0.015; scene.add(streak2);
+function moonStreak(camPos, k = 1) {
+  const dir = TOD > 0.5 ? MOON : SUN, d = new THREE.Vector2(dir.x, dir.z).normalize();
+  const tz = RZ - 4.3, s = (tz - camPos[2]) / d.y;
+  const x0 = camPos[0] + d.x * s, len = Math.min(12, 8.6 / Math.abs(d.y));
+  for (const st of [streak, streak2]) { st.position.x = x0; st.position.z = tz; st.rotation.z = 0; st.rotation.set(-Math.PI / 2, 0, 0);
+    st.rotation.order = 'YXZ'; st.rotation.y = Math.atan2(-d.x, -d.y); st.scale.y = len / 9;
+    st.material.color.copy(TOD > 0.5 ? new THREE.Color(0xc8d8ff) : new THREE.Color(0xffa040)); }
+  streak.material.opacity = 0.75 * k; streak2.material.opacity = 0.22 * k;
+}
+
+// ---------------------------------------------------------------- puente de piedra (de lomo, con arco)
+const BX = -6, BW = 2.6;
+const deckY = z => { const s = (-4.4 - z) / 11.2; return s <= 0 || s >= 1 ? 0.06 : 0.06 + 2.0 * Math.pow(Math.sin(Math.PI * s), 0.75); };
+{
+  const g = new THREE.Group(); g.position.set(BX, 0, 0); g.rotation.y = Math.PI / 2; scene.add(g);
+  const sm = new THREE.MeshStandardMaterial({ map: stoneTex(31, [0.5, 0.5]), roughness: 0.9 });
+  const shp = new THREE.Shape(); shp.moveTo(3.6, -1.3);
+  for (let i = 0; i <= 48; i++) { const sx = 3.6 + 12.8 * i / 48; shp.lineTo(sx, deckY(-sx)); }
+  shp.lineTo(16.4, -1.3); shp.lineTo(13.9, -1.3); shp.lineTo(13.9, -0.6);
+  for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; shp.lineTo(10 + 3.9 * Math.cos(a), -0.6 + 2.1 * Math.sin(a)); }
+  shp.lineTo(6.1, -1.3); shp.lineTo(3.6, -1.3);
+  const geo = new THREE.ExtrudeGeometry(shp, { depth: BW, bevelEnabled: false, curveSegments: 4 }); geo.translate(0, 0, -BW / 2);
+  const m = new THREE.Mesh(geo, sm); m.castShadow = m.receiveShadow = true; g.add(m);
+  // pretiles
+  const pm = new THREE.MeshStandardMaterial({ map: stoneTex(32, [0.6, 0.6]), roughness: 0.9, color: 0xe8e0d4 });
+  const ps = new THREE.Shape(); ps.moveTo(3.9, deckY(-3.9) - 0.05);
+  for (let i = 0; i <= 48; i++) { const sx = 3.9 + 12.2 * i / 48; ps.lineTo(sx, deckY(-sx) + 0.52); }
+  for (let i = 48; i >= 0; i--) { const sx = 3.9 + 12.2 * i / 48; ps.lineTo(sx, deckY(-sx) - 0.05); }
+  for (const s of [-1, 1]) { const pg = new THREE.ExtrudeGeometry(ps, { depth: 0.24, bevelEnabled: false }); pg.translate(0, 0, s * (BW / 2 - 0.12) - 0.12);
+    const pmsh = new THREE.Mesh(pg, pm); pmsh.castShadow = pmsh.receiveShadow = true; g.add(pmsh); }
+  // remates de piedra en las esquinas
+  for (const sx of [3.9, 16.1]) for (const s of [-1, 1]) { const c = box(0.36, 0.85, 0.36, pm, sx, deckY(-sx) + 0.42, s * (BW / 2 - 0.12)); g.add(c);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), pm); cap.position.set(sx, deckY(-sx) + 0.95, s * (BW / 2 - 0.12)); cap.castShadow = true; g.add(cap); }
+}
+
+// ---------------------------------------------------------------- casas de adobe con ventanas de veladoras
+const houses = [];
+const flameT = canvasTex(64, 128, (g, w, h) => { const gr = g.createRadialGradient(32, 84, 2, 32, 70, 52); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.2, 'rgba(255,200,90,0.9)');
+  gr.addColorStop(0.5, 'rgba(255,120,30,0.35)'); gr.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const wood = new THREE.MeshStandardMaterial({ map: noiseTex(9, '#5a3a24', ['#3a2418', '#6a4a30', '#2a1a10'], [1, 4], 3000), roughness: 0.9 });
+const tileT = canvasTex(256, 256, (c, W, H) => { c.fillStyle = '#9a4a2a'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < W; i += 16) { const gr = c.createLinearGradient(i, 0, i + 16, 0); gr.addColorStop(0, '#6a2a18'); gr.addColorStop(0.5, '#c0623a'); gr.addColorStop(1, '#6a2a18'); c.fillStyle = gr; c.fillRect(i, 0, 16, H); }
+  for (let j = 0; j < H; j += 32) { c.fillStyle = 'rgba(40,10,5,0.5)'; c.fillRect(0, j, W, 3); } });
+tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
+const WALLS = [['#c8865a', '#b47048'], ['#e8dcc4', '#cfc0a4'], ['#d8a64a', '#c08a3a'], ['#c86a4a', '#a8543a'], ['#8ab0c0', '#7090a0'], ['#e8d0a8', '#c8b08a']];
+function adobe(x, z, ry, { w = 7, h = 2.9, d = 4.6, seed = 1, col = 0, wins = [1.1, 2.6] } = {}) {
+  const g = new THREE.Group(); g.position.set(x, H(x, z), z); g.rotation.y = ry; scene.add(g);
+  const [base, dark] = WALLS[col % WALLS.length];
+  const wallT = canvasTex(512, 256, (c, W, Hh) => { c.fillStyle = base; c.fillRect(0, 0, W, Hh);
+    const r = rng(seed * 13); for (let i = 0; i < 1600; i++) { c.fillStyle = [dark, '#ffffff', '#8a5a3a', base][i % 4]; c.globalAlpha = 0.18; c.fillRect(r() * W, r() * Hh, 2 + r() * 6, 2 + r() * 4); }
+    c.globalAlpha = 0.45; c.strokeStyle = '#8a4a2a'; c.lineWidth = 2;
+    for (const [px, py] of [[60, 170], [380, 60]]) for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) c.strokeRect(px + i * 22 + (j % 2) * 11, py + j * 11, 22, 11);
+    c.globalAlpha = 1; const gr = c.createLinearGradient(0, Hh * 0.72, 0, Hh); gr.addColorStop(0, 'rgba(90,50,30,0)'); gr.addColorStop(1, 'rgba(70,40,25,0.55)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); });
+  const wm = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 });
+  g.add(box(w, h, d, wm, 0, h / 2, 0));
+  const tT = tileT.clone(); tT.needsUpdate = true; tT.repeat.set(w / 1.2, 2);
+  const tm = new THREE.MeshStandardMaterial({ map: tT, roughness: 0.7 });
+  for (const s of [-1, 1]) { const r = box(w + 0.6, 0.08, d / 2 + 0.7, tm, 0, h + 0.42, s * (d / 4 + 0.15)); r.rotation.x = s * 0.36; g.add(r); }
+  g.add(box(w, 0.9, 0.1, wm, 0, h + 0.3, 0));
+  g.add(box(1.05, 2.05, 0.08, mat(0x3a2414, { roughness: 0.8 }), -w / 2 + 1.4, 1.02, d / 2 + 0.03));
+  g.add(box(1.25, 0.12, 0.2, wood, -w / 2 + 1.4, 2.12, d / 2 + 0.06));
+  const wl = new THREE.MeshStandardMaterial({ color: 0x0a0806, emissive: 0xffa850, emissiveIntensity: 0, roughness: 0.4 });
+  const flames = [];
+  for (const wx of wins) { g.add(box(0.85, 0.85, 0.06, wl, wx, 1.55, d / 2 + 0.02, false));
+    g.add(box(1.0, 0.1, 0.18, wood, wx, 1.08, d / 2 + 0.06), box(0.05, 0.85, 0.08, wood, wx, 1.55, d / 2 + 0.07), box(0.85, 0.05, 0.08, wood, wx, 1.55, d / 2 + 0.07));
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    f.scale.set(0.16, 0.32, 1); f.position.set(wx + 0.18, 1.3, d / 2 + 0.16); g.add(f);
+    const cand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), mat(0xf4ecd8)); cand.position.set(wx + 0.18, 1.2, d / 2 + 0.14); g.add(cand);
+    flames.push(f); }
+  const pot = (px, s) => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 14, 10), mat(0xa0482a, { roughness: 0.75 })); p.scale.y = 1.15; p.position.set(px, 0.22 * s, d / 2 + 0.35); p.castShadow = true; g.add(p);
+    const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 * s, 0), mat(0x4a7a34, { flatShading: true })); pl.position.set(px, 0.5 * s, d / 2 + 0.35); g.add(pl); };
+  pot(-w / 2 + 0.4, 1.1); pot(w / 2 - 0.5, 0.9);
+  const hs = { g, flames, wl, lit: 1, out: 1, setLit(k) { this.lit = k; this.apply(); },
+    apply() { const v = this.lit * this.out; wl.emissiveIntensity = 2.3 * v; for (const f of flames) { f.visible = v > 0.02; f.material.opacity = v; } } };
+  houses.push(hs);
+  return hs;
+}
+// hilera frente al río (miran hacia -z)
+let seed = 1;
+for (const [x, w, col] of [[-25, 7, 0], [-17.5, 6.5, 1], [-10.4, 5.6, 3], [-0.6, 6.2, 2], [6.0, 5.4, 5], [22, 7, 4], [29.5, 6, 1]]) adobe(x, 4.9, Math.PI, { w, seed: seed++, col });
+// segunda hilera
+for (const [x, w, col] of [[-22, 7, 5], [-13, 6, 2], [-3, 7, 1], [4.5, 6, 0], [25, 6.5, 3]]) adobe(x, 13.5, Math.PI, { w, seed: seed++, col, wins: [1.4] });
+// algunas casitas del otro lado del río, lejos
+for (const [x, z] of [[-30, -26], [18, -30], [40, -24]]) { const hs = adobe(x, z, 0.2, { w: 5, seed: seed++, col: seed % 6, wins: [1.0] }); }
+
+// ---------------------------------------------------------------- iglesia con torre, reloj y campana
+const CHURCH = new THREE.Vector3(14, 0, 10.2);
+const clock = {}, bell = {};
+{
+  const g = new THREE.Group(); g.position.copy(CHURCH); g.rotation.y = Math.PI; scene.add(g);
+  const stT = canvasTex(512, 512, (c, W, Hh) => { c.fillStyle = '#e8dcc4'; c.fillRect(0, 0, W, Hh); const r = rng(77);
+    for (let i = 0; i < 3000; i++) { c.fillStyle = r() < 0.6 ? 'rgba(150,120,90,0.12)' : 'rgba(255,255,255,0.2)'; c.fillRect(r() * W, r() * Hh, 2 + r() * 8, 2 + r() * 6); }
+    const gr = c.createLinearGradient(0, Hh * 0.7, 0, Hh); gr.addColorStop(0, 'rgba(120,90,60,0)'); gr.addColorStop(1, 'rgba(110,80,50,0.5)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); });
+  stT.wrapS = stT.wrapT = THREE.RepeatWrapping;
+  const st = new THREE.MeshStandardMaterial({ map: stT, roughness: 0.92 });
+  const quarry = new THREE.MeshStandardMaterial({ map: stoneTex(40, [0.6, 0.6]), color: 0xd8a888, roughness: 0.9 });
+  g.add(box(6.6, 7.2, 13, st, 0, 3.6, 0));                                  // nave
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 13, 24, 1, false, -Math.PI / 2, Math.PI), st); roof.rotation.x = Math.PI / 2; roof.scale.y = 1; roof.position.set(0, 7.2, 0); roof.scale.set(1, 1, 0.35); roof.castShadow = true; g.add(roof);
+  // fachada con remate curvo (espadaña)
+  const fs = new THREE.Shape(); fs.moveTo(-3.7, 0); fs.lineTo(3.7, 0); fs.lineTo(3.7, 7.6);
+  fs.bezierCurveTo(3.0, 8.0, 2.2, 8.2, 1.6, 8.4); fs.bezierCurveTo(1.2, 9.6, -1.2, 9.6, -1.6, 8.4); fs.bezierCurveTo(-2.2, 8.2, -3.0, 8.0, -3.7, 7.6); fs.lineTo(-3.7, 0);
+  const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.6, bevelEnabled: false }); const fm = new THREE.Mesh(fg, st); fm.position.z = 6.5; fm.castShadow = fm.receiveShadow = true; g.add(fm);
+  // portada de cantera con arco
+  g.add(box(2.6, 3.6, 0.2, quarry, 0, 1.8, 7.12));
+  const door = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.1, 24, 1, false, -Math.PI / 2, Math.PI), mat(0x2a1a10)); door.rotation.x = Math.PI / 2; door.position.set(0, 2.5, 7.2); g.add(door);
+  g.add(box(1.7, 2.5, 0.1, mat(0x3a2214, { roughness: 0.8 }), 0, 1.25, 7.2));
+  for (const s of [-1, 1]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.4, 12), quarry); col.position.set(s * 1.15, 1.7, 7.3); col.castShadow = true; g.add(col); }
+  // ventana coral
+  const rose = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshStandardMaterial({ color: 0x0a0806, emissive: 0xffa850, emissiveIntensity: 0 })); rose.position.set(0, 5.2, 7.12); g.add(rose);
+  houses.push({ setLit(k) { rose.material.emissiveIntensity = 1.6 * k; }, apply() {}, flames: [] });
+  // nicho con cruz en el remate
+  g.add(box(0.12, 0.9, 0.12, quarry, 0, 9.65, 6.8), box(0.5, 0.12, 0.12, quarry, 0, 9.8, 6.8));
+  // torre campanario (a la izquierda vista de frente)
+  const TX = 4.2;
+  g.add(box(2.8, 10, 2.8, st, TX, 5, 5.4));
+  g.add(box(3.0, 0.25, 3.0, quarry, TX, 10.1, 5.4));
+  // cuerpo de campanas: cuatro pilares con arcos
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.45, 2.6, 0.45, st, TX + sx * 1.0, 11.5, 5.4 + sz * 1.0));
+  for (const s of [-1, 1]) { g.add(box(2.45, 0.45, 0.45, st, TX, 12.6, 5.4 + s * 1.0)); g.add(box(0.45, 0.45, 2.45, st, TX + s * 1.0, 12.6, 5.4)); }
+  g.add(box(2.6, 0.22, 2.6, quarry, TX, 12.92, 5.4));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8c8a8, roughness: 0.6 })); dome.position.set(TX, 13.0, 5.4); dome.castShadow = true; g.add(dome);
+  const ironM = new THREE.MeshStandardMaterial({ color: 0x2a2420, metalness: 0.6, roughness: 0.4 });
+  g.add(box(0.07, 1.0, 0.07, ironM, TX, 14.4, 5.4), box(0.45, 0.07, 0.07, ironM, TX, 14.6, 5.4));
+  // campana
+  const pts = []; for (let i = 0; i <= 16; i++) { const v = i / 16; pts.push(new THREE.Vector2(0.12 + 0.5 * Math.pow(v, 2.2) + (v > 0.92 ? 0.05 : 0), 0.7 - v * 0.7)); }
+  const bg = new THREE.LatheGeometry(pts, 28); bg.translate(0, -0.72, 0);
+  const bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x8a6a30, metalness: 0.85, roughness: 0.35, side: THREE.DoubleSide })); bm.castShadow = true;
+  const bp = new THREE.Group(); bp.position.set(TX, 12.35, 5.4); bp.add(bm); g.add(bp); bell.pivot = bp;
+  g.add(box(1.9, 0.12, 0.12, wood, TX, 12.38, 5.4));
+  // reloj en la cara frontal de la torre
+  const cT = canvasTex(256, 256, (c, W) => { c.fillStyle = '#f2ead8'; c.beginPath(); c.arc(128, 128, 120, 0, 7); c.fill(); c.lineWidth = 10; c.strokeStyle = '#3a2a1a'; c.stroke();
+    c.fillStyle = '#2a1e14'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const N = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.save(); c.translate(128 + Math.sin(a) * 92, 128 - Math.cos(a) * 92); c.fillText(N[i], 0, 0); c.restore(); } });
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40), new THREE.MeshStandardMaterial({ map: cT, roughness: 0.6, emissive: 0xfff0d0, emissiveIntensity: 0.0, emissiveMap: cT }));
+  face.position.set(TX, 8.3, 6.83); g.add(face); clock.face = face;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 40), quarry); ring.position.copy(face.position); g.add(ring);
+  const handM = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.5 });
+  const mkHand = (L, W) => { const p = new THREE.Group(); p.position.set(TX, 8.3, 6.86); const m = box(W, L, 0.02, handM, 0, L / 2 - 0.08, 0, false); p.add(m); g.add(p); return p; };
+  clock.hour = mkHand(0.5, 0.07); clock.min = mkHand(0.74, 0.045);
+  clock.setTime = (h, m) => { clock.min.rotation.z = -m / 60 * Math.PI * 2; clock.hour.rotation.z = -((h % 12) + m / 60) / 12 * Math.PI * 2; };
+  clock.setTime(11, 52);
+  // barda del atrio
+  for (const s of [-1, 1]) g.add(box(3.4, 1.1, 0.4, st, s * 5.5, 0.55, 8.6));
+}
+
+// ---------------------------------------------------------------- carrizos (se mecen con el viento)
+const windU = { value: 0 };
+const swayMat = (col, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, ...o });
+  m.onBeforeCompile = (sh) => { sh.uniforms.uWind = windU;
+    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       float hgt = max(position.y, 0.0);
+       vec4 ip = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+       float ph = uWind * 1.6 + ip.x * 0.55 + ip.z * 0.35;
+       transformed.x += (sin(ph) * 0.05 + sin(ph * 2.3) * 0.02) * hgt * hgt;
+       transformed.z += cos(ph * 0.8) * 0.025 * hgt * hgt;`); };
+  return m; };
+const onBridge = x => Math.abs(x - BX) < 2.0;
+const WASH = new THREE.Vector3(3.0, 0, -5.0);        // donde María lava la ropa
+{
+  const stalkG = new THREE.CylinderGeometry(0.008, 0.014, 1, 4); stalkG.translate(0, 0.5, 0);
+  const leafG = new THREE.ConeGeometry(0.03, 1, 3); leafG.translate(0, 0.5, 0); leafG.scale(1, 1, 0.2);
+  const catG = new THREE.CapsuleGeometry(0.028, 0.16, 3, 6);
+  const N = 5200, NL = 3600, NC = 900;
+  const S = new THREE.InstancedMesh(stalkG, swayMat(0xffffff), N), L = new THREE.InstancedMesh(leafG, swayMat(0xffffff), NL), CT = new THREE.InstancedMesh(catG, mat(0x4a2a18, { roughness: 0.9 }), NC);
+  const d = new THREE.Object3D(), c = new THREE.Color(); let ks = 0, kl = 0, kc = 0;
+  const cols = [0x6a8a3a, 0x8a9a4a, 0x5a7a34, 0x9aa05a, 0x7a8a44, 0xa8a060];
+  while (ks < N) {
+    const side = R() < 0.5 ? -1 : 1, x = (R() - 0.5) * 150, dz = 3.6 + R() * 2.6, z = RZ + side * dz;
+    if (onBridge(x)) continue;
+    if (side > 0 && Math.abs(x - WASH.x) < 1.8) continue;
+    if (side > 0 && R() < 0.35 && Math.abs(x) < 20) continue;
+    const n = 6 + Math.floor(R() * 8), y0 = H(x, z), hs = 1.1 + R() * 1.2;
+    for (let j = 0; j < n && ks < N; j++, ks++) {
+      const px = x + (R() - 0.5) * 0.5, pz = z + (R() - 0.5) * 0.5, hh = hs * (0.7 + R() * 0.45);
+      d.position.set(px, Math.max(y0, WY - 0.05), pz); d.rotation.set((R() - 0.5) * 0.25, R() * 6, (R() - 0.5) * 0.25); d.scale.set(1, hh, 1); d.updateMatrix();
+      S.setMatrixAt(ks, d.matrix); c.setHex(cols[Math.floor(R() * cols.length)]); S.setColorAt(ks, c);
+      if (kc < NC && R() < 0.22) { const m2 = new THREE.Matrix4().makeTranslation(0, hh * 0.86, 0); d.scale.set(1, 1, 1); d.updateMatrix(); const mm = d.matrix.clone().multiply(m2); CT.setMatrixAt(kc++, mm); }
+      if (kl < NL && R() < 0.7) { d.rotation.set((R() - 0.5) * 0.9, R() * 6, (R() - 0.5) * 0.9); d.scale.set(1, hh * 0.75, 1); d.updateMatrix(); L.setMatrixAt(kl, d.matrix); L.setColorAt(kl, c.setHex(cols[Math.floor(R() * cols.length)])); kl++; }
+    }
+  }
+  S.count = ks; L.count = kl; CT.count = kc;
+  for (const m of [S, L, CT]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+}
+
+// ---------------------------------------------------------------- sauces llorones y árboles
+const strandG = new THREE.BoxGeometry(0.05, 1, 0.012); strandG.translate(0, -0.5, 0);
+const STR = new THREE.InstancedMesh(strandG, swayMat(0xffffff, { side: THREE.DoubleSide }), 9000); let kst = 0;
+const bark = mat(0x3a2a20, { roughness: 1 });
+function willow(x, z, h, seed) {
+  const r = rng(seed), g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g);
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, h * 0.55, 8), bark); tr.position.y = h * 0.27; tr.rotation.z = (r() - 0.5) * 0.2; tr.castShadow = true; g.add(tr);
+  const lm = mat(0x4a6a2a, { roughness: 0.9, flatShading: true });
+  const d = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(h * (0.14 + r() * 0.07), 1), lm); const a = r() * 6.3, rr = h * 0.15 * r();
+    b.position.set(Math.cos(a) * rr, h * (0.62 + r() * 0.15), Math.sin(a) * rr); b.scale.y = 0.55; b.castShadow = true; g.add(b); }
+  g.updateMatrixWorld(true);
+  for (let i = 0; i < 420 && kst < 9000; i++, kst++) { const a = r() * 6.3, rr = h * (0.12 + r() * 0.3), y = h * (0.6 + r() * 0.2) - rr * 0.5;
+    d.position.set(x + Math.cos(a) * rr, g.position.y + y, z + Math.sin(a) * rr); d.rotation.set((r() - 0.5) * 0.15, a, (r() - 0.5) * 0.15); d.scale.set(1, h * (0.35 + r() * 0.35), 1); d.updateMatrix();
+    STR.setMatrixAt(kst, d.matrix); c.setHex([0x5a7a30, 0x6a8a3a, 0x7a9a44, 0x4a6a28][i % 4]); STR.setColorAt(kst, c); }
+}
+for (const [x, z, h, s] of [[-14, -16.4, 7.5, 1], [-1.5, -16.8, 6.5, 2], [11, -16.2, 8, 3], [26, -16.6, 7, 4], [-28, -16, 7.5, 5], [-19, -3.4 + 4.5, 6, 6], [15.5, -2.2 + 0.9, 6.8, 7], [-34, 0.8, 7, 8]]) willow(x, z, h, s);
+STR.count = kst; STR.castShadow = true; STR.frustumCulled = false; scene.add(STR);
+for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 140, z = R() < 0.5 ? -19 - R() * 30 : 18 + R() * 30;
+  const t = lowTree(R, { type: R() < 0.3 ? 'pine' : 'oak', h: 5 + R() * 4, leaf: [0x3a5a28, 0x4a6a30, 0x2e4a22][i % 3] }); t.position.set(x, H(x, z), z); t.rotation.y = R() * 6; t.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(t); }
+scene.add(hills(rng(3), { w: 1300, h: 80, depth: 140, color: 0x4a3a5a, z: -380 }));
+scene.add(hills(rng(9), { w: 900, h: 34, depth: 90, color: 0x5a4a4a, z: -230, rough: 0.6 }));
+{ const hb = hills(rng(12), { w: 1100, h: 60, depth: 120, color: 0x4a3a50, z: 0 }); hb.position.z = 330; scene.add(hb); }
+
+// piedras de lavar, canasta y ropa
+const rockM = mat(0x8a8274, { roughness: 0.8, flatShading: true });
+{ const s1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), rockM); s1.scale.set(1.3, 0.38, 0.9); s1.position.set(WASH.x + 0.1, WY + 0.05, WASH.z - 0.95); s1.castShadow = s1.receiveShadow = true; scene.add(s1);
+  for (let i = 0; i < 14; i++) { const s = 0.12 + R() * 0.28, rk = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockM); const x = WASH.x + (R() - 0.5) * 5, z = RZ + 4.2 + R() * 1.4;
+    rk.position.set(x, H(x, z) + s * 0.2, z); rk.scale.y = 0.6; rk.rotation.set(R(), R(), R()); rk.castShadow = rk.receiveShadow = true; scene.add(rk); } }
+const basket = new THREE.Group();
+{ const bt = canvasTex(256, 128, (c, W, Hh) => { c.fillStyle = '#b08850'; c.fillRect(0, 0, W, Hh); for (let y = 0; y < Hh; y += 8) for (let x = (y / 8 % 2) * 8; x < W; x += 16) { c.fillStyle = '#8a6434'; c.fillRect(x, y, 8, 8); } });
+  bt.wrapS = THREE.RepeatWrapping; bt.repeat.set(3, 1);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.3, 24, 1, true), new THREE.MeshStandardMaterial({ map: bt, side: THREE.DoubleSide, roughness: 0.9 })); b.position.y = 0.15; b.castShadow = true; basket.add(b);
+  const bot = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), mat(0x8a6434)); bot.rotation.x = -Math.PI / 2; bot.position.y = 0.01; basket.add(bot);
+  for (const [cc, y, s] of [[0xf4f0e6, 0.28, 1], [0x3a6aaa, 0.32, 0.8], [0xe86a4a, 0.36, 0.7]]) { const cl = new THREE.Mesh(new THREE.SphereGeometry(0.24 * s, 14, 8), mat(cc, { roughness: 0.95 })); cl.scale.y = 0.35; cl.position.set((s - 0.85) * 0.2, y, 0); basket.add(cl); }
+  basket.position.set(WASH.x + 0.75, H(WASH.x + 0.75, WASH.z + 0.3), WASH.z + 0.3); scene.add(basket); }
+const cloth = (() => { const g = new THREE.PlaneGeometry(0.55, 0.38, 10, 6); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xcfc8bc, side: THREE.DoubleSide, roughness: 0.95 }));
+  m.base = Float32Array.from(g.attributes.position.array); m.castShadow = true; scene.add(m); return m; })();
+function clothWave(t, amp) { const p = cloth.geometry.attributes.position, b = cloth.base;
+  for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1]; p.setZ(i, Math.sin(x * 9 + t * 7) * amp * (0.3 + Math.abs(x)) + Math.sin(y * 7 + t * 5) * amp * 0.4); }
+  p.needsUpdate = true; cloth.geometry.computeVertexNormals(); }
+
+// ---------------------------------------------------------------- niebla del río, luciérnagas y gotas
+const riverFog = fogSheets(rng(5), { n: 4, w: 220, d: 16, y0: -0.15, y1: 0.9, color: 0xa8b8e0, opacity: 0.14, z: RZ }); scene.add(riverFog);
+{ const aT = canvasTex(16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(0.3, '#fff'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  aT.colorSpace = THREE.NoColorSpace; riverFog.children.forEach(m => { m.material.alphaMap = aT; m.material.needsUpdate = true; }); }
+const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const FN = 500, fpos = new Float32Array(FN * 3), fseed = [];
+for (let i = 0; i < FN; i++) fseed.push([(R() - 0.5) * 60, 0.2 + R() * 1.6, RZ + (R() - 0.5) * 16, R() * 9]);
+const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+const fcol = new Float32Array(FN * 3); ffG.setAttribute('color', new THREE.BufferAttribute(fcol, 3));
+const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ map: glowT, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, opacity: 0 }));
+scene.add(fireflies);
+// brillos del sol sobre el agua (bokeh del atardecer)
+const GN = 300, gpos = new Float32Array(GN * 3), gseed = [];
+for (let i = 0; i < GN; i++) gseed.push([(R() - 0.5) * 30, RZ + (R() - 0.5) * 7, R() * 9]);
+const gG = new THREE.BufferGeometry(); gG.setAttribute('position', new THREE.BufferAttribute(gpos, 3));
+const glints = new THREE.Points(gG, new THREE.PointsMaterial({ map: glowT, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc070, opacity: 0 }));
+scene.add(glints);
+
+// ---------------------------------------------------------------- personajes
+const HO = P.hombre(), LL = P.llorona(), MA = P.maria();
+const lamp = farol();
+scene.add(HO.root, LL.root, MA.root, lamp.root);
+const all = [HO.root, LL.root, MA.root, lamp.root, cloth];
+const place = (g, x, z, ry, y) => { g.root.position.set(x, y ?? H(x, z), z); g.root.rotation.y = ry; };
+const fwd = ry => new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+const rel = (Pt, ry, d, s, y) => { const f = fwd(ry), r = new THREE.Vector3(-Math.cos(ry), 0, Math.sin(ry)); return [Pt.x + f.x * d + r.x * s, y, Pt.z + f.z * d + r.z * s]; };
+const shake = (t, t0, amp, dec = 5) => t < t0 ? [0, 0] : [Math.sin((t - t0) * 71) * amp * Math.exp(-(t - t0) * dec), Math.cos((t - t0) * 53) * amp * Math.exp(-(t - t0) * dec)];
+
+function hideAll() { for (const r of all) r.visible = false; keyL.intensity = 0; blueL.intensity = 0; fillL.intensity = 0; glints.material.opacity = 0; streak.visible = streak2.visible = false; lamp.light.intensity = 0; }
+function key(pos, tgt, col, I, ang = 0.5) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.color.setHex(col); keyL.intensity = I; keyL.angle = ang; keyL.target.updateMatrixWorld(); }
+function lampInHand(t, k = 1) { lamp.root.visible = true; const p = HO.handPos(-1); lamp.root.position.set(p.x, p.y - 0.02, p.z); lamp.light.intensity = 2.6 * k * (0.93 + 0.07 * Math.sin(t * 13)); }
+// la Llorona flotando: y sobre el suelo/agua, ondea el vestido, luz azul desde abajo si está tenebrosa
+function lloronaAt(x, z, ry, t, terror, extra = {}, hover = 0.32) {
+  LL.root.visible = true; const base = Math.max(H(x, z), WY);
+  place(LL, x, z, ry, base + hover + Math.sin(t * 1.6) * 0.05);
+  const arms = terror ? [0.75, 0.45, 0.5, 0] : [0.35, 0.3, 0.5, 0];
+  LL.pose({ ...idlePose(t, 0.6), armL: arms, armR: arms, headX: terror ? -0.06 : 0.12, ...extra.pose });
+  LL.face({ ...(terror ? P.LL_TERROR : P.LL_VAGA), ...extra.face });
+  LL.flow(t, 1); LL.root.updateMatrixWorld(true);
+  if (terror) { const h = LL.headPos(), f = fwd(ry); blueL.position.set(h.x + f.x * 0.45, h.y - 0.6, h.z + f.z * 0.45); blueL.intensity = extra.blue ?? 3.2; }
+}
+
+// caminata del hombre por el camino (hacia -x), determinista
+const WALK = { t0: 1.6, x0: 3.6, freq: 0.85, stop: 2.62 };
+function manWalk(t) {
+  let ph = 0, x = WALK.x0; const dt = 1 / 240;
+  for (let s = WALK.t0; s < t; s += dt) { const w = 1 - smooth((s - WALK.stop) / 0.35); ph += 2 * Math.PI * WALK.freq * w * dt; x -= 2 * STRIDE * WALK.freq * w * dt; }
+  return { ph, x, w: 1 - smooth((t - WALK.stop) / 0.35) };
+}
+const MANZ = PZ - 0.2;
+
+// ---------------------------------------------------------------- estado común por cuadro
+const NIGHT = new Set(['l01', 'l02', 'l03', 'l04']);
+function update(t, sh) {
+  hideAll();
+  const id = sh.id, n = +id.slice(1);
+  setTOD(NIGHT.has(id) || n >= 23 ? 1 : n >= 16 && n <= 22 ? 0.55 : 0);
+  windU.value = t;
+  water.material.uniforms.time.value = t * 0.6;
+  riverFog.update(t * 3);
+  const p = fireflies.geometry.attributes.position, c = fireflies.geometry.attributes.color;
+  for (let i = 0; i < FN; i++) { const [x, y, z, s] = fseed[i];
+    p.setXYZ(i, x + Math.sin(t * 0.4 + s) * 0.6, y + Math.sin(t * 0.7 + s * 2) * 0.25, z + Math.cos(t * 0.33 + s) * 0.6);
+    const b = Math.max(0, Math.sin(t * (1.3 + (s % 1.7)) + s * 3)) ** 3; c.setXYZ(i, 0.85 * b, 1.0 * b, 0.4 * b); }
+  p.needsUpdate = true; c.needsUpdate = true;
+  const gp = glints.geometry.attributes.position;
+  for (let i = 0; i < GN; i++) { const [x, z, s] = gseed[i]; gp.setXYZ(i, x + Math.sin(t * 0.5 + s) * 0.3, WY + 0.03, z); }
+  gp.needsUpdate = true;
+  glints.material.size = 0.12 * (0.8 + 0.4 * Math.sin(t * 9));
+}
+
+// ---------------------------------------------------------------- tomas
+const L0 = new THREE.Vector3(1.2, 0, -8.6);          // la Llorona sobre el agua (hook)
+const cams = {
+  // 1. HOOK: CARA TENEBROSA en primer plano gritando, ya iluminada; zoom rápido hacia ella
+  l01: { char: true, update(u, t) {
+      lloronaAt(L0.x, L0.z, 0.12, t, true, { face: { open: 0.85 + 0.15 * Math.sin(t * 9) } }, 0.3);
+      key([L0.x + 0.9, 2.4, L0.z + 2.0], [L0.x, 1.6, L0.z], 0x9ab8ff, 3.2, 0.4);
+      fillL.position.set(L0.x - 1.2, 1.4, L0.z + 1.2); fillL.intensity = 1.2;
+      streak.visible = streak2.visible = true; aimSun(L0); },
+    cam: (u, t, lin) => { const h = LL.headPos(), k = 1 - Math.pow(1 - lin, 3), [sx, sy] = shake(t, 0, 0.022, 3.5);
+      const pos = [h.x + 0.16 + lerp(0.16, 0.05, k) + sx, h.y - 0.02 + sy, h.z + lerp(1.55, 1.02, k)]; moonStreak(pos);
+      return { pos, tgt: [h.x + 0.04, h.y + 0.02, h.z], fov: 40, focus: lerp(1.55, 1.02, k), ap: 0.03, hand: 0.008 }; } },
+  // barrido (whip pan) hacia el río de noche: niebla y la luna reflejada
+  l02: { update(u, t) { streak.visible = streak2.visible = true; aimSun(new THREE.Vector3(0, 0, RZ)); },
+    cam: (u, t, lin) => { const a = lerp(-1.25, 0.08, 1 - Math.pow(1 - Math.min(1, lin * 1.6), 3)) + lin * 0.05;
+      const pos = [-1.5 + lin * 0.6, 1.25, -2.4]; moonStreak(pos);
+      return { pos, tgt: [pos[0] + Math.sin(a) * 10, 1.4, pos[2] - Math.cos(a) * 10], fov: 52, focus: 10, ap: 0.0, hand: 0.015 }; } },
+  // el hombre camina de noche con su farol y se detiene al oír algo
+  l03: { char: true, update(u, t) {
+      const W = manWalk(t); HO.root.visible = true; place(HO, W.x, MANZ, -Math.PI / 2);
+      const hear = ease(t, 2.62, 2.85);
+      const Pw = walkPose(W.ph); Pw.armR = [0.25, 0.18, 0.35, 0];
+      HO.pose(mix(mix(idlePose(t), Pw, W.w), { ...idlePose(t), armR: [0.25, 0.18, 0.35, 0], headY: 0.55, headX: -0.04, lean: -0.03 }, hear));
+      HO.face(hear > 0.4 ? { ...P.HO_MIEDO, look: [0.5, 0], blink: 0 } : { ...P.HO_NORMAL, blink: blinkAt(t, 1), look: [-0.2, 0] });
+      HO.root.updateMatrixWorld(true); lampInHand(t);
+      key([W.x - 1.6, 2.4, MANZ - 2.2], [W.x, 1.3, MANZ], 0x9ab4ff, 3.5, 0.5); aimSun(new THREE.Vector3(W.x, 0, MANZ)); },
+    cam: (u, t, lin) => { const x = manWalk(t).x; return { pos: [x - lerp(2.0, 1.6, lin), 1.15, MANZ - lerp(2.9, 2.5, lin)], tgt: [x + 0.1, 1.2, MANZ], fov: 44, focus: 3.3, ap: 0.03, hand: 0.012 }; } },
+  // «está muy cerca»: la Llorona aparece DETRÁS de él (golpe grave + temblor)
+  l04: { char: true, update(u, t) {
+      const x = manWalk(t).x; HO.root.visible = true; place(HO, x, MANZ, -Math.PI / 2 + 0.25);
+      const on = t >= MK.cerca;
+      HO.pose({ ...idlePose(t), armR: [0.45, 0.2, 0.7, 0], headY: on ? 0.15 : 0.5 - 0.1 * u, headX: -0.03, lean: -0.04 });
+      HO.face({ ...P.HO_MIEDO, look: [on ? 0.7 : 0.55, 0.05], blink: 0, pupil: on ? 0.5 : 0.62 });
+      HO.root.updateMatrixWorld(true); lampInHand(t);
+      if (on) { const lunge = 1 - Math.exp(-(t - MK.cerca) * 6);
+        lloronaAt(x + 1.45 - lunge * 0.3, MANZ - 0.62, -Math.PI / 2 + 0.3, t, true, { face: { open: 0.9 + 0.1 * Math.sin(t * 10) }, blue: 1.6 }, 0.55); }
+      key([x - 1.9, 2.3, MANZ - 0.1], [x, 1.5, MANZ], 0x9ab4ff, 3.5, 0.3); aimSun(new THREE.Vector3(x, 0, MANZ)); },
+    cam: (u, t) => { const x = manWalk(t).x, on = t >= MK.cerca, k = on ? 1 - Math.exp(-(t - MK.cerca) * 9) : 0, [sx, sy] = shake(t, MK.cerca, 0.05, 4);
+      return { pos: [x - lerp(3.5, 3.2, u) + k * 0.25 + sx, 1.6 + sy, MANZ - 0.02], tgt: [x + 0.6, 1.78 + k * 0.04, MANZ - 0.2], fov: 44 - k * 2, focus: 2.6 - k * 0.3, ap: 0.018, hand: 0.012 }; } },
+  // 2. aérea sobre el pueblo junto al río, al atardecer
+  l05: { update(u, t) { streak.visible = streak2.visible = true; glints.material.opacity = 0.0; aimSun(new THREE.Vector3(2, 0, 0)); },
+    cam: (u) => { const pos = [lerp(-26, -16, u), lerp(16, 11.5, u), lerp(-26, -23, u)]; moonStreak(pos, 0.9);
+      return { pos, tgt: [lerp(2, 6, u), 1.0, lerp(1, 3, u)], fov: 50, focus: 30, ap: 0.0, hand: 0.03 }; } },
+  // travelling entre los carrizos: el puente de piedra al atardecer
+  l06: { update(u, t) { streak.visible = streak2.visible = true; glints.material.opacity = 0.9; aimSun(new THREE.Vector3(BX, 0, RZ)); },
+    cam: (u) => { const pos = [lerp(1.0, -1.2, u), 0.62, -6.3]; moonStreak(pos);
+      return { pos, tgt: [BX + 0.3, 1.2, RZ + 0.3], fov: 50, focus: 6.5, ap: 0.02, hand: 0.012 }; } },
+  // 2. María lava ropa en el río, sonriendo
+  l07: { char: true, update(u, t) { maria(t, 'wash'); glints.material.opacity = 0.8; streak.visible = streak2.visible = true; aimSun(WASH); },
+    cam: (u, t, lin) => { const pos = [WASH.x - lerp(1.4, 1.0, lin), 0.85, WASH.z - lerp(3.1, 2.6, lin)]; moonStreak(pos);
+      return { pos, tgt: [WASH.x + 0.1, 0.65, WASH.z], fov: 44, focus: 2.9, ap: 0.03, hand: 0.01 }; } },
+  // primer plano de María (hermosa), luz dorada
+  l08: { char: true, update(u, t) { maria(t, 'look'); glints.material.opacity = 0.9; streak.visible = streak2.visible = true; aimSun(WASH); },
+    cam: (u, t, lin) => { const h = MA.headPos(); const pos = [h.x + lerp(0.5, 0.3, lin), h.y - 0.05, h.z - lerp(1.05, 0.9, lin)]; moonStreak(pos);
+      return { pos, tgt: [h.x, h.y - 0.02, h.z], fov: 40, focus: 1.0, ap: 0.05, hand: 0.006 }; } },
+  // contrapicado desde el agua
+  l09: { char: true, update(u, t) { maria(t, 'wring'); glints.material.opacity = 0.9; aimSun(WASH); },
+    cam: (u, t, lin) => ({ pos: [WASH.x + lerp(0.35, 0.15, lin), WY + 0.3, WASH.z - lerp(1.8, 1.5, lin)], tgt: [WASH.x - 0.05, 0.85, WASH.z], fov: 50, focus: 1.6, ap: 0.03, hand: 0.008 }) },
+};
+// María lavando: de rodillas en la orilla, frente al agua
+function maria(t, mode) {
+  MA.root.visible = true; place(MA, WASH.x, WASH.z, Math.PI, H(WASH.x, WASH.z));
+  const scrub = Math.sin(t * 6.5);
+  const kneel = { bob: -0.36, legL: [0.15, 0.05, 1.75], legR: [0.15, 0.05, 1.75] };
+  let pz = { ...idlePose(t, 0.5), ...kneel, lean: 0.38, headX: -0.18, armL: [1.0 + scrub * 0.12, 0.15, 0.5, 0], armR: [1.0 - scrub * 0.12, 0.15, 0.5, 0] };
+  if (mode === 'look') pz = { ...pz, lean: 0.12, headX: 0.05, headY: -0.25, armL: [0.8, 0.15, 0.6, 0], armR: [0.8, 0.15, 0.6, 0] };
+  if (mode === 'wring') pz = { ...pz, lean: 0.1, headX: 0.12, armL: [0.75, 0.05, 0.9, 0.25], armR: [0.75, 0.05, 0.9, 0.25] };
+  MA.pose(pz); MA.face({ ...P.MA_DULCE, blink: blinkAt(t, 4), look: mode === 'look' ? [0.25, 0.05] : [0, -0.4] }); MA.flow(t, 0.25);
+  MA.root.updateMatrixWorld(true);
+  cloth.visible = true; const a = MA.handPos(-1), b = MA.handPos(1);
+  cloth.position.copy(a).lerp(b, 0.5); cloth.position.y -= mode === 'wring' ? 0.2 : 0.05;
+  cloth.rotation.set(mode === 'wring' ? 0 : -1.25, Math.PI, 0); clothWave(t, mode === 'wring' ? 0.03 : 0.05);
+  const h = MA.headPos(); key([h.x - 1.2, h.y + 1.0, h.z - 2.0], [h.x, h.y - 0.3, h.z], 0xffc080, 4.5, 0.5);
+}
+run(ctx, cams, update);
+</script>
+</body></html>

@@ -1201,6 +1201,89 @@ AMBIENT = {"olas", "grillos", "wind", "room", "city", "drip", "tension", "drone"
 _cache = {}
 
 
+# ------------------------------------------------------------------ La Llorona: río, carrizos, llanto y grito con eco
+def rio(d=8.0):
+    """Río tranquilo: corriente (ruido filtrado con oleaje lento) + burbujeo de pequeñas gotas sobre piedras."""
+    t = _t(d)
+    r = np.random.default_rng(11)
+    flow = _bp(_noise(d), 250, 1600) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.61 * t + 1))
+    flow += 0.5 * _bp(_noise(d), 1600, 5200) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.37 * t + 2))
+    bub = np.zeros_like(t)
+    for _ in range(int(d * 14)):
+        o = int(r.uniform(0, d - 0.1) * SR); f = r.uniform(500, 1500); n = int(0.05 * SR); tt = np.arange(n) / SR
+        bub[o:o + n] += np.sin(2 * np.pi * f * (1 + 2.2 * tt / 0.05) * tt) * np.exp(-tt / 0.012) * r.uniform(0.2, 0.6)
+    y = flow * 0.6 + _lp_fast(bub, 3500) * 0.5
+    fade = np.minimum(1, np.minimum(t / 0.2, (d - t) / 0.2))
+    return _norm(y * fade, 0.5)
+
+
+def viento_carrizos(d=8.0):
+    """Viento suave entre carrizos: soplo grave + susurro agudo de hojas que sube y baja."""
+    t = _t(d)
+    g = 0.5 + 0.5 * np.sin(2 * np.pi * 0.18 * t) * np.sin(2 * np.pi * 0.07 * t + 0.5)
+    y = _lp_fast(_noise(d), 500) * (0.5 + 0.5 * g) + 0.45 * _bp(_noise(d), 2500, 7000) * g ** 2
+    fade = np.minimum(1, np.minimum(t / 0.2, (d - t) / 0.2))
+    return _norm(y * fade, 0.5)
+
+
+def rio_noche(d=8.0):
+    """Ambiente del río de noche: corriente + grillos + viento en los carrizos."""
+    y = rio(d) * 0.8 + grillos(d)[: int(SR * d)] * 0.55 + viento_carrizos(d) * 0.6
+    return _norm(y, 0.6)
+
+
+def rio_tarde(d=8.0):
+    """Ambiente del río al atardecer: corriente + viento suave (sin grillos)."""
+    return _norm(rio(d) + viento_carrizos(d) * 0.5, 0.6)
+
+
+def _voz(f, dur, formants, breath=0.25, seed=0):
+    """Voz sintética sin palabras: pulsos glotales (f puede ser array) filtrados por formantes."""
+    n = int(SR * dur)
+    r = np.random.default_rng(seed)
+    f = np.broadcast_to(np.asarray(f, dtype=float), (n,))
+    ph = np.cumsum(f) / SR
+    src = (2 * (ph % 1.0) - 1.0) + breath * _bp(r.standard_normal(n), 500, 5000)
+    v = sum(a * _bp(src, lo, hi) for (lo, hi, a) in formants)
+    return v
+
+
+def llanto(d=3.4, lejos=True):
+    """Lamento de mujer («aaay...»), largo y quebrado: tono agudo que cae con vibrato y sollozos; lejano = filtrado + reverb."""
+    t = _t(d)
+    f = 520 * (1 + 0.18 * np.exp(-((t - 0.35) / 0.25) ** 2)) * (1 - 0.32 * np.clip(t / d, 0, 1)) * (1 + 0.035 * np.sin(2 * np.pi * 5.6 * t))
+    v = _voz(f, d, [(700, 1100, 1.0), (1100, 1500, 0.6), (2600, 3200, 0.25)], 0.35, 3)
+    sob = 1 - 0.55 * (np.sin(2 * np.pi * 2.4 * np.clip(t - 1.6, 0, None)) > 0.6) * (t > 1.6)
+    env = np.minimum(1, t / 0.25) * np.minimum(1, (d - t) / 0.9) * sob
+    y = v * env
+    if lejos:
+        y = _lp_fast(y, 2200)
+        y = reverb(y, 2.8, 0.55)
+    else:
+        y = reverb(y, 1.6, 0.3)
+    return _norm(y, 0.7)
+
+
+def grito_eco(d=2.2):
+    """Grito agudo de mujer con eco largo (ecos repetidos + reverberación)."""
+    t = _t(d)
+    f = 760 * (1 + 0.25 * np.minimum(1, t / 0.15)) * (1 - 0.3 * np.clip((t - 0.4) / (d - 0.4), 0, 1)) * (1 + 0.03 * np.sin(2 * np.pi * 7 * t))
+    v = _voz(f, d, [(800, 1300, 1.0), (1300, 1800, 0.7), (2800, 3600, 0.4)], 0.6, 5)
+    env = np.minimum(1, t / 0.04) * np.minimum(1, (d - t) / 0.7)
+    y = v * env
+    out = np.zeros(int(SR * (d + 2.6)))
+    out[: len(y)] += y
+    for k, dl in enumerate([0.32, 0.64, 0.96, 1.28, 1.6]):
+        o = int(SR * dl)
+        out[o: o + len(y)] += _lp_fast(y, 3000 - k * 400)[: len(out) - o] * 0.55 ** (k + 1)
+    return _norm(reverb(out, 3.0, 0.5), 0.8)
+
+
+LIB.update(rio=rio, viento_carrizos=viento_carrizos, rio_noche=rio_noche, rio_tarde=rio_tarde, llanto=llanto,
+           llanto_cerca=lambda: llanto(2.6, lejos=False), grito_eco=grito_eco)
+AMBIENT |= {"rio", "viento_carrizos", "rio_noche", "rio_tarde"}
+
+
 def get(name):
     if name not in _cache:
         _cache[name] = np.asarray(LIB[name](), dtype=np.float64)

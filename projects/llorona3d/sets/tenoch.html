@@ -1,0 +1,267 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "tenoch": México-Tenochtitlan de noche, antes de la conquista. Isla en el lago con el Templo Mayor
+// (dos templos arriba), templos menores, casas blancas de techo plano, canales con canoas, chinampas,
+// la calzada que cruza el lago con antorchas, y los volcanes al fondo. Sobre el lago flota una figura blanca.
+import { THREE, rng, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, fogSheets, moonDisc } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { idlePose, blinkAt, pointPose, scaredPose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const ctx = await stage('llorona3d', 'tenoch', { exposure: 1.0, bloom: [0.6, 0.5, 0.82], near: 0.03, far: 1600 });
+const { scene, camera, plan } = ctx;
+const R = rng(1325);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const GY = 0.35;                      // altura de la isla sobre el agua (y = 0)
+const CY = 0.7;                       // altura de la calzada
+
+// ---------------------------------------------------------------- cielo de noche, luna y luces
+const MOON = new THREE.Vector3(0.12, 0.24, -1).normalize();
+const sky = skyDome([0x050a1e, 0x14224c, 0x3a3a5a], MOON, 0x7088c8); scene.add(sky);
+scene.environment = envFromSky(ctx.renderer, sky);
+scene.fog = new THREE.FogExp2(0x1c2648, 0.0075);
+scene.add(moonDisc(MOON, { dist: 900, r: 34, color: 0xeef2ff }));
+const moonL = new THREE.DirectionalLight(0x9ab4ff, 1.5);
+moonL.castShadow = true; moonL.shadow.mapSize.set(2048, 2048);
+Object.assign(moonL.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 200 });
+moonL.shadow.bias = -0.0003; moonL.shadow.normalBias = 0.03; scene.add(moonL, moonL.target);
+scene.add(new THREE.HemisphereLight(0x3a4e90, 0x2a1a14, 0.75));
+const keyL = new THREE.SpotLight(0xffa060, 0, 14, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);
+const fire = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xff8a30, 0, 12, 1.6); scene.add(l); return l; });   // antorchas cercanas a la toma
+const blueL = new THREE.PointLight(0x7aa0ff, 0, 6, 1.4); scene.add(blueL);
+function aimMoon(p) { moonL.target.position.copy(p); moonL.position.copy(p).addScaledVector(MOON, 90); moonL.target.updateMatrixWorld(); }
+
+// ---------------------------------------------------------------- texturas
+const tex = (seed, base, spots, rep, n = 6000) => { const r = rng(seed);
+  const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { g.fillStyle = spots[Math.floor(r() * spots.length)]; g.globalAlpha = 0.35; g.fillRect(r() * w, r() * h, 2 + r() * 7, 2 + r() * 5); } g.globalAlpha = 1; });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t; };
+const stucco = (rep = [1, 1]) => new THREE.MeshStandardMaterial({ map: tex(3, '#e6dccb', ['#cfc2ae', '#f4ecdc', '#b8a890', '#d8ccb8'], rep), roughness: 0.92 });
+const plazaM = new THREE.MeshStandardMaterial({ map: tex(5, '#bdb2a0', ['#a89c88', '#cfc4b0', '#958a78'], [40, 40]), roughness: 0.95 });
+const stoneM = new THREE.MeshStandardMaterial({ map: tex(7, '#8a8070', ['#6a6050', '#9a9080', '#5a5244'], [3, 3]), roughness: 0.9 });
+const redM = mat(0xb0281e, { roughness: 0.8 }), blueM = mat(0x2a6aa8, { roughness: 0.8 }), whiteM = stucco();
+
+// ---------------------------------------------------------------- lago (agua que refleja)
+const rippleN = (() => { const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), im = g.createImageData(S, S);
+  const r = rng(77), grids = [8, 16, 32, 64].map(n => ({ n, v: Array.from({ length: n * n }, () => r()) }));
+  const vn = (G, x, y) => { const n = G.n, fx = x / S * n, fy = y / S * n, i = Math.floor(fx), j = Math.floor(fy), u = smooth(fx - i), w = smooth(fy - j);
+    const at = (a, b) => G.v[((b % n + n) % n) * n + ((a % n + n) % n)];
+    return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), w); };
+  const hgt = (x, y) => grids.reduce((acc, G, k) => acc + vn(G, x, y) / (k + 1), 0);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1);
+    const n = new THREE.Vector3(-dx * 6, -dy * 6, 1).normalize(), i = (y * S + x) * 4;
+    im.data[i] = (n.x * 0.5 + 0.5) * 255; im.data[i + 1] = (n.y * 0.5 + 0.5) * 255; im.data[i + 2] = (n.z * 0.5 + 0.5) * 255; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const water = new Water(new THREE.PlaneGeometry(2400, 2400), { textureWidth: 768, textureHeight: 768, waterNormals: rippleN,
+  sunDirection: MOON.clone(), sunColor: 0x9ab4ff, waterColor: 0x0a1424, distortionScale: 1.4, fog: true });
+water.material.uniforms.size.value = 4.0;
+water.rotation.x = -Math.PI / 2; scene.add(water);
+
+// ---------------------------------------------------------------- la isla: manzanas separadas por canales
+// canales: uno a lo largo de x (z = -6) y otro a lo largo de z (x = -15); la calzada entra por x = 0 desde -z
+const blocks = [[-60, -24, -17, -8], [-13, -24, 13, -8], [17, -24, 60, -8], [-60, -4, -17, 90], [-13, -4, 60, 90]];
+for (const [x0, z0, x1, z1] of blocks) { const b = box(x1 - x0, GY + 1.5, z1 - z0, plazaM, (x0 + x1) / 2, GY - (GY + 1.5) / 2, (z0 + z1) / 2, false); b.receiveShadow = true; scene.add(b); }
+// muros de piedra de los canales
+for (const [x0, z0, x1, z1] of blocks) for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+  const len = Math.hypot(bx - ax, bz - az), m = box(ax === bx ? 0.25 : len, 0.5, ax === bx ? len : 0.25, stoneM, (ax + bx) / 2, GY - 0.2, (az + bz) / 2, false); scene.add(m); }
+// calzada sobre el lago
+const causeway = box(5.2, CY + 1, 200, stoneM, 0, CY - (CY + 1) / 2, -124, false); causeway.receiveShadow = true; scene.add(causeway);
+{ const top = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 200), new THREE.MeshStandardMaterial({ map: tex(9, '#a89a84', ['#8a7c68', '#bcae98'], [2, 80]), roughness: 0.95 }));
+  top.rotation.x = -Math.PI / 2; top.position.set(0, CY + 0.005, -124); top.receiveShadow = true; scene.add(top); }
+
+// ---------------------------------------------------------------- antorchas (braseros con fuego)
+const flameT = canvasTex(64, 128, (g, w, h) => { const gr = g.createRadialGradient(32, 92, 2, 32, 74, 56); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.18, 'rgba(255,200,90,0.95)');
+  gr.addColorStop(0.45, 'rgba(255,110,20,0.45)'); gr.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const torches = [];
+const torchM = mat(0x3a2a1e, { roughness: 0.9 });
+function torch(x, y, z, s = 1, stand = true) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); scene.add(g);
+  if (stand) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 6), torchM); p.position.y = 0.75; g.add(p); }
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.14, 0.24, 12), mat(0x8a4a2a, { roughness: 0.85 })); bowl.position.y = stand ? 1.6 : 0.12; g.add(bowl);
+  const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  f.scale.set(0.55, 1.0, 1); f.position.y = (stand ? 1.6 : 0.12) + 0.42; g.add(f);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xff8a30, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  h.scale.set(2.6, 2.6, 1); h.position.y = f.position.y; g.add(h);
+  const T = { g, f, h, seed: R() * 9, pos: new THREE.Vector3(x, y + (stand ? 2.0 : 0.6) * s, z) }; torches.push(T); return T;
+}
+for (let z = -26; z > -220; z -= 9) for (const s of [-1, 1]) torch(s * 2.35, CY, z, 1);
+
+// ---------------------------------------------------------------- Templo Mayor (dos templos arriba)
+const TM = new THREE.Vector3(0, GY, 34);
+{
+  const g = new THREE.Group(); g.position.copy(TM); scene.add(g);
+  const tiers = [[26, 3.2], [22, 3.0], [18, 2.8], [14, 2.6]];
+  let y = 0;
+  for (const [w, h] of tiers) { const b = box(w, h, w, whiteM, 0, y + h / 2, 0); b.receiveShadow = true; g.add(b);
+    g.add(box(w + 0.3, 0.25, w + 0.3, stoneM, 0, y + h - 0.1, 0));                       // cornisa
+    y += h; }
+  const top = y;
+  // escalinata doble al frente (mira hacia -z, hacia la calzada) con alfardas rojas
+  for (const sx of [-3.2, 3.2]) {
+    const steps = 46;
+    for (let i = 0; i < steps; i++) { const k = i / steps, d = 13 * (1 - k) + 7 * k;
+      g.add(box(4.6, top / steps + 0.02, 1.0, stoneM, sx, (i + 0.5) * top / steps, -d - 0.2 + 0.1)); }
+    for (const e of [-2.5, 2.5]) { const al = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, Math.hypot(top, 6.4) + 0.4), redM);
+      al.position.set(sx + e, top / 2 + 0.3, -10.1); al.rotation.x = -Math.atan2(top, 6.4); al.castShadow = true; g.add(al); }
+  }
+  // cabezas de serpiente al pie de la escalinata
+  for (const sx of [-5.7, -0.7, 0.7, 5.7]) { const h = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), stoneM); h.position.set(sx, 0.45, -13.6); h.scale.set(0.9, 0.8, 1.3); h.castShadow = true; g.add(h); }
+  // los dos templos: Tláloc (azul y blanco) y Huitzilopochtli (rojo y blanco)
+  const temple = (sx, col, stripes) => {
+    const t = new THREE.Group(); t.position.set(sx, top, 2.0); g.add(t);
+    t.add(box(5.2, 3.6, 5.2, whiteM, 0, 1.8, 0));
+    t.add(box(1.8, 2.4, 0.1, mat(0x0a0806), 0, 1.2, -2.62));                             // puerta oscura
+    const roofG = new THREE.Group(); roofG.position.y = 3.6; t.add(roofG);
+    for (let i = 0; i < 5; i++) roofG.add(box(5.2 - i * 0.5, 0.55, 5.2 - i * 0.5, i % 2 === 0 ? col : stripes, 0, i * 0.55 + 0.27, 0));
+    for (let i = 0; i < 9; i++) { const m = box(0.36, 0.5, 0.2, col, -2.0 + i * 0.5, 6.6, -2.0); roofG.add(m); m.position.y = 2.95; }   // almenas
+    return t; };
+  temple(-3.2, blueM, whiteM); temple(3.2, redM, whiteM);
+  // braseros en la cima
+  for (const [sx, sz] of [[-5.6, -0.8], [-0.8, -0.8], [0.8, -0.8], [5.6, -0.8]]) torch(TM.x + sx, TM.y + top, TM.z + sz, 1.3);
+  for (const sx of [-8, -4.5, 4.5, 8]) torch(TM.x + sx, GY, TM.z - 15.5, 1.1);
+}
+// templos menores
+function smallTemple(x, z, s, col) {
+  const g = new THREE.Group(); g.position.set(x, GY, z); g.scale.setScalar(s); scene.add(g);
+  let y = 0; for (const [w, h] of [[10, 2.2], [8, 2.0], [6, 1.8]]) { g.add(box(w, h, w, whiteM, 0, y + h / 2, 0)); y += h; }
+  for (let i = 0; i < 16; i++) g.add(box(2.4, y / 16 + 0.02, 0.6, stoneM, 0, (i + 0.5) * y / 16, -5 + i * 0.12 + 0.3));
+  g.add(box(3.6, 2.6, 3.6, col, 0, y + 1.3, 0.6));
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.2, 4), stoneM); cone.position.set(0, y + 3.7, 0.6); cone.rotation.y = Math.PI / 4; cone.castShadow = true; g.add(cone);
+  torch(x - 1.6 * s, GY + y * s, z - 1.4 * s, 1); torch(x + 1.6 * s, GY + y * s, z - 1.4 * s, 1);
+}
+smallTemple(-22, 22, 1, redM); smallTemple(24, 20, 0.9, blueM); smallTemple(-38, 46, 0.8, whiteM);
+// templo redondo de Ehécatl
+{ const g = new THREE.Group(); g.position.set(0, GY, 4); scene.add(g);
+  g.add(box(7, 1.6, 7, whiteM, 0, 0.8, 0)); const c = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 2.8, 24), whiteM); c.position.y = 3.0; c.castShadow = true; g.add(c);
+  const r = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.2, 24), mat(0x8a6a44, { roughness: 1 })); r.position.y = 5.5; r.castShadow = true; g.add(r); }
+
+// ---------------------------------------------------------------- casas blancas de techo plano
+const houseM = stucco([1, 1]);
+const busy = (x, z) => (Math.abs(x) < 17 && z > 13 && z < 52) || (Math.abs(x) < 6 && z < 10) || (Math.abs(x + 22) < 7 && Math.abs(z - 22) < 7) || (Math.abs(x - 24) < 7 && Math.abs(z - 20) < 7)
+  || (Math.abs(x + 38) < 6 && Math.abs(z - 46) < 6) || Math.abs(z + 6) < 3.2 || Math.abs(x + 15) < 3.2 || (Math.abs(x) < 6 && Math.abs(z - 4) < 6);
+{ const winM = new THREE.MeshStandardMaterial({ color: 0x0a0806, emissive: 0xff9a40, emissiveIntensity: 1.8 });
+  let n = 0;
+  for (let i = 0; i < 900 && n < 150; i++) { const x = (R() - 0.5) * 116, z = -22 + R() * 108; if (busy(x, z)) continue;
+    if (z < -8.5 && z > -9 || (x > -17 && x < -13)) continue;
+    const w = 3 + R() * 3, d = 3 + R() * 3, h = 2.2 + R() * 1.2, ry = Math.round(R()) * Math.PI / 2;
+    const g = new THREE.Group(); g.position.set(x, GY, z); g.rotation.y = ry; scene.add(g);
+    g.add(box(w, h, d, houseM, 0, h / 2, 0)); g.add(box(w + 0.2, 0.15, d + 0.2, stoneM, 0, h + 0.05, 0));
+    g.add(box(0.8, 1.6, 0.06, R() < 0.35 ? winM : mat(0x1a120c), (R() - 0.5) * (w - 1.2), 0.8, d / 2 + 0.02, false));
+    if (R() < 0.25) torch(x + (R() - 0.5) * 2, GY, z + (ry ? 0 : d / 2 + 0.8), 0.8);
+    n++; }
+}
+// chinampas con milpa, en el lago
+{ const soil = mat(0x3a2e20, { roughness: 1 }), plantG = new THREE.ConeGeometry(0.18, 1.3, 5); plantG.translate(0, 0.65, 0);
+  const plants = new THREE.InstancedMesh(plantG, mat(0x3a6a2a, { roughness: 0.9, flatShading: true }), 6000); let kp = 0; const d = new THREE.Object3D();
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const x = 22 + i * 7.2, z = -34 - j * 9;
+    scene.add(box(5.6, 0.7, 7.4, soil, x, 0.05, z, false));
+    for (let k = 0; k < 60 && kp < 6000; k++, kp++) { d.position.set(x + (R() - 0.5) * 5, 0.4, z + (R() - 0.5) * 6.8); d.rotation.set((R() - 0.5) * 0.2, R() * 6, 0); d.scale.setScalar(0.6 + R() * 0.6); d.updateMatrix(); plants.setMatrixAt(kp, d.matrix); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 5, 6), torchM); tr.position.set(x + sx * 2.6, 2.5, z + sz * 3.5); scene.add(tr);
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), mat(0x2a4a24, { flatShading: true })); c.position.set(x + sx * 2.6, 5.2, z + sz * 3.5); c.scale.y = 1.3; scene.add(c); } }
+  plants.count = kp; scene.add(plants); }
+// volcanes al fondo (Popocatépetl e Iztaccíhuatl) y sierras
+{ const vm = mat(0x1e2438, { roughness: 1, flatShading: true }), sm = mat(0xc8d4f0, { roughness: 0.8, flatShading: true });
+  const volcano = (x, z, r, h, snow) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 14, 3), vm); c.position.set(x, h / 2 - 2, z); scene.add(c);
+    const s = new THREE.Mesh(new THREE.ConeGeometry(r * snow, h * snow, 14, 1), sm); s.position.set(x, h - h * snow / 2 - 2.5, z); scene.add(s); };
+  volcano(-260, -820, 300, 230, 0.26); volcano(150, -860, 380, 170, 0.2); volcano(330, -800, 220, 120, 0.22);
+  for (let i = 0; i < 12; i++) volcano(-700 + i * 130, -700 - R() * 120, 120 + R() * 80, 40 + R() * 40, 0.01); }
+// canoas en los canales
+const canoeM = new THREE.MeshStandardMaterial({ map: tex(11, '#5a3a22', ['#3a2414', '#6a4a2e', '#4a2e1a'], [2, 1]), roughness: 0.85 });
+function canoe(len = 4.4) {
+  const g = new THREE.Group();
+  const s = new THREE.Shape(); s.moveTo(-len / 2, 0); s.quadraticCurveTo(-len * 0.3, 0.42, 0, 0.42); s.quadraticCurveTo(len * 0.3, 0.42, len / 2, 0); s.quadraticCurveTo(len * 0.3, -0.42, 0, -0.42); s.quadraticCurveTo(-len * 0.3, -0.42, -len / 2, 0);
+  const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }), canoeM);
+  hull.rotation.x = Math.PI / 2; hull.position.y = 0.2; hull.castShadow = true; g.add(hull);
+  const inner = new THREE.Mesh(new THREE.ShapeGeometry(s), mat(0x24160c)); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.9, 0.82, 1); inner.position.y = 0.23; g.add(inner);
+  scene.add(g); return g;
+}
+const canoes = [canoe(), canoe(), canoe(3.8), canoe()];
+const paddle = new THREE.Group(); { paddle.add(box(0.05, 1.5, 0.05, torchM, 0, 0, 0)); paddle.add(box(0.2, 0.45, 0.04, torchM, 0, -0.8, 0)); scene.add(paddle); }
+const riverFog = fogSheets(rng(5), { n: 3, w: 400, d: 400, y0: 0.1, y1: 1.2, color: 0x9aaad0, opacity: 0.1, z: -150 }); scene.add(riverFog);
+
+// ---------------------------------------------------------------- personajes
+const MX = [0, 1, 2, 3].map(k => P.mexica(k)), ROW = P.mexica(1), LL = P.llorona();
+for (const g of [...MX, ROW, LL]) scene.add(g.root);
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xbcd0ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(aura);
+const all = [...MX.map(g => g.root), ROW.root, LL.root, aura, paddle];
+const place = (g, x, y, z, ry) => { g.root.position.set(x, y, z); g.root.rotation.y = ry; };
+function hideAll() { for (const r of all) r.visible = false; keyL.intensity = 0; blueL.intensity = 0; for (const l of fire) l.intensity = 0; }
+function key(pos, tgt, col, I, ang = 0.5) { keyL.position.set(...pos); keyL.target.position.set(...tgt); keyL.color.setHex(col); keyL.intensity = I; keyL.angle = ang; keyL.target.updateMatrixWorld(); }
+// las antorchas más cercanas a p dan luz real; todas parpadean
+function lightTorches(p, t, k = 1) {
+  const near = [...torches].sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p)).slice(0, fire.length);
+  near.forEach((T, i) => { fire[i].position.copy(T.pos); fire[i].intensity = 9 * k * (0.85 + 0.15 * Math.sin(t * 17 + T.seed)); });
+}
+// los mexicas en la calzada, mirando al lago (hacia -z)
+const ON = [[-1.3, -30.0, 0.15], [-0.35, -29.4, -0.1], [0.6, -30.2, 0.05], [1.45, -29.6, -0.2]];
+function mexicas(t, fear, extra = {}) {
+  ON.forEach(([x, z, ry], i) => { const g = MX[i]; g.root.visible = true; place(g, x, CY, z, Math.PI + ry);
+    const sh = Math.sin(t * 23 + i) * 0.01 * fear;
+    g.pose({ ...idlePose(t + i, 0.6), ...(i === 2 ? scaredPose(0.5 * fear) : {}), lean: -0.05 * fear, headX: -0.05 + sh, ...(extra[i] || {}) });
+    g.face({ ...P.MX_MIEDO, pupil: 0.62 - 0.1 * fear, blink: fear > 0.5 ? 0 : blinkAt(t, i), look: [0, 0.05], lashes: i === 2 });
+    if (g.flow) g.flow(t, 0.3); g.root.updateMatrixWorld(true); });
+}
+// la figura blanca sobre el lago
+const FIG = new THREE.Vector3(9, 0, -78);
+function figura(t, k = 1) {
+  LL.root.visible = true; place(LL, FIG.x + Math.sin(t * 0.4) * 0.4, 0.45 + Math.sin(t * 1.5) * 0.08, FIG.z, Math.PI * 0.05);
+  LL.pose({ ...idlePose(t, 0.6), armL: [0.35, 0.3, 0.5, 0], armR: [0.35, 0.3, 0.5, 0], headX: 0.15 });
+  LL.face({ ...P.LL_VAGA, hairCover: 0.6 }); LL.flow(t, 1); LL.root.updateMatrixWorld(true);
+  aura.visible = true; aura.position.set(LL.root.position.x, 1.5, FIG.z); aura.scale.set(5, 6, 1); aura.material.opacity = 0.45 * k;
+  blueL.position.set(FIG.x, 1.8, FIG.z + 1.2); blueL.intensity = 4 * k;
+}
+
+// ---------------------------------------------------------------- estado común
+function update(t) {
+  hideAll();
+  water.material.uniforms.time.value = t * 0.6;
+  riverFog.update(t * 3);
+  for (const T of torches) { const fl = 0.85 + 0.15 * Math.sin(t * 19 + T.seed) * Math.sin(t * 7.3 + T.seed * 2);
+    T.f.scale.set(0.55 * (0.9 + 0.1 * Math.sin(t * 23 + T.seed)), 1.0 * fl, 1); T.h.material.opacity = 0.3 * fl; }
+}
+
+// ---------------------------------------------------------------- tomas
+const cams = {
+  // aérea de Tenochtitlan de noche: templos, canales y antorchas
+  l34: { update(u, t) { lightTorches(new THREE.Vector3(0, 0, 0), t, 0.6); aimMoon(new THREE.Vector3(0, 0, 10)); },
+    cam: (u) => ({ pos: [lerp(-46, -30, u), lerp(34, 26, u), lerp(-58, -46, u)], tgt: [lerp(2, 4, u), 4, lerp(22, 26, u)], fov: 46, focus: 60, ap: 0.0, hand: 0.04 }) },
+  // el Templo Mayor con antorchas, contrapicado que sube
+  l35: { update(u, t) { lightTorches(new THREE.Vector3(TM.x, 2, TM.z - 15), t, 1); aimMoon(TM); },
+    cam: (u) => ({ pos: [lerp(-7, -4, u), lerp(1.4, 2.6, u), lerp(-4, 0, u)], tgt: [0, lerp(9, 12, u), TM.z], fov: 50, focus: 30, ap: 0.0, hand: 0.02 }) },
+  // canal con canoas: un mexica rema, la cámara lo acompaña
+  l36: { char: true, update(u, t, lin) {
+      const x = lerp(-34, -30.5, lin), z = -6;
+      canoes.forEach((c, i) => { c.visible = true; const cx = [x, -46, -24, -52][i], cz = [z, -5.2, -6.8, -6.6][i]; c.position.set(cx, Math.sin(t * 1.3 + i) * 0.02, cz); c.rotation.set(Math.sin(t * 1.1 + i) * 0.02, Math.PI / 2 + (i ? 0.2 * i : 0), 0); });
+      ROW.root.visible = true; place(ROW, x - 0.2, -0.32 + 0.23, z, Math.PI / 2);
+      const st = Math.sin(t * 4.0);
+      ROW.pose({ bob: -0.38, legL: [0.15, 0.1, 1.75], legR: [0.15, 0.1, 1.75], lean: 0.25 + 0.08 * st, headX: -0.1, headY: -0.15,
+        armL: [0.9 + 0.35 * st, 0.3, 0.5, 0], armR: [0.6 + 0.35 * st, 0.15, 0.9, 0] });
+      ROW.face({ ...P.MX_MIEDO, brow: 'worried', mouth: 'flat', blink: blinkAt(t, 3), look: [-0.4, 0] }); ROW.root.updateMatrixWorld(true);
+      paddle.visible = true; const a = ROW.handPos(-1), b = ROW.handPos(1); paddle.position.copy(a).lerp(b, 0.5); paddle.position.y -= 0.25; paddle.rotation.set(0, 0, 0.5 + 0.4 * st);
+      lightTorches(new THREE.Vector3(x, 1, z), t, 1); key([x + 2, 2.4, z - 2], [x, 0.6, z], 0xffa060, 4, 0.5); aimMoon(new THREE.Vector3(x, 0, z)); },
+    cam: (u, t, lin) => { const x = lerp(-34, -30.5, lin); return { pos: [x + lerp(2.6, 2.3, lin), 0.75, -6 - lerp(2.2, 1.8, lin)], tgt: [x - 0.4, 0.75, -6], fov: 46, focus: 3.0, ap: 0.025, hand: 0.012 }; } },
+  // mexicas asustados en la calzada miran hacia el lago (de espaldas, la figura blanca a lo lejos)
+  l37: { char: true, update(u, t) { mexicas(t, 0.6); figura(t, 0.8); lightTorches(new THREE.Vector3(0, 1, -30), t, 1); key([0, 3, -26], [0, 1.2, -30], 0xffa060, 3, 0.5); aimMoon(new THREE.Vector3(0, 0, -30)); },
+    cam: (u) => ({ pos: [lerp(-1.6, -0.8, u), lerp(1.5, 1.6, u), lerp(-26.0, -26.8, u)], tgt: [0.4, 1.3, -38], fov: 44, focus: 3.6, ap: 0.02, hand: 0.015 }) },
+  // sobre el lago flota una figura blanca (teleobjetivo)
+  l38: { char: true, update(u, t) { figura(t, 1); lightTorches(new THREE.Vector3(0, 1, -40), t, 0.6); key([FIG.x - 1, 3.5, FIG.z + 4], [FIG.x, 1.5, FIG.z], 0x9ab8ff, 4, 0.3); aimMoon(FIG); },
+    cam: (u) => ({ pos: [0.6, 1.9, -31.5], tgt: [FIG.x, lerp(1.55, 1.7, u), FIG.z], fov: lerp(15, 11, u), focus: 48, ap: 0.01, hand: 0.006 }) },
+  // primer plano de los mexicas con miedo (de frente; atrás la ciudad y el Templo Mayor)
+  l39: { char: true, update(u, t) { mexicas(t, 1, { 1: { headX: -0.02 } }); lightTorches(new THREE.Vector3(0, 1, -29), t, 1.2);
+      key([0.3, 2.4, -33], [0, 1.6, -30], 0x9ab8ff, 5, 0.5); blueL.position.set(0.2, 1.5, -32); blueL.intensity = 2.5; aimMoon(new THREE.Vector3(0, 0, -30)); },
+    cam: (u) => ({ pos: [lerp(0.55, 0.15, u), 1.72, lerp(-32.0, -31.6, u)], tgt: [-0.1, 1.68, -29.7], fov: 40, focus: lerp(2.3, 1.95, u), ap: 0.04, hand: 0.01 }) },
+  // el guerrero con penacho señala el lago: mal presagio
+  l40: { char: true, update(u, t) { const k = ease(t, 49.15, 49.55);
+      mexicas(t, 1, { 0: { ...pointPose(1, k, 0.1), headY: 0.1 } }); figura(t, 0.9); lightTorches(new THREE.Vector3(-1.3, 1, -30), t, 1.3);
+      key([-3.2, 2.6, -31.5], [-1.3, 1.6, -30], 0xffa060, 5, 0.5); aimMoon(new THREE.Vector3(0, 0, -30)); },
+    cam: (u) => ({ pos: [lerp(-3.5, -3.1, u), 1.55, lerp(-28.6, -29.1, u)], tgt: [-0.6, 1.75, -32.5], fov: 44, focus: 2.8, ap: 0.025, hand: 0.014 }) },
+};
+run(ctx, cams, update);
+</script>
+</body></html>

@@ -1,0 +1,335 @@
+{
+ "fps": 30,
+ "duration": 59.331,
+ "shots": [
+  {
+   "id": "l01",
+   "set": "rio",
+   "t0": 0.0,
+   "t1": 1.0,
+   "desc": "CARA TENEBROSA de la Llorona en primer plano gritando sobre el río de noche (temblor + golpe grave) · LEYENDA MEXICANA"
+  },
+  {
+   "id": "l02",
+   "set": "rio",
+   "t0": 1.0,
+   "t1": 2.0,
+   "desc": "Barrido rápido: el río de noche con niebla, carrizos y la luna reflejada en el agua"
+  },
+  {
+   "id": "l03",
+   "set": "rio",
+   "t0": 2.0,
+   "t1": 3.0,
+   "desc": "El hombre (gomita naranja) camina de noche por la orilla con su farol; se detiene al oír algo"
+  },
+  {
+   "id": "l04",
+   "set": "rio",
+   "t0": 3.0,
+   "t1": 4.32,
+   "desc": "Detrás del hombre, en «está muy cerca», aparece la Llorona (golpe grave)"
+  },
+  {
+   "id": "l05",
+   "set": "rio",
+   "t0": 4.32,
+   "t1": 5.65,
+   "desc": "Toma aérea del pueblo colonial junto al río al atardecer: iglesia, puente de piedra, casas de adobe"
+  },
+  {
+   "id": "l06",
+   "set": "rio",
+   "t0": 5.65,
+   "t1": 6.98,
+   "desc": "Travelling junto al puente de piedra y los carrizos; las casas de adobe al fondo"
+  },
+  {
+   "id": "l07",
+   "set": "rio",
+   "t0": 6.98,
+   "t1": 8.05,
+   "desc": "María (gomita rosada, cara dulce) lava ropa en una piedra a la orilla del río"
+  },
+  {
+   "id": "l08",
+   "set": "rio",
+   "t0": 8.05,
+   "t1": 9.06,
+   "desc": "Primer plano de María sonriendo, luz dorada del atardecer"
+  },
+  {
+   "id": "l09",
+   "set": "rio",
+   "t0": 9.06,
+   "t1": 10.18,
+   "desc": "Contrapicado desde el agua: María exprime la ropa y sonríe"
+  },
+  {
+   "id": "l10",
+   "set": "rio",
+   "t0": 10.18,
+   "t1": 11.65,
+   "desc": "María y el hombre rico (bombín, traje de época) en el puente de piedra; él se quita el sombrero"
+  },
+  {
+   "id": "l11",
+   "set": "rio",
+   "t0": 11.65,
+   "t1": 12.7,
+   "desc": "Los dos hijos (gomitas pequeñas) juegan y corren en la orilla"
+  },
+  {
+   "id": "l12",
+   "set": "rio",
+   "t0": 12.7,
+   "t1": 13.8,
+   "desc": "María abraza a sus hijos, alegres; el hombre rico mira hacia otro lado"
+  },
+  {
+   "id": "l13",
+   "set": "rio",
+   "t0": 13.8,
+   "t1": 15.0,
+   "desc": "El hombre rico se aleja hacia el carruaje con la otra mujer (vestido elegante)"
+  },
+  {
+   "id": "l14",
+   "set": "rio",
+   "t0": 15.0,
+   "t1": 16.46,
+   "desc": "El carruaje tirado por un caballo café se va por el camino"
+  },
+  {
+   "id": "l15",
+   "set": "rio",
+   "t0": 16.46,
+   "t1": 18.12,
+   "desc": "Primer plano de María con lágrimas, llena de rabia y dolor"
+  },
+  {
+   "id": "l16",
+   "set": "rio",
+   "t0": 18.12,
+   "t1": 19.8,
+   "desc": "Plano lejano: María camina hacia el río al anochecer con los niños de la mano, de espaldas"
+  },
+  {
+   "id": "l17",
+   "set": "rio",
+   "t0": 19.8,
+   "t1": 20.95,
+   "desc": "El río vacío con niebla"
+  },
+  {
+   "id": "l18",
+   "set": "rio",
+   "t0": 20.95,
+   "t1": 22.4,
+   "desc": "María regresa sola por el camino, cabizbaja"
+  },
+  {
+   "id": "l19",
+   "set": "rio",
+   "t0": 22.4,
+   "t1": 23.55,
+   "desc": "Primer plano: María se detiene y entiende lo que pasó"
+  },
+  {
+   "id": "l20",
+   "set": "rio",
+   "t0": 23.55,
+   "t1": 24.6,
+   "desc": "María de rodillas en la orilla, gritando"
+  },
+  {
+   "id": "l21",
+   "set": "rio",
+   "t0": 24.6,
+   "t1": 25.75,
+   "desc": "El reloj de la torre de la iglesia; la campana se mueve"
+  },
+  {
+   "id": "l22",
+   "set": "rio",
+   "t0": 25.75,
+   "t1": 27.3,
+   "desc": "Transformación: el color cálido de María se vuelve blanco-azulado translúcido"
+  },
+  {
+   "id": "l23",
+   "set": "rio",
+   "t0": 27.3,
+   "t1": 28.4,
+   "desc": "La Llorona flota sobre el río con el vestido ondeando, luna llena y niebla"
+  },
+  {
+   "id": "l24",
+   "set": "rio",
+   "t0": 28.4,
+   "t1": 29.4,
+   "desc": "El vestido blanco flota sobre el agua: no toca el suelo"
+  },
+  {
+   "id": "l25",
+   "set": "rio",
+   "t0": 29.4,
+   "t1": 30.95,
+   "desc": "Travelling: la Llorona busca a sus hijos entre los carrizos"
+  },
+  {
+   "id": "l26",
+   "set": "rio",
+   "t0": 30.95,
+   "t1": 32.4,
+   "desc": "Calle del pueblo de noche con velas en las ventanas"
+  },
+  {
+   "id": "l27",
+   "set": "rio",
+   "t0": 32.4,
+   "t1": 33.5,
+   "desc": "CARA TENEBROSA en primer plano: «¡Ay, mis hijos!» (golpe grave, temblor)"
+  },
+  {
+   "id": "l28",
+   "set": "rio",
+   "t0": 33.5,
+   "t1": 34.9,
+   "desc": "Las velas del pueblo se apagan una tras otra (humo)"
+  },
+  {
+   "id": "l29",
+   "set": "rio",
+   "t0": 34.9,
+   "t1": 36.2,
+   "desc": "Un hombre en el camino oye un llanto fuerte; ella está lejos, sobre el río"
+  },
+  {
+   "id": "l30",
+   "set": "rio",
+   "t0": 36.2,
+   "t1": 37.2,
+   "desc": "Teleobjetivo: la Llorona pequeña, lejos sobre el río"
+  },
+  {
+   "id": "l31",
+   "set": "rio",
+   "t0": 37.2,
+   "t1": 38.6,
+   "desc": "Primer plano del hombre: el llanto se oye débil y lejano"
+  },
+  {
+   "id": "l32",
+   "set": "rio",
+   "t0": 38.6,
+   "t1": 40.1,
+   "desc": "La cámara gira: la Llorona está JUNTO a él (cara tenebrosa, golpe grave)"
+  },
+  {
+   "id": "l33",
+   "set": "rio",
+   "t0": 40.1,
+   "t1": 41.2,
+   "desc": "El hombre aterrado, con la luz azul de ella en la cara"
+  },
+  {
+   "id": "l34",
+   "set": "tenoch",
+   "t0": 41.2,
+   "t1": 42.54,
+   "desc": "Toma aérea de Tenochtitlan de noche: templos, canales y antorchas"
+  },
+  {
+   "id": "l35",
+   "set": "tenoch",
+   "t0": 42.54,
+   "t1": 43.95,
+   "desc": "El Templo Mayor con antorchas · ANTES DE LA CONQUISTA"
+  },
+  {
+   "id": "l36",
+   "set": "tenoch",
+   "t0": 43.95,
+   "t1": 45.2,
+   "desc": "Canal con canoas y antorchas; mexicas remando"
+  },
+  {
+   "id": "l37",
+   "set": "tenoch",
+   "t0": 45.2,
+   "t1": 46.55,
+   "desc": "Mexicas asustados en la calzada miran hacia el lago"
+  },
+  {
+   "id": "l38",
+   "set": "tenoch",
+   "t0": 46.55,
+   "t1": 47.85,
+   "desc": "Sobre el lago flota una figura blanca"
+  },
+  {
+   "id": "l39",
+   "set": "tenoch",
+   "t0": 47.85,
+   "t1": 49.0,
+   "desc": "Primer plano de los mexicas, con miedo"
+  },
+  {
+   "id": "l40",
+   "set": "tenoch",
+   "t0": 49.0,
+   "t1": 50.18,
+   "desc": "Un guerrero con penacho señala el lago; las antorchas tiemblan: un mal presagio"
+  },
+  {
+   "id": "l41",
+   "set": "rio",
+   "t0": 50.18,
+   "t1": 51.6,
+   "desc": "El pueblo hoy, de noche, con niebla"
+  },
+  {
+   "id": "l42",
+   "set": "casa",
+   "t0": 51.6,
+   "t1": 52.9,
+   "desc": "La abuela en la puerta de su casa advierte a un niño con el dedo levantado"
+  },
+  {
+   "id": "l43",
+   "set": "casa",
+   "t0": 52.9,
+   "t1": 54.06,
+   "desc": "Primer plano del niño, asustado"
+  },
+  {
+   "id": "l44",
+   "set": "casa",
+   "t0": 54.06,
+   "t1": 55.4,
+   "desc": "Detrás de la abuela, por la ventana, una figura blanca pasa flotando"
+  },
+  {
+   "id": "l45",
+   "set": "casa",
+   "t0": 55.4,
+   "t1": 56.56,
+   "desc": "La abuela voltea hacia la ventana: «o te lleva la Llorona»"
+  },
+  {
+   "id": "l46",
+   "set": "rio",
+   "t0": 56.56,
+   "t1": 59.331,
+   "desc": "CARA TENEBROSA se acerca muy rápido a la cámara; corte a negro con grito de eco · ¿TÚ LA HAS ESCUCHADO?"
+  }
+ ],
+ "marks": {
+  "cerca": 3.42,
+  "ay": 32.48,
+  "lado": 39.3,
+  "blackout": 58.25,
+  "velas": 33.37
+ }
+}

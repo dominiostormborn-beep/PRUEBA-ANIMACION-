@@ -20,3 +20,4 @@ projects/*/*/sprites/
 projects/*/*/*.mp4
 projects/*/sprites/
 projects/*/.r3d/
+projects/*/narracion_eco.wav

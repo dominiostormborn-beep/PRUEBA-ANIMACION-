@@ -1,0 +1,69 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// HOJA DE PERSONAJES de "La Llorona": cada cuadro i es una vista de un personaje (frente / 3/4 / primer plano).
+import { THREE, makeRenderer, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { idlePose, fingerPose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 720, H = +q.get('h') || 1280;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 200);
+const rr = makeRenderer(W, H, { exposure: 1.0, bloom: [0.35, 0.5, 0.9] });
+const sky = skyDome([0x30384a, 0x5a4a62, 0xa07a68], new THREE.Vector3(-0.5, 0.15, -1), 0xffb070);
+scene.environment = envFromSky(rr.renderer, sky);
+scene.background = new THREE.Color(0x262a36);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x44404c, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), new THREE.MeshStandardMaterial({ color: 0x343846, roughness: 1 }));
+back.position.set(0, 4, -4); scene.add(back);
+const key = new THREE.DirectionalLight(0xffe0c0, 2.6); key.position.set(2.5, 4, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9ab0ff, 1.8); rim.position.set(-3, 3, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xb0b8d8, 0x3a2a24, 0.9));
+const blue = new THREE.PointLight(0x5a90ff, 0, 3, 1.5); scene.add(blue);
+
+const M = P.maria(), L = P.llorona(), R = P.rico(), O = P.otra(), N1 = P.nino(), N2 = P.nina(), A = P.abuela(), NI = P.nieto();
+const X = [0, 1, 2, 3].map(k => P.mexica(k)), K = P.caballoTiro();
+const all = [M, L, R, O, N1, N2, A, NI, ...X, K];
+for (const g of all) scene.add(g.root);
+
+// vistas: [quién, ángulo, distancia, altura del objetivo]
+const VIEWS = [
+  ['maria', 0, 4.0, 1.12], ['maria', 0.75, 4.0, 1.12], ['maria_llanto', 0, 1.7, 1.62],
+  ['llorona', 0, 4.4, 1.35], ['llorona', 0.75, 4.4, 1.35], ['llorona_t', 0, 1.7, 1.95],
+  ['rico', 0, 4.1, 1.2], ['rico', 0.75, 4.1, 1.2], ['otra', 0, 4.0, 1.12], ['otra', 0.75, 4.0, 1.12],
+  ['ninos', 0.3, 3.2, 0.72], ['abuela', 0.35, 4.0, 1.05], ['mexicas', 0.25, 5.0, 1.2], ['mexicas2', -0.25, 5.0, 1.15],
+  ['caballo', 0.6, 5.0, 1.2],
+];
+const T = 1.3;
+window.renderFrame = async (t) => {
+  const i = Math.round(t), [who, ang, dist, ty] = VIEWS[i];
+  for (const g of all) g.root.visible = false; blue.intensity = 0;
+  const show = (g, x = 0, z = 0, ry = 0) => { g.root.visible = true; g.root.position.set(x, g.root.position.y, z); g.root.rotation.y = ry; };
+  if (who.startsWith('maria')) { show(M); M.pose(idlePose(T)); M.face(who === 'maria' ? P.MA_DULCE : P.MA_LLANTO); M.flow(T, 0.3); }
+  if (who.startsWith('llorona')) { show(L); L.root.position.y = 0.35; L.pose({ ...idlePose(T), armL: [0.5, 0.35, 0.6, 0], armR: [0.5, 0.35, 0.6, 0] });
+    L.face(who === 'llorona' ? P.LL_VAGA : P.LL_TERROR); L.flow(T, 1);
+    if (who === 'llorona_t') { blue.intensity = 2.2; blue.position.set(0, 1.45, 0.7); } }
+  if (who === 'rico') { show(R); R.pose(idlePose(T)); R.face(P.RI_NORMAL); }
+  if (who === 'otra') { show(O); O.pose(idlePose(T)); O.face(P.OT_NORMAL); O.flow(T, 0.3); }
+  if (who === 'ninos') { show(N1, -0.32, 0, 0.25); show(N2, 0.32, 0, -0.25); N1.pose(idlePose(T)); N2.pose(idlePose(T)); N1.face(P.NI_FELIZ); N2.face({ ...P.NI_FELIZ, lashes: true }); N2.flow(T, 0.3); }
+  if (who === 'abuela') { show(A, -0.4, 0, 0.35); show(NI, 0.45, 0.2, -0.45); A.pose({ ...idlePose(T), ...fingerPose(T, 1, 0) }); A.armR.finger.visible = true; A.face({ ...P.AB_SERIA, brow: 'stern' });
+    NI.pose(idlePose(T)); NI.face({ brow: 'worried', mouth: 'o', look: [-0.4, 0.3] }); }
+  if (who === 'mexicas') { show(X[0], -0.45, 0, 0.2); show(X[1], 0.5, 0.1, -0.2); for (const g of [X[0], X[1]]) { g.pose(idlePose(T)); g.face(P.MX_MIEDO); } }
+  if (who === 'mexicas2') { show(X[2], -0.45, 0, 0.2); show(X[3], 0.5, 0.1, -0.2); for (const g of [X[2], X[3]]) { g.pose(idlePose(T)); g.face(P.MX_MIEDO); } X[2].flow(T, 0.3); }
+  if (who === 'caballo') { show(K); K.anim(T, { eyes: 0 }); }
+  camera.position.set(Math.sin(ang) * dist, ty + 0.15, Math.cos(ang) * dist); camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
+  rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0.0;
+  scene.updateMatrixWorld(true);
+  rr.composer.render();
+  return rr.renderer.domElement.toDataURL('image/png');
+};
+rr.setup(scene, camera);
+window.sceneReady = Promise.resolve(true);
+</script>
+</body></html>
