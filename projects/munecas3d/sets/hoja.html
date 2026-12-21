@@ -41,9 +41,9 @@ const hang = (d, x, rope, ry = 0, s = 1) => { d.root.visible = true; d.root.scal
   d.root.position.set(x, 1.25 - 0.3 - d.hangPoint.y * s, 0); rope.visible = true; rope.position.set(x, 1.25, 0); };
 
 const VIEWS = [
-  ['julian', 0, 4.0, 1.1], ['julian', 0.75, 4.0, 1.1], ['julian_triste', 0.15, 2.1, 1.7], ['julian_miedo', -0.2, 2.1, 1.7],
+  ['julian', 0, 4.0, 1.1], ['julian', 0.75, 4.0, 1.1], ['julian_triste', 0.15, 2.7, 1.65], ['julian_miedo', -0.2, 2.7, 1.65],
   ['viejo', 0.5, 3.6, 1.0], ['nina', Math.PI + 0.35, 2.6, 0.55], ['m0', 0, 1.5, 0.62], ['m1', 0.35, 1.5, 0.62],
-  ['tenebrosa', 0.1, 0.95, 0.8], ['grupo', 0, 2.3, 0.66], ['turistas', 0.2, 4.4, 1.05], ['turistas2', -0.2, 4.4, 1.05],
+  ['tenebrosa', 0.1, 0.95, 0.8], ['grupo', 0, 2.3, 0.66], ['turistas', 0.2, 5.6, 1.0], ['turistas2', -0.2, 5.6, 1.0],
 ];
 const Tt = 1.3;
 window.renderFrame = async (t) => {
@@ -62,8 +62,8 @@ window.renderFrame = async (t) => {
   if (who === 'tenebrosa') { hang(D[2], 0, ropes[2], 0.6, 1.6); D[2].pose({ headY: -0.62, headX: 0.08, armL: [0.1, 0.3], armR: [0.1, 0.3] }); D[2].eyes(1); D[2].glow(1); D[2].mouth(0.7);
     low.intensity = 1.2; low.position.set(-0.2, 0.7, 0.4); }
   if (who === 'grupo') { [3, 4, 1].forEach((k, j) => { hang(D[k], (j - 1) * 0.27, ropes[k], (j - 1) * 0.3, 0.95); D[k].pose({ headZ: (j - 1) * 0.12 }); D[k].eyes([1, 0.6, 1][j]); D[k].glow(0); D[k].mouth(0); }); }
-  if (who === 'turistas') { show(T[0], -0.45, 0, 0.25); show(T[1], 0.45, 0.1, -0.25); for (const g of [T[0], T[1]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } }
-  if (who === 'turistas2') { show(T[2], -0.45, 0, 0.25); show(T[3], 0.45, 0.1, -0.25); for (const g of [T[2], T[3]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } T[3].flow(Tt, 0.3); }
+  if (who === 'turistas') { show(T[0], -0.36, 0, 0.25); show(T[1], 0.36, 0.1, -0.25); for (const g of [T[0], T[1]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } }
+  if (who === 'turistas2') { show(T[2], -0.36, 0, 0.25); show(T[3], 0.36, 0.1, -0.25); for (const g of [T[2], T[3]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } T[3].flow(Tt, 0.3); }
   camera.position.set(Math.sin(ang) * dist, ty + 0.12, Math.cos(ang) * dist); camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
   rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0.0;
   scene.updateMatrixWorld(true);

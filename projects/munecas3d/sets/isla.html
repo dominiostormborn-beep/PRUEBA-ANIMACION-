@@ -403,14 +403,14 @@ const cams = {
       hang(3, B2.b, 0.18 + 0.12 * k, 0.6, 1, 0.3, t);
       farolEn(V(J3.x + 0.45, GY + 0.22, J3.z - 0.15), 3.2);
       key(V(J3.x + 1.8, GY + 2.4, J3.z - 2.6), V(J3.x, GY + 1.6, J3.z), 0xa8c0ff, 6, 0.5); },
-    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + lerp(1.0, 0.9, u), GY + lerp(1.3, 1.4, u), J3.z - lerp(2.35, 2.2, u)], tgt: [J3.x - 0.12, GY + 1.5, J3.z - 0.2], fov: 50, focus: 2.5, ap: 0.015, hand: 0.012 }; } },
+    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + lerp(1.0, 0.9, u), GY + lerp(1.3, 1.4, u), J3.z - lerp(2.35, 2.2, u)], tgt: [J3.x - 0.1, GY + 1.5, J3.z - 0.2], fov: 55, focus: 2.5, ap: 0.015, hand: 0.012 }; } },
   // primer plano de Don Julián, cansado; detrás, en la orilla, aparece la silueta blanca de la niña
   m04: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(JP);
       julian(JP.x, JP.z, 0.12, { ...idlePose(t, 0.4), headX: 0.08 }, { ...P.JU_CANSADO, look: [0, -0.15] });
       farolEn(V(JP.x - 0.5, GY + 0.22, JP.z + 0.3), 3.6);
       const k = ease(t, MK.nina - 0.02, MK.nina + 0.12); if (k > 0) nina(V(JP.x + 0.45, GY, -8.3), 0.1, t, k);
       key(V(JP.x + 0.6, GY + 2.1, JP.z + 2.2), V(JP.x, GY + 1.6, JP.z), 0xb8ccff, 5, 0.4); },
-    cam: (u) => ({ pos: [JP.x + lerp(0.22, 0.3, u), GY + 1.95, JP.z + lerp(1.8, 1.65, u)], tgt: [JP.x + 0.2, GY + 1.45, JP.z], fov: 48, focus: 1.55, ap: 0.01, hand: 0.006 }) },
+    cam: (u) => ({ pos: [JP.x + lerp(0.22, 0.3, u), GY + 1.95, JP.z + lerp(2.05, 1.95, u)], tgt: [JP.x + 0.2, GY + 1.42, JP.z], fov: 48, focus: 1.55, ap: 0.01, hand: 0.006 }) },
   // plano abierto: la niña en la orilla detrás de él; Don Julián siente algo y voltea despacio
   m05: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(JP);
       const k = ease(t, 4.75, 5.5);

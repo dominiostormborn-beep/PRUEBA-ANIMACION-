@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 fs = sorted(glob.glob(os.path.join(sys.argv[1], "[0-9]*.png")))
 labels = ['DON JULIÁN · frente', 'DON JULIÁN · 3/4', 'DON JULIÁN · tristeza', 'DON JULIÁN · miedo',
           'DON JULIÁN · anciano', 'EL ESPÍRITU DE LA NIÑA', 'MUÑECA ANTIGUA', 'MUÑECA · sin ojo, sin brazo',
-          'MUÑECA · VERSIÓN TENEBROSA', 'MUÑECAS COLGADAS', 'TURISTAS', 'TURISTAS']
+          'MUÑECA · TENEBROSA', 'MUÑECAS COLGADAS', 'TURISTAS', 'TURISTAS']
 cw, ch, cols, rows = 480, 853, 4, 3
 surf = skia.Surface(cw * cols, ch * rows)
 c = surf.getCanvas()
