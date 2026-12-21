@@ -100,7 +100,7 @@ const DOLLS = [P.muneca({ seed: 21, hair: 'rubio', missingEye: 1 }), P.muneca({ 
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.0, h * 0.75, 9), cm); c.position.set(x, h * 0.6, z); scene.add(c);
     const d = P.muneca({ seed: 40 + x * 3 | 0, hair: 'negro' }); d.root.position.set(x + 0.3, 1.6, z + 0.25); d.root.rotation.y = R() * 6; scene.add(d.root);
     const r = P.cordon(0.4); r.position.set(x + 0.3, 1.6 + 0.4 + d.hangPoint.y, z + 0.25); scene.add(r); } }
-const outFog = fogSheets(rng(7), { n: 4, w: 40, d: 30, y0: 0.05, y1: 1.3, color: 0xb8c8f0, opacity: 0.22, z: -8 }); scene.add(outFog);
+const outFog = fogSheets(rng(7), { n: 4, w: 40, d: 24, y0: 0.05, y1: 1.3, color: 0xb8c8f0, opacity: 0.22, z: -16 }); scene.add(outFog);
 const moonL = new THREE.DirectionalLight(0x9ab4ff, 2.2); moonL.position.copy(MOON).multiplyScalar(30); moonL.target.position.set(0, 0, 0);
 moonL.castShadow = true; moonL.shadow.mapSize.set(2048, 2048); Object.assign(moonL.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 80 }); moonL.shadow.bias = -0.0004; scene.add(moonL, moonL.target);
 const hemi = new THREE.HemisphereLight(0x6a80c0, 0x2a2018, 0.9); scene.add(hemi);
@@ -140,10 +140,10 @@ const cams = {
     cam: (u, t) => { const h = JU.headPos(); return { pos: [h.x + lerp(0.75, 0.62, u), h.y + lerp(0.95, 0.82, u), h.z - lerp(0.45, 0.4, u)], tgt: [h.x + 0.12, h.y, h.z], fov: 46, focus: 1.25, ap: 0.025, hand: 0.004 }; } },
   // pisadas pequeñas aparecen en la tierra
   m27: { update(u, t) { enCatre(t, 0, { ...P.JU_MIEDO, look: [0, 0.4] }); STEPS.forEach((m, i) => { m.material.opacity = ease(t, MK.pasos - 0.25 + i * 0.16, MK.pasos - 0.15 + i * 0.16); });
-      door.rotation.y = -0.35; doorL.intensity = 6; floorL.position.set(-0.6, 0.6, 0.6); floorL.intensity = 3; },
+      door.rotation.y = -0.35; doorL.intensity = 4; hemi.intensity = 0.35; floorL.position.set(-0.4, 0.5, 0.4); floorL.intensity = 2.2; },
     cam: (u) => ({ pos: [lerp(-0.2, -0.1, u), lerp(1.45, 1.3, u), lerp(0.35, 0.25, u)], tgt: [0.35, 0.0, -0.55], fov: 50, focus: 1.6, ap: 0.012, hand: 0.006 }) },
   // la puerta se mueve sola (con la risa)
-  m28: { update(u, t) { enCatre(t, 0, P.JU_MIEDO); STEPS.forEach(m => m.material.opacity = 1); door.rotation.y = -lerp(0.35, 1.15, ease(t, 32.2, 33.2)); doorL.intensity = lerp(8, 18, ease(t, 32.2, 33.2)); },
+  m28: { update(u, t) { enCatre(t, 0, P.JU_MIEDO); STEPS.forEach(m => m.material.opacity = 1); door.rotation.y = -lerp(0.35, 1.15, ease(t, 32.2, 33.2)); doorL.intensity = lerp(5, 12, ease(t, 32.2, 33.2)); hemi.intensity = 0.4; },
     cam: (u) => ({ pos: [lerp(1.5, 1.4, u), 1.3, lerp(0.95, 0.8, u)], tgt: [DOOR.x - 0.15, 0.85, -D / 2], fov: 60, focus: 2.6, ap: 0.012, hand: 0.008 }) },
   // asustado, se incorpora en el catre
   m29: { char: true, update(u, t) { const k = ease(t, 33.35, 33.75); enCatre(t, k, { ...P.JU_MIEDO, look: [-0.4, 0] }); STEPS.forEach(m => m.material.opacity = 1); door.rotation.y = -1.15;
@@ -156,7 +156,7 @@ const cams = {
 for (const s of ctx.shots) if (!cams[s.id]) cams[s.id] = { update() {}, cam: () => ({ pos: [0, 1.5, 0], tgt: [0, 1, -1], fov: 50 }) };
 
 function update(t) {
-  JU.root.visible = NI.root.visible = aura.visible = false; blueL.intensity = 0; keyL.intensity = 0; doorL.intensity = 6; floorL.intensity = 0;
+  JU.root.visible = NI.root.visible = aura.visible = false; blueL.intensity = 0; keyL.intensity = 0; doorL.intensity = 6; floorL.intensity = 0; hemi.intensity = 0.9;
   STEPS.forEach(m => m.material.opacity = 0); door.rotation.y = 0;
   candleL.intensity = 3.2 * (0.88 + 0.12 * Math.sin(t * 17) * Math.sin(t * 7.1));
   outFog.update(t * 2);
