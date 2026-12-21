@@ -1284,6 +1284,145 @@ LIB.update(rio=rio, viento_carrizos=viento_carrizos, rio_noche=rio_noche, rio_ta
 AMBIENT |= {"rio", "viento_carrizos", "rio_noche", "rio_tarde"}
 
 
+# ------------------------------------------------------------------ La Isla de las Muñecas: canales de Xochimilco
+def ranas(d=8.0):
+    """Coro de ranas lejanas: croares graves (pulsos rápidos con resonancia) a ritmos distintos."""
+    t = _t(d)
+    r = np.random.default_rng(21)
+    out = np.zeros_like(t)
+    for k in range(4):
+        f, rate, ph = r.uniform(380, 720), r.uniform(0.35, 0.9), r.uniform(0, 3)
+        for c in np.arange(ph, d - 0.4, 1 / rate):
+            n = int(SR * r.uniform(0.16, 0.3)); o = int(SR * (c + r.uniform(-0.1, 0.1)))
+            if o < 0 or o + n >= len(t):
+                continue
+            tt = np.arange(n) / SR
+            puls = (np.sin(2 * np.pi * r.uniform(28, 42) * tt) > 0).astype(float)
+            v = np.sign(np.sin(2 * np.pi * f * tt)) * puls * np.sin(np.pi * tt / tt[-1])
+            out[o:o + n] += _bp(v, f * 0.7, f * 3.5) * r.uniform(0.3, 1.0)
+    return _norm(reverb(out, 1.6, 0.3)[: len(t)], 0.5)
+
+
+def canal_noche(d=8.0):
+    """Canal de noche: agua quieta + ranas + grillos + viento leve entre ahuejotes."""
+    y = rio(d) * 0.45 + ranas(d) * 0.7 + grillos(d)[: int(SR * d)] * 0.45 + viento_carrizos(d) * 0.45
+    return _norm(y, 0.6)
+
+
+def canal_tarde(d=8.0):
+    """Canal al atardecer: agua + viento suave + unas pocas ranas."""
+    return _norm(rio(d) * 0.7 + viento_carrizos(d) * 0.5 + ranas(d) * 0.25, 0.6)
+
+
+def canal_gris(d=8.0):
+    """Día nublado en el canal: agua + viento frío más marcado entre los árboles."""
+    t = _t(d)
+    g = 0.5 + 0.5 * np.sin(2 * np.pi * 0.11 * t + 1)
+    y = rio(d) * 0.5 + viento_carrizos(d) * 0.8 + _bp(_noise(d), 300, 1200) * 0.25 * g
+    return _norm(y, 0.6)
+
+
+def remo(d=1.2):
+    """Remada: el remo entra al agua (chapoteo) y arrastra; un leve golpe de madera."""
+    t = _t(d)
+    r = np.random.default_rng(31)
+    sp = _bp(_noise(d), 500, 4500) * np.exp(-np.maximum(0, t - 0.03) / 0.09) * np.clip(t / 0.01, 0, 1)
+    drag = _bp(_noise(d), 250, 1400) * np.sin(np.pi * np.clip((t - 0.08) / 0.8, 0, 1)) * 0.45
+    bub = np.zeros_like(t)
+    for _ in range(14):
+        o = int(r.uniform(0.15, 0.9) * SR); f = r.uniform(600, 1400); n = int(0.04 * SR); tt = np.arange(n) / SR
+        bub[o:o + n] += np.sin(2 * np.pi * f * (1 + 2 * tt / 0.04) * tt) * np.exp(-tt / 0.01) * r.uniform(0.1, 0.35)
+    knock = np.sin(2 * np.pi * 240 * t) * np.exp(-t / 0.03) * 0.25
+    return _norm(sp + drag + bub + knock, 0.6)
+
+
+def plastico(d=0.7):
+    """Crujido de muñeca de plástico viejo: chirridos secos (la cabeza gira sola)."""
+    t = _t(d)
+    r = np.random.default_rng(41)
+    out = np.zeros_like(t)
+    for c in np.sort(r.uniform(0, d - 0.08, 22)):
+        n = int(SR * r.uniform(0.008, 0.02)); o = int(SR * c); tt = np.arange(n) / SR
+        f = r.uniform(1400, 3200)
+        out[o:o + n] += np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.006) * r.uniform(0.4, 1.0)
+    out += _bp(_noise(d), 900, 3000) * 0.18 * np.sin(np.pi * t / d)
+    return _norm(out, 0.6)
+
+
+def risa_eco(d=1.6):
+    """Risa infantil lejana «ji ji ji» con eco (sin palabras)."""
+    out = np.zeros(int(SR * (d + 2.2)))
+    for k in range(5):
+        dd = 0.13; t = _t(dd)
+        f = 640 * (1.12 - 0.04 * k) * (1 + 0.15 * np.exp(-t / 0.04))
+        v = _voz(f, dd, [(900, 1500, 1.0), (2400, 3400, 0.5)], 0.5, 7 + k) * np.sin(np.pi * t / dd) ** 0.6
+        o = int(SR * (0.05 + k * 0.17))
+        out[o:o + len(v)] += v * (1 - 0.08 * k)
+    dry = out.copy()
+    for k, dl in enumerate([0.28, 0.56, 0.84]):
+        o = int(SR * dl)
+        out[o:] += _lp_fast(dry, 2600 - 500 * k)[: len(out) - o] * 0.5 ** (k + 1)
+    return _norm(reverb(_lp_fast(out, 3800), 2.4, 0.5), 0.6)
+
+
+def pasitos(n=5, gap=0.26):
+    """Pisadas pequeñas y ligeras sobre la tierra (de niña descalza)."""
+    out = np.zeros(int(SR * (n * gap + 0.2)))
+    r = np.random.default_rng(51)
+    for i in range(n):
+        d = 0.07
+        y = _bp(_noise(d), 250, 2200) * _env(int(SR * d), 0.002, 0.03, 5) * (0.6 + 0.4 * r.random())
+        o = int(SR * (i * gap + r.uniform(-0.02, 0.02)))
+        out[max(0, o): max(0, o) + len(y)] += y
+    return _norm(reverb(out, 0.8, 0.2), 0.5)
+
+
+def susurros(d=2.4):
+    """Varios susurros superpuestos, sin palabras, que se mueven alrededor."""
+    t = _t(d)
+    r = np.random.default_rng(61)
+    out = np.zeros_like(t)
+    for k in range(4):
+        y = _bp(_noise(d), r.uniform(1800, 3000), r.uniform(6000, 9000))
+        syll = (0.5 + 0.5 * np.sin(2 * np.pi * r.uniform(3.2, 5.0) * t + 2 * np.sin(2 * np.pi * r.uniform(0.4, 0.9) * t))) ** 4
+        out += y * syll * np.sin(np.pi * np.clip((t - k * 0.15) / (d - k * 0.15), 0, 1)) * r.uniform(0.5, 1.0)
+    return _norm(reverb(out, 1.8, 0.35), 0.45)
+
+
+def mariachi_lejos(d=8.0):
+    """Mariachi muy lejano (ambiente de Xochimilco): guitarrón, armonía de guitarras y trompetas, filtrado y con reverb."""
+    t = _t(d)
+    bpm = 104; beat = 60 / bpm
+    prog = [(196.0, [392.0, 493.9, 587.3]), (293.7, [370.0, 440.0, 587.3])]   # Sol – Re7 (vals ranchero)
+    out = np.zeros_like(t)
+    for i, b in enumerate(np.arange(0, d, beat)):
+        root, ch = prog[int(b / (beat * 3)) % 2]
+        o = int(SR * b); n = int(SR * beat); tt = np.arange(n) / SR
+        if o + n > len(t):
+            break
+        if i % 3 == 0:
+            g = np.sin(2 * np.pi * root / 2 * tt) * np.exp(-tt / 0.25)
+        else:
+            g = sum(np.sign(np.sin(2 * np.pi * f * tt)) for f in ch) * np.exp(-tt / 0.08) * 0.25
+        out[o:o + n] += g
+    mel = [587.3, 659.3, 587.3, 493.9, 440.0, 493.9, 587.3, 523.3]
+    for j, b in enumerate(np.arange(0, d - 0.6, beat * 2)):
+        o = int(SR * b); n = int(SR * beat * 1.8); tt = np.arange(n) / SR
+        if o + n > len(t):
+            break
+        f = mel[j % len(mel)] * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * tt))
+        tr = sum(np.sign(np.sin(2 * np.pi * f * h * tt)) / h for h in (1, 2, 3)) * np.minimum(1, tt / 0.03) * np.minimum(1, (tt[-1] - tt) / 0.1)
+        out[o:o + n] += _bp(tr, 600, 2500) * 0.35
+    y = reverb(_lp_fast(out, 1800), 2.6, 0.6)[: len(t)]
+    fade = np.minimum(1, np.minimum(t / 0.5, (d - t) / 0.5))
+    return _norm(y * fade, 0.5)
+
+
+LIB.update(ranas=ranas, canal_noche=canal_noche, canal_tarde=canal_tarde, canal_gris=canal_gris, remo=remo, plastico=plastico,
+           risa_eco=risa_eco, pasitos=pasitos, susurros=susurros, mariachi_lejos=mariachi_lejos)
+AMBIENT |= {"ranas", "canal_noche", "canal_tarde", "canal_gris", "mariachi_lejos"}
+
+
 def get(name):
     if name not in _cache:
         _cache[name] = np.asarray(LIB[name](), dtype=np.float64)

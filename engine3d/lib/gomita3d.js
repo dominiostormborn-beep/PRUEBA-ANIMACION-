@@ -131,11 +131,27 @@ function drawFace(g, color, f, e) {
     g.moveTo(ix, by + lift + tilt * 26); g.lineTo(ox, by + lift - tilt * 18);
     g.stroke();
   }
+  if (f.age) {                                       // arrugas y ojeras (hombre mayor, cansado)
+    const a = f.age; g.save(); g.lineWidth = 6; g.strokeStyle = `rgba(60,30,20,${0.35 + 0.4 * a})`;
+    for (const s of [-1, 1]) { const x = cx + s * dx;
+      g.beginPath(); g.arc(x, ey + ry * 0.55, rx * 0.8, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();                  // bolsas bajo los ojos
+      if (a > 0.4) { g.beginPath(); g.arc(x, ey + ry * 0.75, rx * 0.7, 0.28 * Math.PI, 0.72 * Math.PI); g.stroke(); }
+      for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + s * (rx + 14), ey + k * 16); g.lineTo(x + s * (rx + 34), ey + k * 24); g.stroke(); } }  // patas de gallo
+    for (let k = 0; k < 1 + Math.round(a * 2); k++) { const y = ey - ry - 58 - k * 16; g.beginPath(); g.moveTo(cx - 70, y); g.quadraticCurveTo(cx, y - 8, cx + 70, y); g.stroke(); }
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 70, FH * 0.6); g.quadraticCurveTo(cx + s * 86, FH * 0.7, cx + s * 74, FH * 0.8); g.stroke(); }  // surcos nasogenianos
+    g.restore(); }
   // boca
   const my = FH * 0.76, m = f.mouth || 'smile';
   g.lineWidth = 11; g.strokeStyle = INKC;
   if (f.mustache) {
-    g.fillStyle = '#3a2416';
+    g.fillStyle = f.mustacheCol || '#3a2416';
+    if (f.mustacheBig) {                              // bigote grande y caído (hombre mayor)
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, my - 52); g.bezierCurveTo(cx + s * 40, my - 66, cx + s * 78, my - 50, cx + s * 84, my - 6);
+        g.bezierCurveTo(cx + s * 70, my - 22, cx + s * 40, my - 28, cx, my - 26); g.closePath(); g.fill(); g.stroke();
+        g.save(); g.lineWidth = 3; g.strokeStyle = 'rgba(120,110,100,0.5)';
+        for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(cx + s * (10 + k * 12), my - 50 + k * 2); g.lineTo(cx + s * (18 + k * 13), my - 30 + k * 3); g.stroke(); }
+        g.restore(); }
+    } else
     for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 34, my - 34, 40, 15, s * -0.25, 0, Math.PI * 2); g.fill(); g.stroke(); }
   }
   g.beginPath();

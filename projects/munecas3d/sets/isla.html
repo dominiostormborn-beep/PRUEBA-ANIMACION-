@@ -1,0 +1,436 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "isla": canales de Xochimilco. Agua verde oscura con lirios, ahuejotes, chinampas y trajineras.
+// La isla de Don Julián (chinampa centrada en el origen, x -14..14, z -9..9) con su choza de madera.
+// El canal principal pasa al sur (z -9..-24). Horas: tarde (años 50), ocaso, noche (luna, niebla, luciérnagas),
+// amanecer con niebla (2001) y día nublado gris (presente, con muchísimas muñecas).
+import { THREE, rng, smooth, lerp, mat, box, canvasTex, skyDome, envFromSky, hills, fogSheets, moonDisc } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { idlePose, walkPose, scaredPose, blinkAt, farol, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const ctx = await stage('munecas3d', 'isla', { exposure: 1.0, bloom: [0.5, 0.5, 0.85], near: 0.02, far: 1400 });
+const { scene, camera, plan } = ctx;
+const MK = plan.marks;
+const R = rng(1950);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const GY = 0.45;                                  // altura de las chinampas
+const WY = 0.0;                                   // nivel del agua
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const fwd = ry => V(Math.sin(ry), 0, Math.cos(ry));
+
+// ---------------------------------------------------------------- cielo y horas del día
+const SUN = V(-1, 0.06, -0.35).normalize();
+const MOON = V(-0.22, 0.3, -1).normalize();
+const sky = skyDome([0x2a3a70, 0xc0705a, 0xffa850], SUN, 0xffb060); scene.add(sky);
+scene.fog = new THREE.FogExp2(0xd09060, 0.006);
+const moon = moonDisc(MOON, { dist: 800, r: 26, color: 0xeef2ff }); scene.add(moon);
+moon.traverse(o => { if (o.material) o.material.transparent = true; });
+const sun = new THREE.DirectionalLight(0xffb070, 3.0);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 220 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0x9aa0c8, 0x5a4a2a, 0.8); scene.add(hemi);
+const keyL = new THREE.SpotLight(0xffffff, 0, 16, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);
+const fillL = new THREE.PointLight(0x9ab8ff, 0, 8, 1.5); scene.add(fillL);
+const ghostL = new THREE.PointLight(0xbcd4ff, 0, 4, 1.5); scene.add(ghostL);
+const C = (a) => new THREE.Color(a);
+// presets: cielo [arriba, medio, horizonte], sol/luna, luz, hemi, niebla, agua
+const TODS = {
+  tarde:    { sky: [0x2a3a70, 0xc0705a, 0xffa850], dir: SUN, sunCol: 0xffb060, light: 0xffb070, I: 3.0, hemi: [0xa8a0c8, 0x6a5a30, 0.85], fog: [0xd09060, 0.0065], water: 0x1c2a1a, moon: 0, night: 0 },
+  ocaso:    { sky: [0x141c48, 0x5a3a6a, 0xe0704a], dir: V(-1, 0.02, -0.3).normalize(), sunCol: 0xff8040, light: 0xff8a50, I: 1.4, hemi: [0x6a6aa0, 0x3a2a24, 0.75], fog: [0x6a4a6a, 0.009], water: 0x101a16, moon: 0, night: 0.3 },
+  noche:    { sky: [0x050a20, 0x14224c, 0x34466e], dir: MOON, sunCol: 0x8098d8, light: 0xa8c0ff, I: 2.2, hemi: [0x5068b0, 0x182030, 1.0], fog: [0x22304e, 0.014], water: 0x0a1612, moon: 1, night: 1 },
+  amanecer: { sky: [0x6a7a98, 0xc8a8a8, 0xf0c8a0], dir: V(0.9, 0.08, -0.4).normalize(), sunCol: 0xffd0a0, light: 0xffd8b8, I: 1.3, hemi: [0xb8b8c8, 0x5a5a4a, 1.0], fog: [0xc8c0c0, 0.03], water: 0x2a3a34, moon: 0, night: 0.15 },
+  nublado:  { sky: [0x7a8288, 0x9aa0a4, 0xb8bcbc], dir: V(0.2, 0.9, 0.3).normalize(), sunCol: 0x000000, light: 0xe0e4e8, I: 0.9, hemi: [0xc8ccd0, 0x4a4a40, 1.25], fog: [0xa8acae, 0.012], water: 0x26302a, moon: 0, night: 0 },
+};
+const envCache = new Map();
+let TOD = null, sunTarget = V(0, 0, 0);
+function setTOD(name) {
+  if (name === TOD) return; TOD = name; const T = TODS[name];
+  const u = sky.material.uniforms;
+  u.cTop.value.set(T.sky[0]); u.cMid.value.set(T.sky[1]); u.cHor.value.set(T.sky[2]); u.sunDir.value.copy(T.dir); u.sunCol.value.set(T.sunCol);
+  sun.color.set(T.light); sun.intensity = T.I; hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2];
+  scene.fog.color.set(T.fog[0]); scene.fog.density = T.fog[1];
+  moon.visible = T.moon > 0;
+  const wu = water.material.uniforms; wu.waterColor.value.set(T.water); wu.sunColor.value.set(name === 'nublado' ? 0x606468 : T.sunCol); wu.sunDirection.value.copy(T.dir);
+  wu.distortionScale.value = name === 'nublado' ? 0.8 : 1.4;
+  waterFog.visible = name === 'noche' || name === 'amanecer'; waterFog.children.forEach((m, i) => m.material.color.set(name === 'noche' ? 0xa8b8e0 : 0xe8e0dc));
+  waterFog.children.forEach((m, i) => m.material.opacity = (name === 'noche' ? 0.16 : 0.3) * (0.6 + 0.4 * (i % 2)));
+  fireflies.visible = name === 'noche';
+  hutLight.intensity = name === 'noche' ? 3 : name === 'ocaso' ? 1.5 : 0; hutWin.material.emissiveIntensity = name === 'noche' || name === 'ocaso' ? 2.2 : 0;
+  if (!envCache.has(name)) envCache.set(name, envFromSky(ctx.renderer, sky));
+  scene.environment = envCache.get(name);
+  aimSun(sunTarget);
+}
+function aimSun(p) { sunTarget.copy(p); const d = TODS[TOD]?.dir ?? SUN; sun.target.position.copy(p); sun.position.copy(p).addScaledVector(d, 90); sun.target.updateMatrixWorld(); }
+
+// ---------------------------------------------------------------- texturas
+const noiseTex = (seed, base, spots, rep, n = 9000) => { const r = rng(seed);
+  const t = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { g.fillStyle = spots[Math.floor(r() * spots.length)]; const s = 1 + r() * (i < 400 ? 22 : 4);
+      g.globalAlpha = i < 400 ? 0.14 : 0.5; g.beginPath(); g.ellipse(r() * w, r() * h, s, s * (0.5 + r() * 0.6), r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1; });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t; };
+const woodTex = (seed, base = '#6a5038') => { const r = rng(seed);
+  const t = canvasTex(256, 512, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${r() < 0.5 ? '30,20,12' : '150,120,90'},${0.15 + r() * 0.25})`; g.lineWidth = 1 + r() * 3; const x = r() * W;
+      g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 20, H * 0.3, x + (r() - 0.5) * 20, H * 0.7, x + (r() - 0.5) * 10, H); g.stroke(); }
+    for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(30,20,12,0.5)'; g.beginPath(); g.ellipse(r() * W, r() * H, 4 + r() * 6, 8 + r() * 10, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(60,70,40,${r() * 0.2})`; g.fillRect(r() * W, r() * H, 3, 3); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+
+// ---------------------------------------------------------------- chinampas (terreno) y canales
+const ISL = [-14, 14, -9, 9];
+const CHIN = [ISL, [-48, -24, -9, 9], [24, 52, -9, 9], [-62, -20, -52, -24], [-10, 22, -52, -24], [32, 72, -52, -24],
+  [-52, -18, 19, 46], [-8, 26, 19, 46], [36, 72, 19, 46], [-90, -58, -9, 9], [62, 100, -9, 9], [-110, -72, -52, -24], [82, 130, -52, -24],
+  [-140, -62, -110, -64], [-50, 10, -110, -64], [22, 90, -110, -64], [100, 170, -110, -64], [-120, -62, 19, 46], [82, 140, 19, 46]];
+const landK = (x, z) => { let k = 0; for (const [x0, x1, z0, z1] of CHIN) { const d = Math.min(x - x0, x1 - x, z - z0, z1 - z); k = Math.max(k, smooth((d + 0.4) / 1.2)); } return k; };
+const H = (x, z) => { const k = landK(x, z); return lerp(-1.4, GY + 0.05 * Math.sin(x * 0.7) * Math.sin(z * 0.9), k); };
+const gGeo = new THREE.PlaneGeometry(360, 260, 720, 520);
+{ const p = gGeo.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = -p.getY(i) - 30; p.setZ(i, H(x, z)); const k = landK(x, z), mud = 1 - smooth((k - 0.6) / 0.4);
+    const c = C(0xffffff).lerp(C(0x5a4a3a), mud * 0.85); col.set([c.r, c.g, c.b], i * 3); }
+  gGeo.setAttribute('color', new THREE.BufferAttribute(col, 3)); gGeo.computeVertexNormals(); }
+const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ map: noiseTex(3, '#5a7034', ['#4a6028', '#6a8040', '#3a4a22', '#7a7a44', '#5a4a30', '#86904a'], [80, 60]), vertexColors: true, roughness: 0.97 }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = -30; ground.receiveShadow = true; scene.add(ground);
+const hz = hills(rng(8), { w: 2400, h: 70, depth: 200, color: 0x3a4a5a, z: -520 }); scene.add(hz);
+const hz2 = hills(rng(9), { w: 2400, h: 50, depth: 200, color: 0x3a4a5a, z: 520 }); hz2.rotation.y = Math.PI; scene.add(hz2);
+
+// agua verde oscura (Water.js: reflejos reales) con normales de ruido suave
+const rippleN = (() => { const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), im = g.createImageData(S, S);
+  const r = rng(77), grids = [8, 16, 32, 64].map(n => ({ n, v: Array.from({ length: n * n }, () => r()) }));
+  const vn = (G, x, y) => { const n = G.n, fx = x / S * n, fy = y / S * n, i = Math.floor(fx), j = Math.floor(fy), u = smooth(fx - i), w = smooth(fy - j);
+    const at = (a, b) => G.v[((b % n + n) % n) * n + ((a % n + n) % n)];
+    return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), w); };
+  const hgt = (x, y) => grids.reduce((acc, G, k) => acc + vn(G, x, y) / (k + 1), 0);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1);
+    const o = (y * S + x) * 4; im.data[o] = 128 + dx * 160; im.data[o + 1] = 128 + dy * 160; im.data[o + 2] = 255; im.data[o + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const water = new Water(new THREE.PlaneGeometry(1600, 1600), { textureWidth: 768, textureHeight: 768, waterNormals: rippleN,
+  sunDirection: SUN.clone(), sunColor: 0xffc080, waterColor: 0x1c2a1a, distortionScale: 1.4, fog: true });
+water.material.uniforms.size.value = 3.0;
+water.rotation.x = -Math.PI / 2; water.position.y = WY; scene.add(water);
+// película verde (algas) cerca de las orillas
+{ const t = canvasTex(512, 512, (g, W, H) => { g.clearRect(0, 0, W, H); const r = rng(4);
+    for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * H, s = 2 + r() * 14; g.fillStyle = `rgba(${60 + r() * 50 | 0},${90 + r() * 50 | 0},${30 + r() * 20 | 0},${0.25 + r() * 0.4})`; g.beginPath(); g.ellipse(x, y, s, s * 0.7, r() * 3, 0, 7); g.fill(); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.5, opacity: 0.55 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = WY + 0.01; m.renderOrder = 1; scene.add(m); }
+const waterFog = fogSheets(rng(5), { n: 4, w: 260, d: 260, y0: 0.05, y1: 1.4, color: 0xa8b8e0, opacity: 0.16, z: 0 }); scene.add(waterFog);
+{ const aT = canvasTex(16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(0.3, '#fff'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); }
+
+// estacas de madera en el borde de las chinampas cercanas
+{ const posts = []; const g = new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6);
+  for (const [x0, x1, z0, z1] of CHIN.slice(0, 9)) for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / 0.7);
+    for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; posts.push([lerp(ax, bx, k), lerp(az, bz, k)]); } }
+  const im = new THREE.InstancedMesh(g, mat(0x4a3a2c, { map: woodTex(2, '#4a3a2c') }), posts.length); const m4 = new THREE.Matrix4();
+  posts.forEach(([x, z], i) => { m4.compose(V(x, GY - 0.45 + R() * 0.12, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.12, 0, (R() - 0.5) * 0.12)), V(1, 1, 1)); im.setMatrixAt(i, m4); });
+  im.castShadow = im.receiveShadow = true; scene.add(im); }
+
+// ---------------------------------------------------------------- ahuejotes (árboles altos y delgados)
+const trunkM = mat(0x6a5e4e, { map: woodTex(6, '#6a5e50') });
+const leafT = canvasTex(512, 512, (g, W, H) => { const r = rng(31); g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2600; i++) { const x = r() * W, y = r() * H, a = r() * 6.3, L = 6 + r() * 12; g.fillStyle = r() < 0.5 ? `rgba(40,50,20,${0.3 + r() * 0.4})` : `rgba(255,255,220,${0.2 + r() * 0.3})`;
+    g.beginPath(); g.ellipse(x, y, L, L * 0.28, a, 0, 7); g.fill(); } });
+leafT.wrapS = leafT.wrapT = THREE.RepeatWrapping; leafT.repeat.set(3, 3);
+const leafM = [mat(0x5e7e3a, { flatShading: true, roughness: 0.9, vertexColors: true, map: leafT }), mat(0x6e8e42, { flatShading: true, roughness: 0.9, vertexColors: true, map: leafT }), mat(0x4e6e34, { flatShading: true, roughness: 0.9, vertexColors: true, map: leafT })];
+const crownProto = (seed, N = 90, det = 0, sz = 1) => { const r = rng(seed), gs = [];       // copa columnar hecha de muchos racimos pequeños
+  for (let i = 0; i < N; i++) { const y = 0.22 + Math.pow(r(), 0.8) * 0.78, wr = 0.085 * Math.sin(Math.PI * Math.min(1, (y - 0.15) / 0.88)) + 0.02;
+    const a = r() * 6.3, rr = wr * Math.sqrt(r()), s = (0.028 + r() * 0.03) * sz;
+    const g = new THREE.IcosahedronGeometry(s, det); g.scale(1, 1.3, 1); g.translate(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    const sh = 0.75 + 0.35 * (rr / (wr + 1e-3)) + 0.15 * y, col = new Float32Array(g.attributes.position.count * 3).fill(Math.min(1.15, sh));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g); }
+  const m = mergeGeometries(gs); m.computeVertexNormals(); return m; };
+const CROWNS = [crownProto(1), crownProto(2), crownProto(3)], CROWN_HI = [crownProto(4, 230, 1, 0.62), crownProto(5, 230, 1, 0.62)];
+const TREES = [];        // {x, z, h, ry, island}
+for (const [ci, [x0, x1, z0, z1]] of CHIN.entries()) {
+  const step = ci === 0 ? 3.3 : 4.2;
+  for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / step);
+    for (let i = 0; i < n; i++) { const k = (i + 0.3 + R() * 0.4) / n, nx = Math.sign(-(bz - az)), nz = Math.sign(bx - ax);
+      if (R() < (ci === 0 ? 0.0 : 0.15)) continue;
+      TREES.push({ x: lerp(ax, bx, k) + (bz - az ? 0 : 0) - (bz - az) / L * 0.9, z: lerp(az, bz, k) + (bx - ax) / L * 0.9, h: 11 + R() * 6, ry: R() * 6.3, island: ci === 0 }); } } }
+// árboles interiores de la isla
+for (const p of [[-9, -3], [-6, 4], [-11, 5], [9, -4], [10, 4.5], [-2, 6], [-8, -6]]) TREES.push({ x: p[0], z: p[1], h: 12 + R() * 4, ry: R() * 6, island: true });
+{ const tg = new THREE.CylinderGeometry(0.1, 0.19, 1, 12); tg.translate(0, 0.5, 0);
+  const tim = new THREE.InstancedMesh(tg, trunkM, TREES.length); const cims = CROWNS.map((g, i) => new THREE.InstancedMesh(g, leafM[i], TREES.length));
+  const hims = CROWN_HI.map((g, i) => new THREE.InstancedMesh(g, leafM[i], TREES.length)), hcnt = [0, 0];
+  const cnt = [0, 0, 0]; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  TREES.forEach((t, i) => { q.setFromEuler(new THREE.Euler((R() - 0.5) * 0.05, t.ry, (R() - 0.5) * 0.05)); t.q = q.clone();
+    m4.compose(V(t.x, GY - 0.1, t.z), q, V(1 + t.h * 0.02, t.h * 0.97, 1 + t.h * 0.02)); tim.setMatrixAt(i, m4);
+    const k = i % 3; m4.compose(V(t.x, GY - 0.1, t.z), q, V(t.h * (0.9 + R() * 0.3), t.h, t.h * (0.9 + R() * 0.3)));
+    if (t.island || Math.hypot(t.x, t.z + 12) < 22) hims[i % 2].setMatrixAt(hcnt[i % 2]++, m4); else cims[k].setMatrixAt(cnt[k]++, m4); });
+  hims.forEach((im, k) => { im.count = hcnt[k]; im.castShadow = true; im.receiveShadow = true; scene.add(im); });
+  tim.castShadow = tim.receiveShadow = true; scene.add(tim);
+  cims.forEach((im, k) => { im.count = cnt[k]; im.castShadow = true; im.receiveShadow = true; scene.add(im); }); }
+// ramas bajas de los ahuejotes de la isla (de ahí cuelgan las muñecas)
+const BR = [];   // ramas: {a: Vector3 inicio, b: Vector3 punta}
+{ const gs = [];
+  for (const t of TREES.filter(t => t.island)) { const nb = 3 + Math.floor(R() * 3);
+    for (let j = 0; j < nb; j++) { const ang = R() * 6.3, y = 1.7 + R() * 1.6, L = 0.9 + R() * 1.0;
+      const a = V(t.x, GY + y, t.z), b = a.clone().add(V(Math.cos(ang) * L, 0.25 + R() * 0.35, Math.sin(ang) * L)); BR.push({ a, b, t });
+      const g = new THREE.CylinderGeometry(0.025, 0.06, L * 1.05, 5); g.translate(0, L * 0.52, 0);
+      const dir = b.clone().sub(a).normalize(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir)); g.translate(a.x, a.y, a.z); gs.push(g); } }
+  const m = new THREE.Mesh(mergeGeometries(gs), trunkM); m.castShadow = true; scene.add(m); }
+
+// ---------------------------------------------------------------- la choza de Don Julián
+const HUT = V(4.5, GY, 2.5);
+const hut = new THREE.Group(); hut.position.copy(HUT); scene.add(hut);
+const plankM = mat(0x7a6048, { map: woodTex(11, '#6e5640'), roughness: 0.95 });
+let hutDoor, hutWin;
+{ const gs = [], W = 3.4, D = 2.8, Hh = 2.1;
+  const wall = (x0, z0, x1, z1, hgt, skip) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.2);
+    for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), z = lerp(z0, z1, k); if (skip && skip(x, z)) continue;
+      const h = hgt(x, z) + (R() - 0.5) * 0.08, g = new THREE.BoxGeometry(0.19, h, 0.05); g.translate(0, h / 2, 0); g.rotateY(-Math.atan2(z1 - z0, x1 - x0)); g.translate(x, 0, z); gs.push(g); } };
+  const gable = (x) => Hh + 0.9 * (1 - Math.abs(x) / (W / 2));
+  wall(-W / 2, -D / 2, W / 2, -D / 2, (x) => Hh, (x) => Math.abs(x - 0.6) < 0.45);           // frente (puerta)
+  wall(-W / 2, D / 2, W / 2, D / 2, (x) => Hh);
+  wall(-W / 2, -D / 2, -W / 2, D / 2, () => Hh, (x, z) => Math.abs(z) < 0.35);                // ventana al lado oeste
+  wall(W / 2, -D / 2, W / 2, D / 2, () => Hh);
+  for (const z of [-D / 2, D / 2]) for (let i = 0; i < 16; i++) { const x = -W / 2 + (i + 0.5) * W / 16, h = gable(x) - Hh; const g = new THREE.BoxGeometry(0.21, h, 0.05); g.translate(x, Hh + h / 2, z); gs.push(g); }
+  { const g = new THREE.BoxGeometry(0.2, 1.0, 0.05); g.translate(0, 0.5, 0); g.rotateY(Math.PI / 2); g.translate(-W / 2, 0, 0); gs.push(g); }     // bajo la ventana
+  { const g = new THREE.BoxGeometry(0.06, 0.4, 0.75); g.translate(-W / 2, 1.85, 0); gs.push(g); }
+  const walls = new THREE.Mesh(mergeGeometries(gs.map(g => g.index ? g.toNonIndexed() : g)), plankM); walls.castShadow = walls.receiveShadow = true; hut.add(walls);
+  // techo de tejamanil a dos aguas
+  const roofT = canvasTex(512, 512, (g, W2, H2) => { g.fillStyle = '#5a4a36'; g.fillRect(0, 0, W2, H2); const r = rng(12);
+    for (let y = 0; y < H2; y += 24) for (let x = -(y / 24 % 2) * 20; x < W2; x += 40) { const c = 70 + r() * 50 | 0; g.fillStyle = `rgb(${c},${c - 12},${c - 26})`; g.fillRect(x + 1, y, 38, 22); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + 1, y + 18, 38, 5); }
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(70,90,40,${r() * 0.4})`; g.beginPath(); g.ellipse(r() * W2, r() * H2, 3 + r() * 12, 2 + r() * 6, 0, 0, 7); g.fill(); } });
+  roofT.wrapS = roofT.wrapT = THREE.RepeatWrapping; roofT.repeat.set(2, 2);
+  const roofM = mat(0xffffff, { map: roofT, roughness: 0.95, side: THREE.DoubleSide });
+  const sl = Math.hypot(W / 2 + 0.4, 0.9 + 0.25);
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.06, D + 0.8), roofM); r.position.set(s * (W / 4 + 0.1), Hh + 0.45 - 0.12, 0); r.rotation.z = -s * Math.atan2(0.9 + 0.25, W / 2 + 0.4); r.castShadow = true; hut.add(r); }
+  // puerta (gira sola en la noche)
+  hutDoor = new THREE.Group(); hutDoor.position.set(0.6 - 0.42, 0, -D / 2); hut.add(hutDoor);
+  const dg = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.9, 0.05), mat(0x5a4632, { map: woodTex(13, '#5a4632') })); dg.position.set(0.42, 0.95, 0); dg.castShadow = true; hutDoor.add(dg);
+  // ventana con luz de vela
+  hutWin = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 0 }));
+  hutWin.position.set(-W / 2 - 0.01, 1.3, 0); hutWin.rotation.y = -Math.PI / 2; hut.add(hutWin);
+  // banca y barril afuera
+  hut.add(box(1.4, 0.08, 0.35, plankM, -0.6, 0.45, -D / 2 - 0.55)); hut.add(box(0.08, 0.45, 0.3, plankM, -1.2, 0.22, -D / 2 - 0.55)); hut.add(box(0.08, 0.45, 0.3, plankM, 0.0, 0.22, -D / 2 - 0.55));
+}
+const hutLight = new THREE.PointLight(0xffa040, 0, 7, 1.6); hutLight.position.set(HUT.x - 2.2, HUT.y + 1.3, HUT.z); scene.add(hutLight);
+// cerca de madera junto a la orilla sur de la isla y alrededor de la choza
+const FENCE = [];
+{ const gs = [];
+  const line = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / 1.6);
+    for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n); const g = new THREE.BoxGeometry(0.09, 1.2, 0.09); g.translate(x, GY + 0.6, z); gs.push(g); FENCE.push(V(x, GY + 1.0, z)); }
+    for (const y of [0.55, 1.0]) { const g = new THREE.BoxGeometry(L, 0.07, 0.04); g.rotateY(-Math.atan2(bz - az, bx - ax)); g.translate((ax + bx) / 2, GY + y, (az + bz) / 2); gs.push(g); } };
+  line(-12, -7.2, -4.5, -7.2); line(5, -7.2, 12, -7.2); line(1.5, -0.5, 1.5, 5.5); line(1.5, 5.5, 8, 5.5);
+  const m = new THREE.Mesh(mergeGeometries(gs.map(g => g.index ? g.toNonIndexed() : g)), plankM); m.castShadow = m.receiveShadow = true; scene.add(m); }
+
+// ---------------------------------------------------------------- vegetación: pasto, matas, flores; lirios en el agua
+{ const tuft = new THREE.ConeGeometry(0.12, 0.45, 5); tuft.translate(0, 0.2, 0); const pts = [];
+  for (let i = 0; i < 5000; i++) { const x = (R() - 0.5) * 240, z = (R() - 0.5) * 200 - 20; if (landK(x, z) > 0.95) pts.push([x, z]); }
+  const im = new THREE.InstancedMesh(tuft, mat(0x5a7a30, { flatShading: true }), pts.length); const m4 = new THREE.Matrix4();
+  pts.forEach(([x, z], i) => { const s = 0.7 + R() * 0.9; m4.compose(V(x, H(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.3, R() * 6, (R() - 0.5) * 0.3)), V(s, s * (0.7 + R()), s)); im.setMatrixAt(i, m4); });
+  im.receiveShadow = true; scene.add(im);
+  const bush = new THREE.IcosahedronGeometry(0.5, 1); const bp = []; for (let i = 0; i < 900; i++) { const x = (R() - 0.5) * 240, z = (R() - 0.5) * 200 - 20; if (landK(x, z) > 0.98 && !(Math.abs(x - HUT.x) < 3 && Math.abs(z - HUT.z) < 3)) bp.push([x, z]); }
+  const bim = new THREE.InstancedMesh(bush, mat(0x4a6a2c, { flatShading: true }), bp.length);
+  bp.forEach(([x, z], i) => { const s = 0.5 + R() * 1.1; m4.compose(V(x, H(x, z) + 0.15 * s, z), new THREE.Quaternion(), V(s, s * 0.7, s)); bim.setMatrixAt(i, m4); }); bim.castShadow = true; scene.add(bim);
+  const fl = new THREE.IcosahedronGeometry(0.09, 0); const fp = []; for (let i = 0; i < 2500; i++) { const x = (R() - 0.5) * 240, z = (R() - 0.5) * 200 - 20; if (landK(x, z) > 0.98) fp.push([x, z]); }
+  const fim = new THREE.InstancedMesh(fl, mat(0xffa020, { emissive: 0x402000, flatShading: true }), fp.length);
+  fp.forEach(([x, z], i) => { m4.compose(V(x, H(x, z) + 0.4 + R() * 0.2, z), new THREE.Quaternion(), V(1, 1, 1)); fim.setMatrixAt(i, m4); }); scene.add(fim); }
+// lirios acuáticos: rosetas de hojas redondas brillantes + espigas lilas
+const LIR = [];
+{ const lg = []; for (let j = 0; j < 7; j++) { const a = j / 7 * 6.28, g = new THREE.CircleGeometry(0.13, 10); g.scale(1, 1.25, 1); g.rotateX(-Math.PI / 2 + 0.55); g.translate(0, 0.07, 0.11); g.rotateY(a); gs_push(lg, g); }
+  function gs_push(a, g) { a.push(g); }
+  const leafG = mergeGeometries(lg); leafG.computeVertexNormals();
+  const flG = (() => { const fs = []; for (let j = 0; j < 7; j++) { const g = new THREE.SphereGeometry(0.035, 6, 4); g.translate(Math.cos(j * 2.4) * 0.03, 0.22 + j * 0.035, Math.sin(j * 2.4) * 0.03); fs.push(g); }
+    const st = new THREE.CylinderGeometry(0.008, 0.01, 0.3, 4); st.translate(0, 0.15, 0); fs.push(st); return mergeGeometries(fs); })();
+  const add = (x, z) => { if (landK(x, z) < 0.05) LIR.push([x, z, R() * 6.3, 0.7 + R() * 0.8, R() < 0.3]); };
+  // franjas a lo largo de las orillas y manchas en el canal
+  for (const [x0, x1, z0, z1] of CHIN.slice(0, 9)) for (let i = 0; i < 260; i++) { const side = Math.floor(R() * 4), k = R(), off = 1.0 + Math.pow(R(), 2) * 3.5;
+    const [x, z] = [[lerp(x0, x1, k), z0 - off], [x1 + off, lerp(z0, z1, k)], [lerp(x0, x1, k), z1 + off], [x0 - off, lerp(z0, z1, k)]][side]; add(x, z); }
+  for (let c = 0; c < 26; c++) { const cx = (R() - 0.5) * 120, cz = -16 + (R() - 0.5) * 8; for (let i = 0; i < 40; i++) add(cx + (R() - 0.5) * 4, cz + (R() - 0.5) * 3); }
+  for (let i = 0; i < 300; i++) add(-6 + (R() - 0.5) * 9, -11.5 + (R() - 0.5) * 3.5);            // mancha frente a la isla (donde apareció la niña)
+  const lm = new THREE.MeshPhysicalMaterial({ color: 0x3a6a2a, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
+  const im = new THREE.InstancedMesh(leafG, lm, LIR.length), fim = new THREE.InstancedMesh(flG, mat(0xb08ae0, { emissive: 0x2a1a40 }), LIR.filter(l => l[4]).length);
+  const m4 = new THREE.Matrix4(); let nf = 0;
+  LIR.forEach(([x, z, r, s, f], i) => { m4.compose(V(x, WY, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r, 0)), V(s, s, s)); im.setMatrixAt(i, m4); if (f) fim.setMatrixAt(nf++, m4); });
+  im.receiveShadow = true; scene.add(im, fim); }
+
+// ---------------------------------------------------------------- trajineras de colores
+const arcoT = (name, c1, c2, seed) => canvasTex(1024, 256, (g, W, H) => { const r = rng(seed);
+  g.fillStyle = c1; g.fillRect(0, 0, W, H); g.fillStyle = c2; g.fillRect(0, H - 40, W, 40); g.fillRect(0, 0, W, 24);
+  for (let i = 0; i < 40; i++) { const x = r() * W, y = 30 + r() * (H - 80), s = 8 + r() * 14;
+    g.fillStyle = ['#ff3a5a', '#ffd23a', '#3ac8ff', '#ff7a2a', '#ffffff'][i % 5]; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; g.beginPath(); g.ellipse(x + Math.cos(a) * s * 0.6, y + Math.sin(a) * s * 0.6, s * 0.45, s * 0.3, a, 0, 7); g.fill(); }
+    g.fillStyle = '#ffe060'; g.beginPath(); g.arc(x, y, s * 0.25, 0, 7); g.fill(); }
+  g.font = 'bold 140px DejaVu Sans'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = '#1a1a2a'; g.strokeText(name, W / 2, H / 2 + 6); g.fillStyle = '#ffffff'; g.fillText(name, W / 2, H / 2 + 6); });
+function trajinera(name, c1, c2, seed) {
+  const g = new THREE.Group(), L = 9, Wd = 2.3;
+  const hullM = mat(new THREE.Color(c1).getHex(), { roughness: 0.6 }), trimM = mat(new THREE.Color(c2).getHex(), { roughness: 0.6 }), woodM = mat(0x7a5a3a, { map: woodTex(seed, '#7a5a3a') });
+  const hs = new THREE.Shape(); hs.moveTo(-L / 2, -Wd / 2 + 0.3); hs.quadraticCurveTo(-L / 2, -Wd / 2, -L / 2 + 0.6, -Wd / 2); hs.lineTo(L / 2 - 0.6, -Wd / 2); hs.quadraticCurveTo(L / 2, -Wd / 2, L / 2, -Wd / 2 + 0.3);
+  hs.lineTo(L / 2, Wd / 2 - 0.3); hs.quadraticCurveTo(L / 2, Wd / 2, L / 2 - 0.6, Wd / 2); hs.lineTo(-L / 2 + 0.6, Wd / 2); hs.quadraticCurveTo(-L / 2, Wd / 2, -L / 2, Wd / 2 - 0.3); hs.closePath();
+  const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.55, bevelEnabled: false }), hullM); hull.rotation.x = -Math.PI / 2; hull.position.y = -0.25; hull.castShadow = true; g.add(hull);
+  const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.08, bevelEnabled: false }), trimM); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.3; rim.scale.set(1.01, 1.01, 1); g.add(rim);
+  g.add(box(L - 0.4, 0.04, Wd - 0.3, woodM, 0, 0.2, 0));
+  g.add(box(L - 1.6, 0.06, 1.0, woodM, 0, 0.72, 0)); for (const s of [-1, 1]) g.add(box(L - 1.6, 0.06, 0.4, woodM, 0, 0.45, s * 0.85));   // mesa y bancas
+  for (const x of [-L / 2 + 0.9, L / 2 - 0.9]) for (const s of [-1, 1]) g.add(box(0.08, 1.9, 0.08, trimM, x, 1.2, s * (Wd / 2 - 0.15)));
+  g.add(box(L - 1.4, 0.08, Wd - 0.1, hullM, 0, 2.15, 0));                                               // techo
+  const arco = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 0.2, 0.6), new THREE.MeshStandardMaterial({ map: arcoT(name, c1, c2, seed), roughness: 0.6, side: THREE.DoubleSide }));
+  arco.position.set(L / 2 - 0.9, 2.55, 0); arco.rotation.y = Math.PI / 2; g.add(arco);
+  const arco2 = arco.clone(); arco2.position.x = -(L / 2 - 0.9); g.add(arco2);
+  for (const x of [L / 2 - 0.9, -(L / 2 - 0.9)]) g.add(box(0.1, 0.9, 0.1, trimM, x, 2.4, 0));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(g); return g;
+}
+const TRAJ = [trajinera('LUPITA', '#2a7ad8', '#ffd23a', 1), trajinera('XÓCHITL', '#e83a5a', '#3ac87a', 2), trajinera('ROSITA', '#f0a020', '#7a3ad8', 3), trajinera('MARGARITA', '#3ab890', '#e8483a', 4)];
+const remero = () => { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.2, 5), mat(0x8a6a44)); p.rotation.z = 0.35; p.position.y = 1.2; g.add(p); return g; };
+
+// ---------------------------------------------------------------- la canoa de Don Julián, su remo y su farol
+const canoa = new THREE.Group(); scene.add(canoa);
+{ const cm = mat(0x6a4a30, { map: woodTex(21, '#6a4a30') }); const s = new THREE.Shape(), L = 4.2, Wd = 0.9;
+  s.moveTo(-L / 2, 0); s.quadraticCurveTo(-L / 2 + 0.5, -Wd / 2, -L / 2 + 1.0, -Wd / 2); s.lineTo(L / 2 - 1.0, -Wd / 2); s.quadraticCurveTo(L / 2 - 0.4, -Wd / 2, L / 2, 0);
+  s.quadraticCurveTo(L / 2 - 0.4, Wd / 2, L / 2 - 1.0, Wd / 2); s.lineTo(-L / 2 + 1.0, Wd / 2); s.quadraticCurveTo(-L / 2 + 0.5, Wd / 2, -L / 2, 0);
+  const h = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), cm); h.rotation.x = -Math.PI / 2; h.position.y = -0.18; h.castShadow = true; canoa.add(h);
+  const inner = new THREE.Mesh(new THREE.ShapeGeometry(s), mat(0x3a2818)); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.92, 0.85, 1); inner.position.y = 0.12; canoa.add(inner);
+  canoa.add(box(0.12, 0.05, Wd - 0.1, cm, 0.6, 0.12, 0)); }
+const remo = new THREE.Group(); { const m = mat(0x8a6a44, { map: woodTex(22, '#8a6a44') }); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.4, 6), m); remo.add(p);
+  const b = box(0.16, 0.5, 0.03, m, 0, -1.8, 0); remo.add(b); scene.add(remo); }
+const FAR = farol(); scene.add(FAR.root);
+
+// ---------------------------------------------------------------- personajes
+const JU = P.julian(), NI = P.nina(); scene.add(JU.root, NI.root);
+const TU = [0, 1, 2, 3].map(k => P.turista(k)); for (const g of TU) scene.add(g.root);
+const glowT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xc8d8ff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(aura);
+// luciérnagas
+const FN = 400, fpos = new Float32Array(FN * 3), fseed = [];
+for (let i = 0; i < FN; i++) fseed.push([(R() - 0.5) * 40, 0.3 + R() * 2.4, (R() - 0.5) * 30 - 4, R() * 9]);
+const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ map: glowT, color: 0xd8ff80, size: 0.1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
+scene.add(fireflies);
+
+// ---------------------------------------------------------------- muñecas: multitud instanciada + muñecas "héroe" detalladas
+const PROTOS = P.dollProtos(12, 300);
+const DLIST = [];
+// colgadas de las ramas (las primeras: las más cercanas a la orilla sur)
+for (const b of BR) { const n = 1 + Math.floor(R() * 3);
+  for (let j = 0; j < n; j++) { const k = 0.3 + R() * 0.7, p = b.a.clone().lerp(b.b, k); DLIST.push({ p, len: 0.1 + R() * 0.5, ry: R() * 6.3, rz: (R() - 0.5) * 0.3, s: 0.8 + R() * 0.45, k: Math.floor(R() * 12), o: R() }); } }
+// amarradas a los troncos
+for (const t of TREES.filter(t => t.island)) for (let j = 0; j < 4; j++) { const a = R() * 6.3, y = 1.0 + R() * 2.2;
+  DLIST.push({ p: V(t.x + Math.cos(a) * 0.24, GY + y, t.z + Math.sin(a) * 0.24), len: 0.0, ry: -a + Math.PI / 2, rz: (R() - 0.5) * 0.6, s: 0.75 + R() * 0.4, k: Math.floor(R() * 12), o: R() }); }
+// en la cerca y en las paredes de la choza
+for (const f of FENCE) if (R() < 0.8) DLIST.push({ p: f.clone().add(V(0, 0.15, -0.08)), len: 0.05 + R() * 0.15, ry: Math.PI + (R() - 0.5), rz: (R() - 0.5) * 0.4, s: 0.8 + R() * 0.3, k: Math.floor(R() * 12), o: 0.2 + R() * 0.8 });
+for (let i = 0; i < 26; i++) { const side = i % 2, x = HUT.x - 1.6 + R() * 3.2; DLIST.push({ p: V(x, HUT.y + 1.2 + R() * 0.8, HUT.z - 1.45), len: 0.05, ry: Math.PI, rz: (R() - 0.5) * 0.5, s: 0.7 + R() * 0.3, k: Math.floor(R() * 12), o: 0.5 + R() * 0.5 }); }
+{ const tf = TREES.filter(t => t.island).reduce((a, t) => (Math.hypot(t.x + 7.5, t.z + 8.1) < Math.hypot(a.x + 7.5, a.z + 8.1) ? t : a));
+  for (let j = 0; j < 34; j++) { const a = R() * 6.3, y = 0.7 + j / 34 * 3.4 + R() * 0.3;
+    DLIST.push({ p: V(tf.x + Math.cos(a) * 0.25, GY + y, tf.z + Math.sin(a) * 0.25), len: R() < 0.5 ? 0 : 0.1 + R() * 0.25, ry: -a + Math.PI / 2, rz: (R() - 0.5) * 0.7, s: 0.8 + R() * 0.4, k: Math.floor(R() * 12), o: R() }); } }
+const crowd = P.dollCrowd(DLIST, PROTOS); scene.add(crowd);
+const webs = new THREE.Group(); scene.add(webs);
+for (let i = 0; i < 70; i++) { const b = BR[Math.floor(R() * BR.length)]; const w = P.telarana(0.4 + R() * 0.6, 0.4 + R() * 0.5, i, 0.3); w.position.copy(b.a.clone().lerp(b.b, R() * 0.6)).add(V(0, -0.15, 0)); w.rotation.set(R(), R() * 6, R()); webs.add(w); }
+// muñecas héroe (primeros planos)
+const HD = [P.muneca({ seed: 9, hair: 'negro', cracked: true }), P.muneca({ seed: 2, hair: 'rubio' }), P.muneca({ seed: 5, hair: 'cafe', missingEye: 1, web: 0.4 }),
+  P.muneca({ seed: 11, hair: 'rubio', missingArm: -1, missingEye: -1 }), P.muneca({ seed: 4, hair: 'ralo', web: 1, bonnet: true }), P.muneca({ seed: 7, hair: 'rojizo' }),
+  P.muneca({ seed: 13, hair: 'cafe', cracked: true }), P.muneca({ seed: 16, hair: 'negro', missingEye: 1 })];
+const HROPE = HD.map(() => { const c = P.cordon(1); scene.add(c); return c; });
+for (const d of HD) scene.add(d.root);
+// cuelga la muñeca héroe i del punto p (cordón de largo len), mirando hacia ry
+function hang(i, p, len, ry, s = 1, sway = 0, t = 0) {
+  const d = HD[i]; d.root.visible = true; d.root.scale.setScalar(s);
+  const sw = Math.sin(t * 1.3 + i) * 0.04 * sway;
+  d.root.position.set(p.x, p.y - len - d.hangPoint.y * s, p.z); d.root.rotation.set(0, ry + sw, sw * 0.5);
+  const r = HROPE[i]; r.visible = len > 0.005; r.position.copy(p); r.scale.set(1, Math.max(0.01, len), 1); return d; }
+
+// ---------------------------------------------------------------- estado común por cuadro
+const ALL = [JU.root, NI.root, ...TU.map(g => g.root), canoa, remo, FAR.root, aura, ...HD.map(d => d.root), ...HROPE, ...TRAJ];
+function hideAll() {
+  for (const o of ALL) o.visible = false; keyL.intensity = 0; fillL.intensity = 0; ghostL.intensity = 0; FAR.light.intensity = 0;
+  for (const d of HD) { d.pose(); d.eyes(1); d.glow(0); d.mouth(0); d.root.scale.setScalar(1); }
+  JU.face(P.JU_NORMAL); NI.ghost(1);
+}
+function key(pos, tgt, col, I, ang = 0.5, dist = 16) { keyL.position.copy(pos); keyL.target.position.copy(tgt); keyL.color.set(col); keyL.intensity = I; keyL.angle = ang; keyL.distance = dist; keyL.target.updateMatrixWorld(); }
+function update(t) {
+  hideAll();
+  water.material.uniforms.time.value = t * 0.35;
+  waterFog.update(t * 2);
+  for (let i = 0; i < FN; i++) { const [x, y, z, s] = fseed[i]; fpos.set([x + Math.sin(t * 0.4 + s) * 0.8, y + Math.sin(t * 0.9 + s * 2) * 0.25, z + Math.cos(t * 0.3 + s) * 0.8], i * 3); }
+  ffG.attributes.position.needsUpdate = true; fireflies.material.size = 0.07 + 0.03 * Math.sin(t * 3);
+}
+// Don Julián: coloca, pose y cara
+function julian(x, z, ry, pose, face, y = GY) { JU.root.visible = true; JU.root.position.set(x, y, z); JU.root.rotation.set(0, ry, 0); JU.pose(pose); JU.face(face); JU.root.updateMatrixWorld(true); }
+function farolEn(p, I = 2.6) { FAR.root.visible = true; FAR.root.position.copy(p); FAR.light.intensity = I; }
+function nina(p, ry, t, k = 1) { NI.root.visible = true; NI.root.position.copy(p); NI.root.rotation.y = ry; NI.pose({ ...idlePose(t, 0.4), headX: 0.1 }); NI.face({ brow: 'sad', mouth: 'flat' }); NI.flow(t, 0.6);
+  aura.visible = true; aura.position.copy(p).add(V(0, 0.55, 0)); aura.scale.set(1.6, 2.2, 1); aura.material.opacity = 0.45 * k; ghostL.position.copy(p).add(V(0, 0.6, 0.4)); ghostL.intensity = 2.2 * k; }
+function traj(i, x, z, ry, t) { const g = TRAJ[i]; g.visible = true; g.position.set(x, WY + 0.05 + Math.sin(t * 1.2 + i) * 0.02, z); g.rotation.set(Math.sin(t * 0.9 + i) * 0.01, ry, Math.sin(t * 1.1 + i) * 0.012); }
+// canoa con Don Julián remando (dirección ry, fase de remada)
+function enCanoa(x, z, ry, t, { row = 1, face = P.JU_NORMAL, stand = true, pose = {} } = {}) {
+  canoa.visible = true; canoa.position.set(x, WY + Math.sin(t * 1.4) * 0.015, z); canoa.rotation.set(0, ry - Math.PI / 2, Math.sin(t * 1.1) * 0.015);
+  const st = Math.sin(t * 2.6) * row;
+  const back = fwd(ry).multiplyScalar(-1.0);
+  julian(x + back.x, z + back.z, ry, { ...idlePose(t, 0.4), lean: 0.12 + 0.1 * st, armL: [1.0 + 0.4 * st, 0.25, 0.6, 0], armR: [0.6 + 0.4 * st, 0.15, 1.0, 0], headX: 0.05, ...pose }, face, WY + 0.12);
+  remo.visible = true; const a = JU.handPos(-1), b = JU.handPos(1); remo.position.copy(a).lerp(b, 0.5).add(V(0, -0.5, 0)).addScaledVector(fwd(ry + Math.PI / 2), 0.35);
+  remo.rotation.set(0, ry, 0.35 + 0.25 * st, 'YXZ');
+}
+
+// ---------------------------------------------------------------- tomas
+// árboles y ramas "héroe" para las tomas
+const nearestTree = (x, z) => TREES.filter(t => t.island).reduce((a, t) => (Math.hypot(t.x - x, t.z - z) < Math.hypot(a.x - x, a.z - z) ? t : a));
+const branchM = []; function addBranch(t, y, ang, L) {
+  const a = V(t.x, GY + y, t.z), b = a.clone().add(V(Math.cos(ang) * L, 0.18, Math.sin(ang) * L));
+  const g = new THREE.CylinderGeometry(0.03, 0.065, L * 1.04, 7); g.translate(0, L * 0.52, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())); g.translate(a.x, a.y, a.z);
+  const m = new THREE.Mesh(g, trunkM); m.castShadow = true; scene.add(m); return { a, b }; }
+const T1 = nearestTree(-3, -8.1), B1 = addBranch(T1, 2.05, -Math.PI / 2 + 0.35, 1.25);       // rama de la muñeca del gancho (sobre el agua)
+const PH = B1.a.clone().lerp(B1.b, 0.86);
+const TF = nearestTree(-7.5, -8.1);                                                         // árbol lleno de muñecas
+const T2 = nearestTree(1.0, -8.1), B2 = addBranch(T2, 1.95, Math.PI / 2 - 0.25, 1.3);        // rama donde Don Julián cuelga la muñeca
+const JP = V(B2.b.x + 0.6, GY, B2.b.z + 0.45);                                              // Don Julián (mira al sur, hacia la rama)
+const cams = {
+  // VERSIÓN TENEBROSA: la muñeca gira la cabeza hacia la cámara, le brillan los ojos y abre la boca
+  m01: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(PH);
+      const k = ease(t, 0.0, 0.3), d = hang(0, PH, 0.25, 0.1, 1.0, 0.4, t);
+      d.pose({ headY: lerp(0.62, -0.02, k) - Math.sin(k * Math.PI) * 0.06, headX: lerp(0.18, 0.04, k), headZ: lerp(0.28, 0.06, k), armL: [0.1, 0.25], armR: [0.25, 0.15] });
+      d.glow(0.35 + 0.65 * ease(t, 0.08, 0.35)); d.mouth(ease(t, 0.3, 0.85) * 0.75); d.eyes(1);
+      hang(1, PH.clone().add(V(0.5, 0.12, -0.45)), 0.45, 0.4, 1, 1, t); hang(2, PH.clone().add(V(-0.6, 0.3, -0.6)), 0.3, -0.5, 1, 1, t);
+      key(PH.clone().add(V(-0.5, 0.4, 1.4)), PH.clone().add(V(0, -0.4, 0)), 0xc8d8ff, 10, 0.35); fillL.position.copy(PH).add(V(0.35, -0.7, 0.45)); fillL.intensity = 1.6; },
+    cam: (u, t) => { const k = ease(t, 0, 0.3); return { pos: [PH.x - lerp(0.12, 0.05, k), PH.y - 0.36, PH.z + lerp(0.62, 0.5, k)], tgt: [PH.x, PH.y - 0.37, PH.z], fov: 36, focus: 0.55, ap: 0.03, hand: 0.004 }; } },
+  // un ahuejote lleno de muñecas: la cámara sube por el tronco (desde el canal)
+  m02: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(V(TF.x, 2, TF.z));
+      key(V(TF.x - 1.5, GY + 2.5, TF.z - 4), V(TF.x, GY + 2, TF.z), 0xb0c4ff, 9, 0.6); fillL.position.set(TF.x + 1.2, GY + 1, TF.z - 1.5); fillL.intensity = 1.5; },
+    cam: (u) => ({ pos: [TF.x - lerp(0.9, 1.3, u), GY + lerp(0.8, 3.2, u), TF.z - lerp(3.6, 3.2, u)], tgt: [TF.x, GY + lerp(1.7, 3.1, u), TF.z], fov: 50, focus: 3.4, ap: 0.012, hand: 0.01 }) },
+  // Don Julián cuelga una muñeca de una rama, de noche; su farol en el suelo
+  m03: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(JP);
+      const k = ease(t, 2.36, 3.1), J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22);
+      julian(J3.x, J3.z, lerp(3.38, 3.52, u), { ...idlePose(t, 0.4), armL: [2.05, 0.35, 0.3, 0], armR: [1.95, -0.1, 0.45, 0], headX: -0.18, headY: 0.1, lean: 0.02 }, { ...P.JU_TRISTE, look: [0.2, 0.6] });
+      hang(3, B2.b, 0.18 + 0.12 * k, 0.6, 1, 0.3, t);
+      farolEn(V(J3.x + 0.45, GY + 0.22, J3.z - 0.15), 3.2);
+      key(V(J3.x + 1.8, GY + 2.4, J3.z - 2.6), V(J3.x, GY + 1.6, J3.z), 0xa8c0ff, 6, 0.5); },
+    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + lerp(1.0, 0.9, u), GY + lerp(1.3, 1.4, u), J3.z - lerp(2.35, 2.2, u)], tgt: [J3.x - 0.12, GY + 1.5, J3.z - 0.2], fov: 50, focus: 2.5, ap: 0.015, hand: 0.012 }; } },
+  // primer plano de Don Julián, cansado; detrás, en la orilla, aparece la silueta blanca de la niña
+  m04: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(JP);
+      julian(JP.x, JP.z, 0.12, { ...idlePose(t, 0.4), headX: 0.08 }, { ...P.JU_CANSADO, look: [0, -0.15] });
+      farolEn(V(JP.x - 0.5, GY + 0.22, JP.z + 0.3), 3.6);
+      const k = ease(t, MK.nina - 0.02, MK.nina + 0.12); if (k > 0) nina(V(JP.x + 0.45, GY, -8.3), 0.1, t, k);
+      key(V(JP.x + 0.6, GY + 2.1, JP.z + 2.2), V(JP.x, GY + 1.6, JP.z), 0xb8ccff, 5, 0.4); },
+    cam: (u) => ({ pos: [JP.x + lerp(0.22, 0.3, u), GY + 1.95, JP.z + lerp(1.8, 1.65, u)], tgt: [JP.x + 0.2, GY + 1.45, JP.z], fov: 48, focus: 1.55, ap: 0.01, hand: 0.006 }) },
+  // plano abierto: la niña en la orilla detrás de él; Don Julián siente algo y voltea despacio
+  m05: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(JP);
+      const k = ease(t, 4.75, 5.5);
+      julian(JP.x, JP.z, 0.12 + 1.1 * k, { ...idlePose(t, 0.4), headY: 0.5 * k }, { ...P.JU_MIEDO, look: [0.4 * k, 0] });
+      farolEn(V(JP.x - 0.5, GY + 0.22, JP.z + 0.3), 3.2);
+      nina(V(JP.x - 1.5, GY, -8.45), 0.25, t, 1.3);
+      key(V(JP.x + 1.5, GY + 3, JP.z + 4), V(JP.x - 0.8, GY + 1, JP.z - 1), 0xa8c0ff, 5, 0.6); },
+    cam: (u) => ({ pos: [JP.x + lerp(0.9, 0.7, u), GY + 1.45, JP.z + lerp(2.9, 2.6, u)], tgt: [JP.x - 0.7, GY + 0.95, JP.z - 1.3], fov: 46, focus: 3.6, ap: 0.012, hand: 0.012 }) },
+  // toma aérea de los canales al atardecer con trajineras
+  m06: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-10, 0, -16));
+      traj(0, lerp(-30, -24, u), -15.5, 0, t); traj(1, lerp(14, 8, u), -18, Math.PI, t); traj(2, lerp(-55, -50, u), -17, 0, t); traj(3, 19, lerp(-30, -26, u), Math.PI / 2, t); },
+    cam: (u) => ({ pos: [lerp(30, 22, u), lerp(34, 28, u), lerp(-34, -30, u)], tgt: [lerp(-20, -24, u), 0, -14], fov: 50, focus: 40, ap: 0.0, hand: 0.03 }) },
+  // una trajinera de colores pasa entre ahuejotes y chinampas
+  m07: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-6, 0, -17));
+      traj(0, lerp(-15, -8.5, u), -15.0, 0.08, t); traj(2, lerp(-34, -30, u), -19.5, 0, t); },
+    cam: (u) => ({ pos: [lerp(3.5, 2.8, u), 1.7, -11.6], tgt: [lerp(-10, -7, u), 1.3, -15.6], fov: 46, focus: lerp(17, 11, u), ap: 0.008, hand: 0.015 }) },
+};
+// tomas aún sin cámara: vista provisional
+for (const s of ctx.shots) if (!cams[s.id]) cams[s.id] = { update() { setTOD('tarde'); crowd.setEra(1); }, cam: () => ({ pos: [0, 20, -40], tgt: [0, 0, 0], fov: 50 }) };
+setTOD('tarde');
+run(ctx, cams, update);
+</script>
+</body></html>

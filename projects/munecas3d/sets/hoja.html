@@ -1,0 +1,76 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// HOJA DE PERSONAJES de "La Isla de las Muñecas": cada cuadro i es una vista (frente / 3/4 / primer plano).
+import { THREE, makeRenderer, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { idlePose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 720, H = +q.get('h') || 1280;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 200);
+const rr = makeRenderer(W, H, { exposure: 1.0, bloom: [0.35, 0.5, 0.9] });
+const sky = skyDome([0x30384a, 0x4a5a52, 0x9a9a78], new THREE.Vector3(-0.5, 0.15, -1), 0xffd090);
+scene.environment = envFromSky(rr.renderer, sky);
+scene.background = new THREE.Color(0x232a28);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x3e4438, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), new THREE.MeshStandardMaterial({ color: 0x2e3632, roughness: 1 }));
+back.position.set(0, 4, -4); scene.add(back);
+const key = new THREE.DirectionalLight(0xffe8d0, 2.6); key.position.set(2.5, 4, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0xa0c0ff, 1.6); rim.position.set(-3, 3, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xb8c0d0, 0x3a3224, 0.9));
+const low = new THREE.PointLight(0x9ab8ff, 0, 2, 1.5); scene.add(low);
+// rama de donde cuelgan las muñecas
+const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3, 8), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }));
+branch.rotation.z = Math.PI / 2; branch.position.set(0, 1.25, 0); scene.add(branch);
+
+const J = P.julian(), N = P.nina(), T = [0, 1, 2, 3].map(k => P.turista(k));
+const D = [P.muneca({ seed: 2, hair: 'rubio' }), P.muneca({ seed: 5, hair: 'cafe', missingEye: 1, missingArm: -1, web: 1 }),
+  P.muneca({ seed: 9, hair: 'negro', cracked: true }), P.muneca({ seed: 4, hair: 'ralo', missingLeg: 1, web: 0.4, bonnet: true }),
+  P.muneca({ seed: 7, hair: 'rojizo', missingEye: -1 })];
+const ropes = D.map(() => { const c = P.cordon(0.3); scene.add(c); return c; });
+const all = [J, N, ...T, ...D];
+for (const g of all) scene.add(g.root);
+const hang = (d, x, rope, ry = 0, s = 1) => { d.root.visible = true; d.root.scale.setScalar(s); d.root.rotation.y = ry;
+  d.root.position.set(x, 1.25 - 0.3 - d.hangPoint.y * s, 0); rope.visible = true; rope.position.set(x, 1.25, 0); };
+
+const VIEWS = [
+  ['julian', 0, 4.0, 1.1], ['julian', 0.75, 4.0, 1.1], ['julian_triste', 0.15, 2.1, 1.7], ['julian_miedo', -0.2, 2.1, 1.7],
+  ['viejo', 0.5, 3.6, 1.0], ['nina', Math.PI + 0.35, 2.6, 0.55], ['m0', 0, 1.5, 0.62], ['m1', 0.35, 1.5, 0.62],
+  ['tenebrosa', 0.1, 0.95, 0.8], ['grupo', 0, 2.3, 0.66], ['turistas', 0.2, 4.4, 1.05], ['turistas2', -0.2, 4.4, 1.05],
+];
+const Tt = 1.3;
+window.renderFrame = async (t) => {
+  const i = Math.round(t), [who, ang, dist, ty] = VIEWS[i];
+  for (const g of all) g.root.visible = false; for (const r of ropes) r.visible = false; low.intensity = 0; branch.visible = false;
+  const show = (g, x = 0, z = 0, ry = 0) => { g.root.visible = true; g.root.position.set(x, g.root.position.y, z); g.root.rotation.y = ry; };
+  if (who === 'julian') { show(J); J.pose(idlePose(Tt)); J.face(P.JU_NORMAL); }
+  if (who === 'julian_triste') { show(J); J.pose({ ...idlePose(Tt), headX: 0.12 }); J.face(P.JU_TRISTE); }
+  if (who === 'julian_miedo') { show(J); J.pose(idlePose(Tt)); J.face(P.JU_MIEDO); }
+  if (who === 'viejo') { show(J); J.pose({ ...idlePose(Tt), ...P.VIEJO_POSE }); J.face(P.juViejo(P.JU_CANSADO)); }
+  if (who === 'nina') { show(N); N.pose(idlePose(Tt)); N.face({ brow: 'neutral', mouth: 'flat' }); N.flow(Tt, 0.5); low.intensity = 1.5; low.position.set(0, 0.3, 0.6); }
+  const dolls = who === 'm0' || who === 'm1' || who === 'tenebrosa' || who === 'grupo';
+  if (dolls) branch.visible = true;
+  if (who === 'm0') { hang(D[0], 0, ropes[0], 0, 1.6); D[0].pose({ headZ: 0.12, armL: [0.1, 0.5], armR: [0.3, 0.2] }); D[0].eyes(1); }
+  if (who === 'm1') { hang(D[1], 0, ropes[1], -0.2, 1.6); D[1].pose({ headZ: -0.2, headX: 0.15 }); D[1].eyes(0.8); }
+  if (who === 'tenebrosa') { hang(D[2], 0, ropes[2], 0.6, 1.6); D[2].pose({ headY: -0.62, headX: 0.08, armL: [0.1, 0.3], armR: [0.1, 0.3] }); D[2].eyes(1); D[2].glow(1); D[2].mouth(0.7);
+    low.intensity = 1.2; low.position.set(-0.2, 0.7, 0.4); }
+  if (who === 'grupo') { [3, 4, 1].forEach((k, j) => { hang(D[k], (j - 1) * 0.27, ropes[k], (j - 1) * 0.3, 0.95); D[k].pose({ headZ: (j - 1) * 0.12 }); D[k].eyes([1, 0.6, 1][j]); D[k].glow(0); D[k].mouth(0); }); }
+  if (who === 'turistas') { show(T[0], -0.45, 0, 0.25); show(T[1], 0.45, 0.1, -0.25); for (const g of [T[0], T[1]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } }
+  if (who === 'turistas2') { show(T[2], -0.45, 0, 0.25); show(T[3], 0.45, 0.1, -0.25); for (const g of [T[2], T[3]]) { g.pose(idlePose(Tt)); g.face(P.TU_MIEDO); } T[3].flow(Tt, 0.3); }
+  camera.position.set(Math.sin(ang) * dist, ty + 0.12, Math.cos(ang) * dist); camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
+  rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0.0;
+  scene.updateMatrixWorld(true);
+  rr.composer.render();
+  return rr.renderer.domElement.toDataURL('image/png');
+};
+rr.setup(scene, camera);
+window.sceneReady = Promise.resolve(true);
+</script>
+</body></html>
