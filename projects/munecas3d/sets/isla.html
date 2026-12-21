@@ -46,7 +46,7 @@ const TODS = {
   tarde:    { sky: [0x2a3a70, 0xc0705a, 0xffa850], dir: SUN, sunCol: 0xffb060, light: 0xffb070, I: 3.0, hemi: [0xa8a0c8, 0x6a5a30, 0.85], fog: [0xd09060, 0.0065], water: 0x1c2a1a, moon: 0, night: 0 },
   ocaso:    { sky: [0x141c48, 0x5a3a6a, 0xe0704a], dir: V(-1, 0.02, -0.3).normalize(), sunCol: 0xff8040, light: 0xff8a50, I: 1.4, hemi: [0x6a6aa0, 0x3a2a24, 0.75], fog: [0x6a4a6a, 0.009], water: 0x101a16, moon: 0, night: 0.3 },
   noche:    { sky: [0x050a20, 0x14224c, 0x34466e], dir: MOON, sunCol: 0x8098d8, light: 0xa8c0ff, I: 2.2, hemi: [0x5068b0, 0x182030, 1.0], fog: [0x22304e, 0.014], water: 0x0a1612, moon: 1, night: 1 },
-  amanecer: { sky: [0x6a7a98, 0xc8a8a8, 0xf0c8a0], dir: V(0.9, 0.08, -0.4).normalize(), sunCol: 0xffd0a0, light: 0xffd8b8, I: 1.3, hemi: [0xb8b8c8, 0x5a5a4a, 1.0], fog: [0xc8c0c0, 0.03], water: 0x2a3a34, moon: 0, night: 0.15 },
+  amanecer: { sky: [0x6a7a98, 0xc8a8a8, 0xf0c8a0], dir: V(0.9, 0.08, -0.4).normalize(), sunCol: 0xffd0a0, light: 0xffd8b8, I: 1.3, hemi: [0xb8b8c8, 0x5a5a4a, 1.0], fog: [0xd8c8c0, 0.008], water: 0x2a3a34, moon: 0, night: 0.15 },
   nublado:  { sky: [0x7a8288, 0x9aa0a4, 0xb8bcbc], dir: V(0.2, 0.9, 0.3).normalize(), sunCol: 0x000000, light: 0xe0e4e8, I: 0.9, hemi: [0xc8ccd0, 0x4a4a40, 1.25], fog: [0xa8acae, 0.012], water: 0x26302a, moon: 0, night: 0 },
 };
 const envCache = new Map();
@@ -61,7 +61,7 @@ function setTOD(name) {
   const wu = water.material.uniforms; wu.waterColor.value.set(T.water); wu.sunColor.value.set(name === 'nublado' ? 0x606468 : T.sunCol); wu.sunDirection.value.copy(T.dir);
   wu.distortionScale.value = name === 'nublado' ? 0.8 : 1.4;
   waterFog.visible = name === 'noche' || name === 'amanecer'; waterFog.children.forEach((m, i) => m.material.color.set(name === 'noche' ? 0xa8b8e0 : 0xe8e0dc));
-  waterFog.children.forEach((m, i) => m.material.opacity = (name === 'noche' ? 0.16 : 0.3) * (0.6 + 0.4 * (i % 2)));
+  waterFog.children.forEach((m, i) => m.material.opacity = (name === 'noche' ? 0.16 : 0.1) * (0.6 + 0.4 * (i % 2)));
   fireflies.visible = name === 'noche';
   hutLight.intensity = name === 'noche' ? 3 : name === 'ocaso' ? 1.5 : 0; hutWin.material.emissiveIntensity = name === 'noche' || name === 'ocaso' ? 2.2 : 0;
   if (!envCache.has(name)) envCache.set(name, envFromSky(ctx.renderer, sky));
@@ -345,6 +345,7 @@ function hideAll() {
   for (const o of ALL) o.visible = false; keyL.intensity = 0; fillL.intensity = 0; ghostL.intensity = 0; FAR.light.intensity = 0;
   for (const d of HD) { d.pose(); d.eyes(1); d.glow(0); d.mouth(0); d.root.scale.setScalar(1); }
   JU.face(P.JU_NORMAL); NI.ghost(1);
+  for (const r of RINGS) r.visible = false; DROPS.visible = false; VELA.visible = false; SOMB.visible = false; BASURA.visible = false; JU.hat.visible = true;
 }
 function key(pos, tgt, col, I, ang = 0.5, dist = 16) { keyL.position.copy(pos); keyL.target.position.copy(tgt); keyL.color.set(col); keyL.intensity = I; keyL.angle = ang; keyL.distance = dist; keyL.target.updateMatrixWorld(); }
 function update(t) {
@@ -383,6 +384,49 @@ const PH = B1.a.clone().lerp(B1.b, 0.86);
 const TF = nearestTree(-7.5, -8.1);                                                         // árbol lleno de muñecas
 const T2 = nearestTree(1.0, -8.1), B2 = addBranch(T2, 1.95, Math.PI / 2 - 0.25, 1.3);        // rama donde Don Julián cuelga la muñeca
 const JP = V(B2.b.x + 0.6, GY, B2.b.z + 0.45);                                              // Don Julián (mira al sur, hacia la rama)
+
+// ---------------------------------------------------------------- utilería de las escenas 3–9
+// ondas en el agua (anillos que se abren) y salpicadura
+const ringM = new THREE.MeshBasicMaterial({ color: 0xdfe8e0, transparent: true, opacity: 0.3, depthWrite: false });
+const RINGS = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 48), ringM.clone()); m.rotation.x = -Math.PI / 2; scene.add(m); return m; });
+function ondas(p, t0, t, sz = 1.2) { RINGS.forEach((m, i) => { const a = t - t0 - i * 0.35; if (a < 0) return; const k = (a % 2.4) / 2.4;
+  m.visible = true; m.position.set(p.x, WY + 0.02, p.z); m.scale.setScalar(0.05 + k * sz); m.material.opacity = 0.3 * (1 - k); }); }
+const DROPS = new THREE.InstancedMesh(new THREE.SphereGeometry(0.016, 6, 4), new THREE.MeshStandardMaterial({ color: 0xe8f0f0, roughness: 0.1, transparent: true, opacity: 0.6 }), 90); scene.add(DROPS);
+const DV = Array.from({ length: 90 }, (_, i) => { const r = rng(500 + i); const a = r() * 6.3, h = 0.6 + r() * 0.9; return [Math.cos(a) * h * 0.9, 2.2 + r() * 2.6, Math.sin(a) * h * 0.9, 0.6 + r() * 1.4]; });
+function salpica(p, t0, t, k = 1) { const a = t - t0; if (a < 0 || a > 1.2) return; DROPS.visible = true; const m4 = new THREE.Matrix4();
+  DV.forEach(([vx, vy, vz, s], i) => { const y = p.y + vy * a * k - 4.9 * a * a; m4.compose(V(p.x + vx * a * k, Math.max(-1, y), p.z + vz * a * k), new THREE.Quaternion(), V(s, s, s).multiplyScalar(y > WY ? 1 : 0.001)); DROPS.setMatrixAt(i, m4); });
+  DROPS.instanceMatrix.needsUpdate = true; }
+// gotas que escurren (de la muñeca recién sacada del agua)
+function escurre(p, t) { DROPS.visible = true; const m4 = new THREE.Matrix4();
+  DV.forEach(([vx, vy, vz, s], i) => { if (i > 24) { m4.makeScale(0, 0, 0); DROPS.setMatrixAt(i, m4); return; } const ph = ((t * 1.3 + i * 0.37) % 1);
+    m4.compose(V(p.x + vx * 0.08, p.y - ph * 1.0, p.z + vz * 0.08), new THREE.Quaternion(), V(0.5, 0.9, 0.5)); DROPS.setMatrixAt(i, m4); });
+  DROPS.instanceMatrix.needsUpdate = true; }
+// vela encendida (ofrenda)
+const VELA = new THREE.Group(); scene.add(VELA);
+{ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.038, 0.2, 14), new THREE.MeshPhysicalMaterial({ color: 0xf4ecd8, roughness: 0.5, transmission: 0.2, thickness: 0.05 })); c.position.y = 0.1; VELA.add(c);
+  const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.02, 16), mat(0x8a6a3a)); pl.position.y = 0.01; VELA.add(pl);
+  const fl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd080 })); fl.scale.set(1, 2.2, 1); fl.position.y = 0.235; VELA.add(fl); VELA.flame = fl;
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: 0xffa040, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.set(0.5, 0.6, 1); gl.position.y = 0.24; VELA.add(gl);
+  VELA.light = new THREE.PointLight(0xffa040, 0, 4, 1.6); VELA.light.position.y = 0.3; VELA.add(VELA.light); }
+function vela(p, t, I = 2.5) { VELA.visible = true; VELA.position.copy(p); VELA.light.intensity = I * (0.9 + 0.1 * Math.sin(t * 17) * Math.sin(t * 7.3)); VELA.flame.scale.set(1, 2.2 + 0.25 * Math.sin(t * 13), 1); }
+// el sombrero de palma de Don Julián, flotando (2001)
+const SOMB = JU.hat.clone(true); scene.add(SOMB);
+// montón de basura (bolsas, cajas, botellas)
+const BASURA = new THREE.Group(); scene.add(BASURA);
+{ const r = rng(77); for (let i = 0; i < 16; i++) { const s = 0.18 + r() * 0.22; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), mat([0x1a1a1e, 0x2a3a2a, 0x3a3020, 0x6a6a6a][i % 4], { roughness: 0.4, flatShading: true }));
+    b.position.set((r() - 0.5) * 1.1, s * 0.7 + (i > 9 ? 0.25 : 0), (r() - 0.5) * 0.8); b.scale.set(1, 0.75, 1); b.castShadow = true; BASURA.add(b); }
+  for (let i = 0; i < 6; i++) { const b = box(0.25 + r() * 0.2, 0.18, 0.2 + r() * 0.15, mat(0x9a7a4a, { roughness: 0.9 }), (r() - 0.5) * 1.2, 0.1, (r() - 0.5) * 0.9); b.rotation.y = r() * 3; BASURA.add(b); }
+  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 8), new THREE.MeshPhysicalMaterial({ color: [0x3a7a3a, 0x8a5a2a, 0xd8e0e0][i % 3], roughness: 0.15, transmission: 0.5, thickness: 0.05 }));
+    b.position.set((r() - 0.5) * 1.3, 0.05, (r() - 0.5) * 1.0); b.rotation.z = Math.PI / 2; b.rotation.y = r() * 3; BASURA.add(b); } }
+// turistas sentados en una trajinera (banca del lado -z, mirando hacia +z local)
+const SEAT = (t) => ({ ...idlePose(t, 0.3), bob: 0, legL: [1.5, 0.08, 1.45], legR: [1.5, 0.08, 1.45], armL: [0.55, 0.12, 0.9, 0], armR: [0.55, 0.12, 0.9, 0] });
+function turistas(i, x, z, ry, t, { face = P.TU_MIEDO, pose = null, scared = 0 } = {}) { traj(i, x, z, ry, t); const g = TRAJ[i]; g.updateMatrixWorld(true);
+  TU.forEach((tu, k) => { const lp = g.localToWorld(V(-1.8 + k * 1.1, -0.32, -0.85)); tu.root.visible = true; tu.root.position.copy(lp); tu.root.rotation.set(0, ry, 0);
+    const sh = scared * Math.sin(t * 30 + k) * 0.015;
+    tu.pose({ ...SEAT(t + k), ...(pose ? pose(k) : {}), side: sh }); tu.face({ ...face, look: [(k < 2 ? 0.15 : -0.15), 0.1], blink: blinkAt(t, k) }); }); }
+// Don Julián de mediana edad (1970) y canoso (1990+)
+const juEdad = (f, k) => ({ ...f, mustacheCol: k > 0.8 ? '#f0ece4' : k > 0.4 ? '#c8c2b8' : '#8a847a', age: Math.max(f.age ?? 0.35, k) });
+const RAMAS_S = BR.filter(b => b.a.z < -5).sort((a, b) => a.a.x - b.a.x);       // ramas cerca de la orilla sur
 const cams = {
   // VERSIÓN TENEBROSA: la muñeca gira la cabeza hacia la cámara, le brillan los ojos y abre la boca
   m01: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(PH);
@@ -427,6 +471,198 @@ const cams = {
   m07: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-6, 0, -17));
       traj(0, lerp(-15, -8.5, u), -15.0, 0.08, t); traj(2, lerp(-34, -30, u), -19.5, 0, t); },
     cam: (u) => ({ pos: [lerp(3.5, 2.8, u), 1.7, -11.6], tgt: [lerp(-10, -7, u), 1.3, -15.6], fov: 46, focus: lerp(17, 11, u), ap: 0.008, hand: 0.015 }) },
+
+  // 2. contraluz del atardecer entre los ahuejotes; lirios en primer plano
+  m08: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-8, 0, -12)); traj(2, lerp(-36, -33, u), -19, 0, t); },
+    cam: (u) => ({ pos: [lerp(-2.4, -3.2, u), 0.65, -14.6], tgt: [-40, 3.0, lerp(-21, -19, u)], fov: 50, focus: 3, ap: 0.012, hand: 0.01 }) },
+  // Don Julián en su canoa (medio cuerpo, 3/4)
+  m09: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); const x = lerp(-16, -14.8, u); aimSun(V(x, 0, -15));
+      enCanoa(x, -15, Math.PI / 2, t, { face: { ...P.JU_CANSADO, look: [0.2, 0], blink: blinkAt(t, 3) } });
+      key(V(x + 3, 3, -12), V(x - 1, 1.4, -15), 0xffd0a0, 3, 0.5); },
+    cam: (u) => { const x = lerp(-16, -14.8, u); return { pos: [x + 1.6, 1.45, -13.2], tgt: [x - 1, 1.3, -15], fov: 40, focus: 2.9, ap: 0.012, hand: 0.01 }; } },
+  // travelling lateral: rema solo por el canal; la isla detrás
+  m10: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); const x = lerp(-11.5, -9.6, u); aimSun(V(x, 0, -14));
+      enCanoa(x, -14.2, Math.PI / 2, t, { face: P.JU_CANSADO }); },
+    cam: (u) => { const x = lerp(-11.5, -9.6, u); return { pos: [x - 0.6, 1.25, -18.4], tgt: [x - 0.6, 1.25, -14.2], fov: 46, focus: 4.2, ap: 0.01, hand: 0.012 }; } },
+  // la pequeña isla con su choza se acerca (por encima del hombro)
+  m11: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(HUT); const z = lerp(-12.4, -11.6, u);
+      enCanoa(3.4, z, 0.05, t, { face: P.JU_NORMAL }); },
+    cam: (u) => ({ pos: [1.7, 2.0, lerp(-15.8, -14.9, u)], tgt: [4.6, 1.5, 2.5], fov: 44, focus: 8, ap: 0.006, hand: 0.012 }) },
+  // toma aérea: la isla rodeada de canales
+  m12: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(0, 0, 0)); enCanoa(lerp(-2, 0, u), -11.5, Math.PI / 2, t, { face: P.JU_NORMAL }); traj(1, lerp(30, 26, u), -18, Math.PI, t); },
+    cam: (u) => ({ pos: [lerp(12, 9, u), lerp(42, 38, u), lerp(-24, -21, u)], tgt: [1, 0, -1], fov: 46, focus: 40, ap: 0, hand: 0.02 }) },
+  // 3. rema entre los lirios
+  m13: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); const x = lerp(-9.6, -8.3, u); aimSun(V(x, 0, -11.5));
+      enCanoa(x, -11.5, Math.PI / 2, t, { face: P.JU_NORMAL }); },
+    cam: (u) => { const x = lerp(-9.6, -8.3, u); return { pos: [x + 3.6, 0.7, -13.0], tgt: [x - 1, 1.15, -11.6], fov: 42, focus: 4.6, ap: 0.012, hand: 0.01 }; } },
+  // se detiene asustado mirando el agua (NO se ve a la niña: sólo su reacción)
+  m14: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-7.2, 0, -11.5)); const k = ease(t, 15.4, 15.9);
+      enCanoa(-7.2, -11.5, Math.PI / 2, t, { row: 1 - k, face: { ...P.JU_MIEDO, look: [0.3, -0.5] }, pose: { headX: lerp(0.05, 0.38, k), headY: lerp(0, 0.5, k), lean: lerp(0.12, 0.25, k) } });
+      key(V(-5, 2.5, -13.5), V(-8.2, 1.4, -11.5), 0xffd0a0, 4, 0.5); },
+    cam: (u) => ({ pos: [lerp(-6.0, -6.3, u), 1.25, lerp(-13.3, -13.0, u)], tgt: [-8.2, 1.45, -11.6], fov: 40, focus: 2.1, ap: 0.014, hand: 0.008 }) },
+  // el agua y los lirios se mueven, nada más
+  m15: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-7.2, 0, -12.6)); canoa.visible = true; canoa.position.set(-7.2, WY, -11.5); canoa.rotation.set(0, 0, 0);
+      ondas(V(-7.3, 0, -12.9), 16.2, t, 1.6); },
+    cam: (u) => ({ pos: [-7.7, lerp(1.6, 1.5, u), -11.55], tgt: [-7.3, 0, -12.9], fov: 42, focus: 1.8, ap: 0.012, hand: 0.006 }) },
+  // se lanza al agua desde la canoa
+  m16: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-8, 0, -12)); const k = ease(t, 18.5, 19.25);
+      canoa.visible = true; canoa.position.set(-7.2, WY + 0.03 * Math.sin(t * 9) * k, -11.5); canoa.rotation.set(0, 0, 0.04 * k);
+      julian(-8.2, lerp(-11.5, -13.0, k), Math.PI, { ...idlePose(t, 0.4), lean: lerp(0.15, 1.35, k), armL: [lerp(0.6, 2.9, k), 0.15, 0.1, 0], armR: [lerp(0.6, 2.9, k), 0.15, 0.1, 0],
+        legL: [lerp(0, -0.3, k), 0.05, lerp(0, 0.4, k)], legR: [lerp(0, -0.3, k), 0.05, lerp(0, 0.4, k)], headX: lerp(0.3, -0.2, k) }, { ...P.JU_MIEDO, brow: 'worried', mouth: 'o' }, WY + 0.12 + Math.sin(Math.PI * k) * 0.45 - k * k * 0.6);
+      if (k > 0.9) salpica(V(-8.2, 0, -13.1), 19.2, t, 0.7); },
+    cam: (u) => ({ pos: [lerp(-3.6, -3.8, u), 1.2, -12.4], tgt: [-8.2, 0.9, -12.3], fov: 54, focus: 3.2, ap: 0.01, hand: 0.02 }) },
+  // chapuzón entre los lirios; ondas
+  m17: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-8, 0, -12)); canoa.visible = true; canoa.position.set(-7.2, WY + 0.02 * Math.sin(t * 7), -11.5); canoa.rotation.set(0, 0, 0.03 * Math.sin(t * 5));
+      salpica(V(-8.2, 0, -13.1), 19.25, t, 1); ondas(V(-8.2, 0, -13.1), 19.3, t, 2.2); },
+    cam: (u) => ({ pos: [-6.0, 0.55, lerp(-15.0, -14.8, u)], tgt: [-8.2, 0.55, -13.0], fov: 46, focus: 2.9, ap: 0.012, hand: 0.02 }) },
+  // sentado en la orilla, empapado, con la cabeza entre las manos
+  m18: { char: true, update(u, t) { setTOD('ocaso'); crowd.setEra(-1); const x = T1.x + 1.65; aimSun(V(x, 0, -8));
+      julian(x, -7.95, Math.PI, { ...idlePose(t, 0.3), bob: 0, lean: 0.4 + 0.03 * Math.sin(t * 3.1), legL: [1.6, 0.22, 1.95], legR: [1.6, 0.22, 1.95], armL: [1.45, 0.42, 1.95, 0], armR: [1.45, 0.42, 1.95, 0], headX: 0.22 },
+        { ...P.JU_LLANTO, look: [0, -0.3] }, GY - 0.72); JU.hat.visible = false;
+      escurre(V(x, GY + 0.95, -8.5), t); key(V(x + 1.4, GY + 2.2, -10.5), V(x, GY + 0.6, -8), 0xffb890, 5, 0.5); },
+    cam: (u) => { const x = T1.x + 1.65; return { pos: [x + lerp(0.6, 0.4, u), GY + 0.45, -10.0], tgt: [x, GY + 0.55, -8.0], fov: 48, focus: 2.2, ap: 0.012, hand: 0.008 }; } },
+  // 4. días después: el canal en calma
+  m19: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-6, 0, -12)); },
+    cam: (u) => ({ pos: [lerp(-15, -14, u), 0.7, -16.5], tgt: [lerp(-3, -1, u), 0.9, -10.5], fov: 46, focus: 9, ap: 0.006, hand: 0.01 }) },
+  // una muñeca flotando entre los lirios
+  m20: { update(u, t) { setTOD('tarde'); crowd.setEra(-1); const p = V(-5.0, WY + 0.035 + 0.01 * Math.sin(t * 1.6), -13.5); aimSun(p);
+      const d = HD[1]; d.root.visible = true; d.root.position.copy(p); d.root.rotation.set(-Math.PI / 2 + 0.05 * Math.sin(t), 0.4 + 0.05 * Math.sin(t * 0.7), 0); d.pose({ headZ: 0.2, armL: [0.2, 0.5], armR: [0.1, 0.4] });
+      ondas(p, 21.9, t, 0.8); key(V(-5.6, 2, -13.4), p, 0xffe0b0, 3, 0.5); },
+    cam: (u) => ({ pos: [-5.0 + lerp(0.25, 0.15, u), lerp(0.95, 0.8, u), -13.5 + lerp(0.7, 0.6, u)], tgt: [-5.0, 0.02, -13.58], fov: 40, focus: 0.95, ap: 0.02, hand: 0.006 }) },
+  // Don Julián la ve desde su canoa (la muñeca en primer plano, desenfocada)
+  m21: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-4.5, 0, -12.3));
+      enCanoa(-3.0, -13.2, -Math.PI / 2, t, { row: 0, face: { ...P.JU_MIEDO, mouth: 'flat', brow: 'sad', look: [0, -0.4] }, pose: { headX: 0.3, lean: 0.2 } });
+      const d = HD[1]; d.root.visible = true; d.root.position.set(-5.0, WY + 0.035, -13.5); d.root.rotation.set(-Math.PI / 2, 0.4, 0); d.pose({ headZ: 0.2, armL: [0.2, 0.5], armR: [0.1, 0.4] });
+      key(V(-0.5, 2.6, -15), V(-2.0, 1.4, -13.2), 0xffd0a0, 4, 0.5); },
+    cam: (u) => ({ pos: [-5.7, 0.55, lerp(-13.85, -13.8, u)], tgt: [-2.0, 1.35, -13.2], fov: 36, focus: 3.7, ap: 0.014, hand: 0.008 }) },
+  // la saca del agua con cuidado
+  m22: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); aimSun(V(-7, 0, -12)); const k = ease(t, 25.0, 26.2);
+      canoa.visible = true; canoa.position.set(-5.0, WY, -12.75); canoa.rotation.set(0, 0, -0.05 * (1 - k));
+      julian(-5.8, -12.75, Math.PI * 0.85, { ...idlePose(t, 0.3), lean: lerp(0.6, 0.2, k), bob: lerp(-0.3, -0.1, k), legL: [lerp(0.9, 0.4, k), 0.1, lerp(1.6, 0.8, k)], legR: [lerp(0.9, 0.4, k), 0.1, lerp(1.6, 0.8, k)],
+        armL: [lerp(1.3, 1.1, k), 0.05, lerp(0.2, 0.9, k), 0], armR: [lerp(1.3, 1.1, k), 0.05, lerp(0.2, 0.9, k), 0], headX: lerp(0.25, 0.05, k) }, { ...P.JU_TRISTE, look: [0, -0.5] }, WY + 0.12);
+      const h = JU.handPos(-1).lerp(JU.handPos(1), 0.5); const d = HD[1]; d.root.visible = true;
+      d.root.position.set(h.x, Math.max(WY + 0.035, h.y - 0.05), h.z); d.root.rotation.set(lerp(-Math.PI / 2, -0.25, k), Math.PI * 0.85, 0); d.pose({ headZ: 0.15 * k, armL: [0.1, 0.2], armR: [0.1, 0.2] });
+      if (k > 0.2) escurre(V(h.x, h.y - 0.2, h.z), t); ondas(V(-5.7, 0, -13.4), 24.9, t, 1.0);
+      key(V(-4, 2.5, -15.5), V(-5.8, 1, -13), 0xffd0a0, 4, 0.5); },
+    cam: (u) => ({ pos: [lerp(-4.3, -4.45, u), 0.75, -14.9], tgt: [-5.75, lerp(0.85, 1.0, u), -13.0], fov: 42, focus: 2.5, ap: 0.012, hand: 0.01 }) },
+  // la cuelga de un ahuejote
+  m23: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(-1); const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); aimSun(J3);
+      julian(J3.x, J3.z, lerp(3.38, 3.52, u), { ...idlePose(t, 0.4), armL: [2.05, 0.35, 0.3, 0], armR: [1.95, -0.1, 0.45, 0], headX: -0.18, headY: 0.1, lean: 0.02 }, { ...P.JU_TRISTE, look: [0.2, 0.6] });
+      hang(1, B2.b, 0.2 + 0.1 * ease(t, 26.5, 27.3), 0.6, 1, 0.4, t); },
+    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + lerp(1.0, 0.9, u), GY + lerp(1.3, 1.4, u), J3.z - lerp(2.35, 2.2, u)], tgt: [J3.x - 0.1, GY + 1.5, J3.z - 0.2], fov: 55, focus: 2.5, ap: 0.012, hand: 0.01 }; } },
+  // una vela encendida debajo de la muñeca: la ofrenda
+  m24: { update(u, t) { setTOD('ocaso'); crowd.setEra(-1); aimSun(B2.b); hang(1, B2.b, 0.3, 0.6, 1, 0.4, t);
+      vela(V(B2.b.x + 0.05, H(B2.b.x, B2.b.z) + 0.0, B2.b.z), t, 3.0); key(V(B2.b.x + 1, GY + 0.4, B2.b.z - 1), V(B2.b.x, GY + 1.6, B2.b.z), 0xffa060, 2.5, 0.6); },
+    cam: (u) => ({ pos: [B2.b.x + 0.75, GY + lerp(0.35, 0.5, u), B2.b.z - lerp(1.55, 1.4, u)], tgt: [B2.b.x, GY + 1.05, B2.b.z], fov: 58, focus: 1.6, ap: 0.012, hand: 0.006 }) },
+  // 5. la choza de noche: luna, niebla y luciérnagas
+  m25: { update(u, t) { setTOD('noche'); crowd.setEra(-1); aimSun(HUT); hang(1, B2.b, 0.3, 0.6, 1, 0.4, t); },
+    cam: (u) => ({ pos: [lerp(-1.4, -1.0, u), 1.7, lerp(-5.6, -5.2, u)], tgt: [3.9, 1.5, 1.8], fov: 50, focus: 6.5, ap: 0.008, hand: 0.01 }) },
+  // 6. "así que colgó otra muñeca" (1950)
+  m31: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(0.04); const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); aimSun(J3);
+      julian(J3.x, J3.z, 3.45, { ...idlePose(t, 0.4), armL: [2.05, 0.35, 0.3, 0], armR: [1.95, -0.1, 0.45, 0], headX: -0.18, headY: 0.1 }, { ...P.JU_CANSADO, look: [0.2, 0.6] });
+      hang(5, B2.b, 0.12 + 0.18 * ease(t, 35.2, 35.6), 0.3, 1, 0.8, t); hang(1, B2.a.clone().lerp(B2.b, 0.4), 0.35, 1.2, 1, 0.3, t); },
+    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + 0.8, GY + 1.4, J3.z - lerp(1.95, 1.8, u)], tgt: [J3.x - 0.12, GY + 1.6, J3.z - 0.2], fov: 50, focus: 2.0, ap: 0.014, hand: 0.01 }; } },
+  // otra
+  m32: { update(u, t) { setTOD('tarde'); crowd.setEra(0.2); const b = RAMAS_S[2], p = b.a.clone().lerp(b.b, 0.75); aimSun(p);
+      const k = ease(t, 35.8, 36.1); hang(6, p, 0.02 + 0.3 * k + 0.03 * Math.sin((t - 35.8) * 12) * Math.exp(-(t - 35.8) * 4), Math.PI + 0.2, 1, 1.5, t); },
+    cam: (u) => { const b = RAMAS_S[2], p = b.a.clone().lerp(b.b, 0.75); return { pos: [p.x + 0.25, p.y - 0.45, p.z - 0.85], tgt: [p.x, p.y - 0.5, p.z], fov: 42, focus: 0.9, ap: 0.02, hand: 0.008 }; } },
+  // y otra
+  m33: { update(u, t) { setTOD('tarde'); crowd.setEra(0.35); const b = RAMAS_S[5], p = b.a.clone().lerp(b.b, 0.7); aimSun(p);
+      const k = ease(t, 37.0, 37.25); hang(7, p, 0.02 + 0.28 * k + 0.03 * Math.sin((t - 37) * 12) * Math.exp(-(t - 37) * 4), Math.PI - 0.3, 1, 1.5, t); },
+    cam: (u) => { const b = RAMAS_S[5], p = b.a.clone().lerp(b.b, 0.7); return { pos: [p.x - 0.3, p.y - 0.42, p.z - 0.8], tgt: [p.x, p.y - 0.5, p.z], fov: 42, focus: 0.9, ap: 0.02, hand: 0.008 }; } },
+  // y otra (1970): los árboles se llenan
+  m34: { update(u, t) { setTOD('tarde'); crowd.setEra(lerp(0.45, 0.55, u)); aimSun(V(-2, 0, -8)); const b = RAMAS_S[8], p = b.a.clone().lerp(b.b, 0.7);
+      hang(2, p, 0.02 + 0.3 * ease(t, 37.8, 38.05), 0.5, 1, 1.2, t); },
+    cam: (u) => ({ pos: [lerp(7.5, 6.5, u), 1.6, -12.4], tgt: [-9, 2.2, -8], fov: 46, focus: 9, ap: 0.006, hand: 0.01 }) },
+  // la sacaba de los canales (más viejo)
+  m35: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(0.6); aimSun(V(5, 0, -12)); const k = ease(t, 38.6, 39.25);
+      canoa.visible = true; canoa.position.set(6.6, WY, -12.6); canoa.rotation.set(0, Math.PI, 0);
+      julian(7.4, -12.6, Math.PI * 0.9, { ...idlePose(t, 0.3), lean: lerp(0.6, 0.2, k), bob: lerp(-0.3, -0.1, k), legL: [lerp(0.9, 0.4, k), 0.1, lerp(1.6, 0.8, k)], legR: [lerp(0.9, 0.4, k), 0.1, lerp(1.6, 0.8, k)],
+        armL: [lerp(1.3, 1.1, k), 0.05, lerp(0.2, 0.9, k), 0], armR: [lerp(1.3, 1.1, k), 0.05, lerp(0.2, 0.9, k), 0], headX: lerp(0.25, 0.05, k) }, juEdad({ ...P.JU_CANSADO, look: [0, -0.5] }, 0.6), WY + 0.12);
+      const h = JU.handPos(-1).lerp(JU.handPos(1), 0.5); const d = HD[6]; d.root.visible = true;
+      d.root.position.set(h.x, Math.max(WY + 0.035, h.y - 0.05), h.z); d.root.rotation.set(lerp(-Math.PI / 2, -0.25, k), Math.PI * 0.9, 0); d.pose({ armL: [0.1, 0.2], armR: [0.1, 0.2] });
+      if (k > 0.2) escurre(V(h.x, h.y - 0.2, h.z), t); ondas(V(7.3, 0, -13.3), 38.5, t, 1.0); key(V(9, 2.5, -15), V(7.4, 1, -12.8), 0xffd0a0, 4, 0.5); },
+    cam: (u) => ({ pos: [lerp(8.8, 8.95, u), 0.75, -14.75], tgt: [7.35, lerp(0.85, 1.0, u), -12.9], fov: 42, focus: 2.6, ap: 0.012, hand: 0.01 }) },
+  // canoa con muñecas rescatadas
+  m36: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(0.62); const x = lerp(1.0, 1.8, u); aimSun(V(x, 0, -12));
+      enCanoa(x, -12.2, Math.PI / 2, t, { face: juEdad(P.JU_CANSADO, 0.65) });
+      [2, 3, 4, 5].forEach((i, j) => { const d = HD[i]; d.root.visible = true; d.root.position.set(x + 0.15 + j * 0.32, WY + 0.2, -12.2 + (j % 2 ? 0.12 : -0.12)); d.root.rotation.set(-Math.PI / 2 + 0.3, Math.PI / 2 + (j - 1.5) * 0.3, (j % 2 ? 0.3 : -0.3)); d.pose({ headZ: (j - 1.5) * 0.2, armL: [0.3, 0.6], armR: [0.2, 0.5] }); }); },
+    cam: (u) => { const x = lerp(1.0, 1.8, u); return { pos: [x + 2.3, 1.15, -14.3], tgt: [x + 0.0, 0.6, -12.2], fov: 46, focus: 3.0, ap: 0.012, hand: 0.01 }; } },
+  // recoge una muñeca de un montón de basura
+  m37: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(0.7); const B = V(-1.8, GY, -5.4); aimSun(B); BASURA.visible = true; BASURA.position.copy(B); BASURA.scale.setScalar(0.75);
+      const k = ease(t, 40.4, 41.1);
+      julian(B.x + 0.85, B.z + 0.35, -Math.PI / 2 - 0.3, { ...idlePose(t, 0.3), lean: lerp(0.85, 0.35, k), armR: [lerp(1.5, 1.1, k), 0.05, lerp(0.3, 1.0, k), 0], armL: [0.4, 0.15, 0.4, 0], headX: lerp(0.45, 0.2, k), legL: [0.3, 0.1, 0.5], legR: [0.3, 0.1, 0.5], bob: -0.08 }, juEdad({ ...P.JU_TRISTE, look: [0, -0.5] }, 0.75));
+      const h = JU.handPos(-1); const d = HD[7]; d.root.visible = true; d.root.position.set(h.x, h.y - 0.04, h.z); d.root.rotation.set(lerp(-1.2, -0.3, k), -Math.PI / 2, 0.3); d.pose({ headZ: 0.4, armL: [0.2, 0.8], armR: [0.1, 0.3] }); },
+    cam: (u) => ({ pos: [-1.8 - lerp(0.75, 0.6, u), GY + 0.6, -5.4 - lerp(1.9, 1.75, u)], tgt: [-1.3, GY + 0.75, -5.15], fov: 50, focus: 2.0, ap: 0.012, hand: 0.01 }) },
+  // ya anciano y encorvado, cuelga otra muñeca (1990)
+  m38: { char: true, update(u, t) { setTOD('tarde'); crowd.setEra(0.86); const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); aimSun(J3);
+      julian(J3.x, J3.z, 3.45, { ...idlePose(t, 0.3), ...P.VIEJO_POSE, armL: [1.9, 0.35, 0.4, 0], armR: [1.8, -0.1, 0.5, 0], headX: -0.05 }, P.juViejo({ ...P.JU_CANSADO, look: [0.2, 0.5] }));
+      hang(3, B2.b, 0.3, 0.5, 1, 0.3, t); },
+    cam: (u) => { const J3 = V(B2.b.x + 0.42, GY, B2.b.z + 0.22); return { pos: [J3.x + lerp(1.0, 0.9, u), GY + 1.3, J3.z - lerp(2.3, 2.15, u)], tgt: [J3.x - 0.1, GY + 1.4, J3.z - 0.2], fov: 55, focus: 2.5, ap: 0.012, hand: 0.01 }; } },
+  // los árboles llenos de muñecas (grúa)
+  m39: { update(u, t) { setTOD('tarde'); crowd.setEra(1); aimSun(V(-4, 0, -8)); },
+    cam: (u) => ({ pos: [lerp(1.5, 0.5, u), lerp(1.6, 5.2, u), lerp(-13.5, -14.5, u)], tgt: [-5, lerp(2.2, 1.6, u), -7.5], fov: 50, focus: 8, ap: 0.006, hand: 0.01 }) },
+  // 7. 2001: el canal en calma al amanecer, con niebla
+  m40: { update(u, t) { setTOD('amanecer'); crowd.setEra(1); aimSun(V(0, 0, -14)); },
+    cam: (u) => ({ pos: [lerp(-15, -14, u), 0.65, -17.5], tgt: [10, 1.2, -13], fov: 48, focus: 10, ap: 0.006, hand: 0.008 }) },
+  // su sombrero de palma flotando entre los lirios
+  m41: { update(u, t) { setTOD('amanecer'); crowd.setEra(1); const p = V(-5.0, WY + 0.06 + 0.01 * Math.sin(t * 1.4), -13.6); aimSun(p);
+      SOMB.visible = true; SOMB.position.copy(p); SOMB.rotation.set(0.12 + 0.04 * Math.sin(t), t * 0.05, 0.08); SOMB.scale.setScalar(1); ondas(p, 43.5, t, 0.9);
+      key(V(-5, 2, -13.5), p, 0xffe0c0, 3, 0.5); },
+    cam: (u) => ({ pos: [-5.0 + lerp(0.5, 0.4, u), lerp(1.05, 0.9, u), -13.6 - lerp(0.95, 0.8, u)], tgt: [-5.0, 0.05, -13.55], fov: 42, focus: 1.1, ap: 0.016, hand: 0.006 }) },
+  // las muñecas de la orilla, todas mirando hacia el agua (de espaldas)
+  m42: { update(u, t) { setTOD('amanecer'); crowd.setEra(1); aimSun(V(-8, 0, -10));
+      for (let i = 0; i < 8; i++) hang(i, V(-11.2 + i * 0.85, GY + 1.03, -7.2), 0.04 + (i % 3) * 0.05, Math.PI + (i - 3.5) * 0.04, 0.95, 0.2, t); },
+    cam: (u) => ({ pos: [lerp(-6.3, -6.5, u), GY + 1.3, lerp(-5.2, -5.4, u)], tgt: [-8.6, GY + 0.3, -11], fov: 56, focus: 2.4, ap: 0.012, hand: 0.006 }) },
+  // fila de muñecas que miran el canal (perfil), donde apareció la niña
+  m43: { update(u, t) { setTOD('amanecer'); crowd.setEra(1); aimSun(V(-8, 0, -10));
+      for (let i = 0; i < 8; i++) hang(i, V(-11.2 + i * 0.85, GY + 1.03, -7.2), 0.04 + (i % 3) * 0.05, Math.PI + (i - 3.5) * 0.04, 0.95, 0.2, t); },
+    cam: (u) => ({ pos: [lerp(-3.7, -4.0, u), GY + 1.05, -6.55], tgt: [-11, GY + 0.6, -7.7], fov: 44, focus: 2.0, ap: 0.006, hand: 0.006 }) },
+  // 8. presente, día nublado: la trajinera con turistas llega a la isla
+  m44: { char: true, update(u, t) { setTOD('nublado'); crowd.setEra(1); aimSun(V(-8, 0, -11));
+      turistas(0, lerp(-15, -10.5, u), -12.2, 0, t, { face: { brow: 'raised', mouth: 'flat' } }); hang(0, PH, 0.25, Math.PI + 0.3, 1, 0.3, t); hang(2, PH.clone().add(V(0.55, 0.15, 0.3)), 0.35, Math.PI - 0.3, 1, 0.3, t); },
+    cam: (u) => ({ pos: [T1.x + 1.6, GY + 0.95, -8.95], tgt: [-10.5, 0.9, -12.2], fov: 48, focus: lerp(9, 7, u), ap: 0.008, hand: 0.01 }) },
+  // primeros planos de muñecas deterioradas (una por toma): sin ojo · sin brazo · con telarañas
+  m45: { update(u, t) { setTOD('nublado'); crowd.setEra(1); const p = RAMAS_S[3].a.clone().lerp(RAMAS_S[3].b, 0.7); aimSun(p); const d = hang(7, p, 0.2, Math.PI, 1, 0.3, t); d.pose({ headZ: 0.25, headX: 0.1 }); },
+    cam: (u) => { const p = RAMAS_S[3].a.clone().lerp(RAMAS_S[3].b, 0.7); return { pos: [p.x + 0.06, p.y - 0.36, p.z - lerp(0.62, 0.48, u)], tgt: [p.x, p.y - 0.37, p.z], fov: 36, focus: lerp(0.55, 0.42, u), ap: 0.025, hand: 0.004 }; } },
+  m46: { update(u, t) { setTOD('nublado'); crowd.setEra(1); const p = RAMAS_S[6].a.clone().lerp(RAMAS_S[6].b, 0.7); aimSun(p); const d = hang(3, p, 0.2, Math.PI + 0.2, 1, 0.3, t); d.pose({ headZ: -0.2, armL: [0.1, 0.4] }); },
+    cam: (u) => { const p = RAMAS_S[6].a.clone().lerp(RAMAS_S[6].b, 0.7); return { pos: [p.x - 0.12, p.y - 0.42, p.z - lerp(0.85, 0.7, u)], tgt: [p.x, p.y - 0.46, p.z], fov: 40, focus: lerp(0.85, 0.7, u), ap: 0.02, hand: 0.004 }; } },
+  m47: { update(u, t) { setTOD('nublado'); crowd.setEra(1); const p = RAMAS_S[9].a.clone().lerp(RAMAS_S[9].b, 0.7); aimSun(p); const d = hang(4, p, 0.15, Math.PI - 0.2, 1, 0.3, t); d.pose({ headZ: 0.3, headX: 0.15 }); },
+    cam: (u) => { const p = RAMAS_S[9].a.clone().lerp(RAMAS_S[9].b, 0.7); return { pos: [p.x + lerp(0.25, 0.1, u), p.y - 0.3, p.z - lerp(0.7, 0.55, u)], tgt: [p.x, p.y - 0.33, p.z], fov: 38, focus: lerp(0.72, 0.56, u), ap: 0.022, hand: 0.004 }; } },
+  // los turistas en la trajinera, con caras de miedo
+  m48: { char: true, update(u, t) { setTOD('nublado'); crowd.setEra(1); aimSun(V(-8, 0, -11.6)); turistas(0, -8.6, -11.8, 0, t, { scared: 0.5 }); },
+    cam: (u) => ({ pos: [lerp(-8.65, -8.8, u), 1.35, -9.75], tgt: [-8.75, 1.0, -12.6], fov: 60, focus: 2.6, ap: 0.01, hand: 0.01 }) },
+  // de noche: las muñecas colgadas en la niebla
+  m49: { update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(V(-4, 0, -8)); key(V(-1, 4, -12), V(-5, 2, -8), 0xb8ccff, 10, 0.6, 20); },
+    cam: (u) => ({ pos: [lerp(-0.5, -1.2, u), 1.6, -11.2], tgt: [-6, 2.1, -8], fov: 50, focus: 4.5, ap: 0.006, hand: 0.01 }) },
+  // varias muñecas juntas: susurran
+  m50: { update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(PH);
+      [[0, 0, 0, 0], [2, 0.32, 0.08, 0.05], [5, -0.3, 0.12, 0.08], [6, 0.12, 0.3, 0.25]].forEach(([i, dx, dy, dz], j) => { const d = hang(i, PH.clone().add(V(dx, dy, dz)), 0.25 + dy * 0.3, Math.PI + 0.2 * (j - 1.5), 0.95, 0.3, t);
+        d.pose({ headZ: (j - 1.5) * 0.25, headY: (j % 2 ? 0.5 : -0.5) }); d.mouth(0.12 + 0.12 * Math.max(0, Math.sin(t * 11 + j * 2))); d.glow(0.15); });
+      key(PH.clone().add(V(0.4, 0.4, -1.2)), PH.clone().add(V(0, -0.4, 0)), 0xb8ccff, 8, 0.4); },
+    cam: (u) => ({ pos: [PH.x + lerp(-0.1, 0.0, u), PH.y - 0.3, PH.z - lerp(1.15, 0.95, u)], tgt: [PH.x, PH.y - 0.38, PH.z], fov: 42, focus: lerp(1.1, 0.95, u), ap: 0.02, hand: 0.006 }) },
+  // VERSIÓN TENEBROSA: varias muñecas giran la cabeza a la vez hacia los turistas
+  m51: { update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(PH); const k = ease(t, MK.mueven - 0.04, MK.mueven + 0.22);
+      [[0, 0, 0, 0, 1.1], [2, 0.42, 0.1, 0.1, -1.2], [5, -0.4, 0.15, 0.1, 1.3], [6, 0.18, 0.38, 0.3, -1.0], [7, -0.22, 0.42, 0.35, 1.2]].forEach(([i, dx, dy, dz, hy], j) => {
+        const d = hang(i, PH.clone().add(V(dx, dy, dz)), 0.25 + dy * 0.3, Math.PI, 0.95, 0.2, t); d.pose({ headY: lerp(hy, 0, k), headZ: lerp(0.3, 0.05, k) * (j % 2 ? -1 : 1) }); d.glow(0.1 + 0.9 * k); d.mouth(0.6 * k); });
+      key(PH.clone().add(V(0.4, 0.4, -1.4)), PH.clone().add(V(0, -0.3, 0)), 0xb8ccff, 9, 0.45); },
+    cam: (u) => ({ pos: [PH.x + 0.1, PH.y - 0.2, PH.z - lerp(1.5, 1.3, u)], tgt: [PH.x, PH.y - 0.3, PH.z], fov: 44, focus: 1.4, ap: 0.014, hand: 0.006 }) },
+  // los turistas aterrados en la trajinera, de noche
+  m52: { char: true, update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(V(-8, 0, -11.6));
+      turistas(0, -8.6, -11.8, 0, t, { scared: 1, face: P.TU_MIEDO, pose: (k) => ({ armL: [1.4, 0.2, 1.6, 0], armR: [1.4, 0.2, 1.6, 0], lean: -0.1 }) });
+      farolEn(V(-6.9, 0.82, -11.8), 1.4); key(V(-8, 2.2, -9.5), V(-8.6, 1, -12.3), 0xb8ccff, 7, 0.6); },
+    cam: (u) => ({ pos: [lerp(-8.7, -8.8, u), 1.35, lerp(-9.75, -10.0, u)], tgt: [-8.75, 1.0, -12.6], fov: 60, focus: 2.5, ap: 0.01, hand: 0.02 }) },
+  // 9. cierre: la cámara avanza de noche entre los árboles llenos de muñecas
+  m53: { update(u, t) { setTOD('noche'); crowd.setEra(1); aimSun(PH);
+      [[0, 0, 0, 0], [2, 0.5, 0.15, 0.2], [5, -0.45, 0.2, 0.15], [6, 1.6, 0.0, 0.4], [7, -1.5, 0.1, 0.3], [3, 2.6, 0.2, 0.1]].forEach(([i, dx, dy, dz], j) => hang(i, PH.clone().add(V(dx, dy, dz)), 0.25 + dy, Math.PI + (j % 2 ? 0.4 : -0.4), 1, 0.6, t));
+      key(V(PH.x + 1.5, PH.y + 1.2, PH.z - 2.5), PH.clone().add(V(0, -0.4, 0)), 0xb8ccff, 12, 0.7, 20); },
+    cam: (u) => ({ pos: [PH.x + lerp(3.6, 0.6, u), PH.y - 0.35 + 0.03 * Math.sin(u * 9), PH.z - lerp(1.6, 1.0, u)], tgt: [PH.x - lerp(1.0, 3.0, u), PH.y - 0.4, PH.z + 0.1], fov: 50, focus: lerp(3.0, 1.1, u), ap: 0.01, hand: 0.02 }) },
+  // una muñeca en primer plano abre los ojos de golpe → corte a negro
+  m54: { update(u, t) { setTOD('noche'); crowd.setEra(1); const p = V(-5.0, GY + 2.05, -3.0); aimSun(p); const k = ease(t, MK.ojos - 0.02, MK.ojos + 0.08);
+      const d = hang(0, p, 0.3, Math.PI * 0.75, 1, 0.3, t); d.eyes(k); d.glow(k); d.mouth(0.5 * ease(t, MK.ojos, MK.ojos + 0.3)); d.pose({ headZ: 0.1 });
+      hang(2, p.clone().add(V(-0.5, 0.2, 0.4)), 0.3, 1, 1, 0.4, t); key(p.clone().add(V(-0.9, 0.5, -0.6)), p.clone().add(V(0, -0.4, 0)), 0xc8d8ff, 9, 0.35); fillL.position.copy(p).add(V(-0.3, -0.6, -0.4)); fillL.intensity = 1.4; },
+    cam: (u) => { const p = V(-5.0, GY + 2.05, -3.0), dir = fwd(Math.PI * 0.75); const d = lerp(0.9, 0.52, smooth(Math.min(1, u * 1.4)));
+      return { pos: [p.x + dir.x * d, p.y - 0.37, p.z + dir.z * d], tgt: [p.x, p.y - 0.38, p.z], fov: 38, focus: d, ap: 0.02, hand: 0.004 }; } },
 };
 // tomas aún sin cámara: vista provisional
 for (const s of ctx.shots) if (!cams[s.id]) cams[s.id] = { update() { setTOD('tarde'); crowd.setEra(1); }, cam: () => ({ pos: [0, 20, -40], tgt: [0, 0, 0], fov: 50 }) };
