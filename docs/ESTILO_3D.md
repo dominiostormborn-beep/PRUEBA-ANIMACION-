@@ -20,6 +20,12 @@ SIEMPRE los nuestros (Gomitas, `hoja_personajes.png` / estilo de los videos ante
 
 ## Reglas obligatorias (todos los videos con este estilo)
 
+0. **CERO PANTALLAS NEGRAS** (regla completa en [CLAUDE.md](../CLAUDE.md)).
+   - Nunca hay un cuadro negro o casi negro entre escenas.
+   - Hay 2–3 cuadros de calentamiento sin grabar antes de cada escena 3D.
+   - Las transiciones son corte directo o fundido cruzado, nunca un paso por negro (salvo que el guion lo pida).
+   - Al final, `engine/negros.py` revisa el video, corrige y entrega el reporte
+     "frames negros encontrados: X, corregidos: X".
 1. **Nada de fades desde negro.** El cuadro 0 ya está iluminado y con acción. Los títulos están
    visibles desde el cuadro 0 y sólo se desvanecen al salir.
 2. **Integración de luz en los personajes 2D**: `billboard()` de `engine3d/lib/kit.js` lo hace

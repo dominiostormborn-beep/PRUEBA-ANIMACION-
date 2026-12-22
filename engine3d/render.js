@@ -1,6 +1,6 @@
 // Renderiza una escena three.js cuadro por cuadro en Chromium headless y guarda PNGs.
 //   node engine3d/render.js <escena.html relativa a la raíz del repo> <dir_salida> [--fps 30] [--dur 10]
-//                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k] [--ranges a-b,c-d] [--skip-existing]
+//                           [--from 0] [--to N] [--w 1080] [--h 1920] [--only i,j,k] [--ranges a-b,c-d] [--skip-existing] [--warm 2]
 // La escena debe exponer: window.sceneReady (Promise) y window.renderFrame(t) -> Promise<dataURL PNG>.
 // Opcional: window.frameInfo() -> {charH, charShot, ...} por cuadro; se guarda en <dir_salida>/qa.json para engine3d/qa.py.
 const { chromium } = require('playwright');
@@ -44,7 +44,14 @@ const server = http.createServer((req, res) => {
   const t0 = Date.now();
   const qaPath = path.join(out, 'qa.json');
   const qa = fs.existsSync(qaPath) ? JSON.parse(fs.readFileSync(qaPath, 'utf8')) : {};
+  // REGLA "CERO PANTALLAS NEGRAS": al empezar cada tramo continuo (cada toma) se renderizan WARM cuadros de
+  // calentamiento que NO se graban, para que modelos, texturas, sombras, entornos y luces ya estén cargados.
+  const WARM = +opt('warm', 2);
+  await page.evaluate(() => document.fonts && document.fonts.ready);
+  let prev = null;
   for (const i of list) {
+    if (prev === null || i !== prev + 1) for (let w = 0; w < WARM; w++) await page.evaluate(t => window.renderFrame(t), i / fps);
+    prev = i;
     const url = await page.evaluate(t => window.renderFrame(t), i / fps);
     const info = await page.evaluate(() => (window.frameInfo ? window.frameInfo() : null));
     if (info) qa[i] = info;

@@ -329,6 +329,7 @@ s.overlay(bo, s.end - s.start + 0.2, negro, space="top")
 big_text(s, bo + 0.12, s.end - s.start + 0.2, ["¿PASARÍAS", "UNA NOCHE", "AHÍ?"], y=0.40, size=122, cols=[BLANCO, ROJO, BLANCO])
 sub_y("m54", 0.74)
 v.SUB_Y.insert(0, (m("blackout"), 99, 2.0))          # tras el corte a negro sólo queda el texto final
+v.negro_permitido = [(m("blackout"), 99.0)]          # "Corte a negro" final: lo pide el guion (regla CERO PANTALLAS NEGRAS)
 
 if __name__ == "__main__":
     args = sys.argv[1:]

@@ -612,8 +612,28 @@ class Video:
                 fade = u
         if s.transition == "flash" and i > 0 and tl < 0.3:
             flash = 1 - tl / 0.3
+        # REGLA "CERO PANTALLAS NEGRAS": si el plano se desplaza (whip) o se encoge (zoom), el hueco que deja se
+        # rellena con el plano vecino (el que sale o el que entra), nunca con el fondo negro del lienzo.
+        under = None
+        if abs(dx) > 0.5 or zz < 0.999:
+            entrando = i > 0 and tl < TW
+            nb = self.shots[i - 1] if entrando else nxt
+            if nb is not None:
+                ntl = min(max(0.0, t - nb.start), max(0.0, nb.end - nb.start - 1.0 / self.fps))
+                ndx = (dx - W if dx > 0 else dx + W) if abs(dx) > 0.5 else 0.0
+                under = (nb, ntl, ndx)
+        if under is not None:
+            nb, ntl, ndx = under
+            tmpu = skia.Surface(W, H)
+            tmpu.getCanvas().clear(0xFF000000)
+            self._draw_shot(tmpu.getCanvas(), nb, ntl, ndx, 1.0)
+            pu = skia.Paint()
+            if blur > 0.5:
+                pu.setImageFilter(skia.ImageFilters.Blur(blur, 0.1 if dx else blur))
+            c.drawImage(tmpu.makeImageSnapshot(), 0, 0, skia.SamplingOptions(), pu)
         if blur > 0.5:
             tmp = skia.Surface(W, H)
+            tmp.getCanvas().clear(0x00000000)
             self._draw_shot(tmp.getCanvas(), s, tl, dx, zz)
             p = skia.Paint()
             p.setImageFilter(skia.ImageFilters.Blur(blur if (s.transition == "whip" or (nxt and nxt.transition == "whip")) else blur, 0.1 if dx else blur))
@@ -644,7 +664,20 @@ class Video:
         if flash > 0:
             c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, flash) * 0.9) << 24) | 0xFFFFFF))
         if fade > 0:
-            c.drawRect(skia.Rect.MakeWH(W, H), paint_fill((int(255 * min(1, fade)) << 24)))
+            # REGLA "CERO PANTALLAS NEGRAS": "fade" es un fundido cruzado entre las dos escenas (nunca pasa por negro).
+            nb = (self.shots[i - 1] if i > 0 and tl < TW else nxt)
+            if nb is not None:
+                ntl = min(max(0.0, t - nb.start), max(0.0, nb.end - nb.start - 1.0 / self.fps))
+                tmp = skia.Surface(W, H)
+                tc = tmp.getCanvas()
+                tc.clear(0xFF000000)
+                self._draw_shot(tc, nb, ntl, 0.0, 1.0)
+                self._apply_fx(tc, nb, ntl, t)
+                if not nb.raw:
+                    tc.drawRect(skia.Rect.MakeWH(W, H), self._vignette)
+                p = skia.Paint()
+                p.setAlphaf(0.5 * min(1.0, fade))
+                c.drawImage(tmp.makeImageSnapshot(), 0, 0, skia.SamplingOptions(), p)
         self._draw_subs(c, t)
 
     def _glitch(self, surface, k, seed):
@@ -951,6 +984,11 @@ class Video:
                         "-b:a", "192k", "-t", f"{end - start_sec:.3f}", "-movflags", "+faststart", out_path],
                        check=True)
         print(f"[video] {out_path}  {n} cuadros en {time.time() - t0:.1f}s")
+        # REGLA "CERO PANTALLAS NEGRAS": revisión cuadro a cuadro con ffmpeg y corrección automática.
+        # self.negro_permitido = [(t0, t1), ...] sólo para negros que pide el guion (p. ej. el corte final).
+        import negros
+        perm = [(a - start_sec, b - start_sec) for (a, b) in getattr(self, "negro_permitido", [])]
+        negros.main(out_path, perm, fix=True)
         return out_path
 
     def still(self, t, path):

@@ -41,6 +41,7 @@ engine/
   sfx.py           efectos de sonido sintetizados + mezclador
   subtitles.py     transcripción Whisper con tiempos por palabra
   video.py         compositor: cámara, transiciones, subtítulos, audio → MP4
+  negros.py        revisión CERO PANTALLAS NEGRAS (ffmpeg) + corrección automática del video final
 engine3d/
   lib/kit.js       kit three.js: render + DOF + bloom, cielo, casas, farolas, autos, utilería,
                    billboard de personaje con integración de luz
@@ -65,6 +66,7 @@ projects/<nombre>/
    a la narración con `v.at("frase")`, así el video dura exactamente lo mismo que el audio.
 6. Revisar cuadros: `python3 projects/<nombre>/storyboard.py --still 12.5`
 7. Render final: `python3 projects/<nombre>/storyboard.py` → `projects/<nombre>/final.mp4`
+   (al terminar corre `engine/negros.py`, que imprime "frames negros encontrados: X, corregidos: X").
 
 ## Instalación (sesión nueva)
 
