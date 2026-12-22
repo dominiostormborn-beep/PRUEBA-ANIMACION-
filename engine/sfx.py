@@ -1423,6 +1423,189 @@ LIB.update(ranas=ranas, canal_noche=canal_noche, canal_tarde=canal_tarde, canal_
 AMBIENT |= {"ranas", "canal_noche", "canal_tarde", "canal_gris", "mariachi_lejos"}
 
 
+# ------------------------------------------------------------------ El Chupacabras (Puerto Rico / Texas / laboratorio)
+def coquies(d=8.0):
+    """Coquíes de Puerto Rico: el canto 'co-quí' (tono grave y luego un salto agudo), varios a distintas distancias."""
+    r = np.random.default_rng(11)
+    n = int(SR * d)
+    y = np.zeros(n)
+    for k in range(7):
+        f1, f2 = r.uniform(1050, 1250), r.uniform(1850, 2250)
+        amp = r.uniform(0.25, 1.0)
+        tt = r.uniform(0, 1.4)
+        while tt < d - 0.4:
+            a = _t(0.1)
+            co = np.sin(2 * np.pi * f1 * a) * _env(len(a), 0.008, 0.06, 2.5)
+            b = _t(0.16)
+            fq = f2 * (1 + 0.06 * b / 0.16)
+            qui = np.sin(2 * np.pi * np.cumsum(fq) / SR) * _env(len(b), 0.01, 0.11, 2.2)
+            i = int(tt * SR)
+            y[i:i + len(co)] += co * amp
+            j = i + int(0.12 * SR)
+            y[j:j + len(qui)] += qui[: max(0, n - j)] * amp
+            tt += r.uniform(0.9, 2.4)
+    y = reverb(_lp_fast(y, 4200), 1.4, 0.4)[:n]
+    return _norm(y, 0.5)
+
+
+def pr_noche(d=8.0):
+    """Ambiente rural de Puerto Rico de noche: coquíes + grillos + viento en el cañaveral."""
+    y = coquies(d) * 0.8 + grillos(d)[: int(SR * d)] * 0.4 + viento_carrizos(d) * 0.4
+    return _norm(y, 0.5)
+
+
+def pajaros(d=8.0):
+    """Pajaritos del amanecer (trinos cortos lejanos)."""
+    r = np.random.default_rng(21)
+    n = int(SR * d)
+    y = np.zeros(n)
+    tt = 0.2
+    while tt < d - 0.5:
+        f0 = r.uniform(2600, 4200)
+        k = r.integers(3, 7)
+        for q in range(k):
+            a = _t(0.06)
+            fq = f0 * (1 + 0.25 * np.sin(np.pi * a / 0.06)) * (1 + 0.04 * q)
+            ch = np.sin(2 * np.pi * np.cumsum(fq) / SR) * _env(len(a), 0.005, 0.04, 2.0)
+            i = int((tt + q * 0.075) * SR)
+            if i + len(ch) < n:
+                y[i:i + len(ch)] += ch * r.uniform(0.3, 0.8)
+        tt += r.uniform(0.5, 1.6)
+    return _norm(reverb(y, 1.2, 0.35)[:n], 0.45)
+
+
+def pr_amanecer(d=8.0):
+    """Amanecer en el campo: pajaritos + brisa suave."""
+    y = pajaros(d) * 0.8 + viento_carrizos(d) * 0.35
+    return _norm(y, 0.5)
+
+
+def pr_dia(d=8.0):
+    """Día tropical: pajaros + brisa + insectos leves."""
+    y = pajaros(d) * 0.6 + viento_carrizos(d) * 0.4 + grillos(d)[: int(SR * d)] * 0.12
+    return _norm(y, 0.5)
+
+
+def texas_tarde(d=8.0):
+    """Llano seco de Texas al atardecer: viento seco + algún pájaro."""
+    y = wind(d)[: int(SR * d)] * 0.7 + pajaros(d) * 0.2
+    return _norm(y, 0.5)
+
+
+def rancho_noche(d=8.0):
+    """Rancho de noche: grillos + viento + perros muy lejos."""
+    n = int(SR * d)
+    y = grillos(d)[:n] * 0.7 + wind(d)[:n] * 0.35
+    p = perros(3, 0.6)
+    i = int(SR * 2.5)
+    y[i:i + len(p)] += p[: max(0, n - i)] * 0.25
+    return _norm(y, 0.5)
+
+
+def lab(d=8.0):
+    """Laboratorio: zumbido de equipos + ventilación suave."""
+    n = int(SR * d)
+    y = hum(d)[:n] * 0.35 + _lp_fast(_noise(d), 500) * 0.25
+    return _norm(y, 0.4)
+
+
+def escopeta():
+    """Disparo de escopeta FUERA DE CUADRO con eco de campo abierto (rebotes tardíos)."""
+    d = 0.5
+    t = _t(d)
+    crack = _noise(d) * _env(len(t), 0.0005, 0.05, 3.0)
+    body = _lp_fast(_noise(d), 900) * _env(len(t), 0.001, 0.16, 3.0) * 1.4
+    boom = np.sin(2 * np.pi * 58 * t * (1 - 0.3 * t)) * _env(len(t), 0.001, 0.22, 3.0) * 1.2
+    shot = crack * 0.7 + body + boom
+    n = int(SR * 3.2)
+    y = np.zeros(n)
+    y[: len(shot)] += shot
+    for dt, g, lp in [(0.32, 0.32, 1600), (0.71, 0.2, 1100), (1.25, 0.12, 800), (1.9, 0.06, 600)]:
+        e = _lp_fast(shot, lp) * g
+        i = int(dt * SR)
+        y[i:i + len(e)] += e
+    y = reverb(y, 2.2, 0.25)[:n]
+    return _norm(y, 0.95)
+
+
+def gruñido(d=1.6):
+    """Gruñido bajo de la criatura (más corto y cercano que el rugido)."""
+    t = _t(d)
+    f = 62 + 14 * np.sin(np.pi * t / d) + 5 * np.sin(t * 29)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) * 0.5 + np.sin(2 * ph) * 0.35 + np.sign(np.sin(3 * ph)) * 0.12
+    rough = _bp(_noise(d), 90, 900) * (0.55 + 0.45 * np.sin(t * 70))
+    env = np.clip(t / 0.12, 0, 1) * np.clip((d - t) / 0.5, 0, 1)
+    y = (_lp_fast(tone, 700) * 0.8 + rough * 0.6) * env
+    return _norm(reverb(y, 1.2, 0.25), 0.9)
+
+
+def balido(d=0.9):
+    """Balido de oveja/cabra lejano (be-e-e con vibrato)."""
+    t = _t(d)
+    f = 290 + 25 * np.sin(2 * np.pi * 7 * t)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = sum(np.sin(k * ph) / k for k in range(1, 7))
+    v = _bp(v, 300, 2400) * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * t))
+    env = np.clip(t / 0.06, 0, 1) * np.clip((d - t) / 0.3, 0, 1)
+    return _norm(reverb(v * env, 1.0, 0.35), 0.7)
+
+
+def gallo(d=1.7):
+    """Canto de gallo lejano (qui-qui-ri-quí)."""
+    segs = [(0.13, 620, 680), (0.13, 700, 760), (0.15, 760, 820), (0.85, 880, 700)]
+    out = []
+    for dd, f0, f1 in segs:
+        t = _t(dd)
+        f = np.linspace(f0, f1, len(t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        v = sum(np.sin(k * ph) * (0.8 ** k) for k in range(1, 8))
+        out.append(_bp(v, 500, 3500) * np.clip(t / 0.02, 0, 1) * np.clip((dd - t) / 0.05, 0, 1))
+        out.append(np.zeros(int(SR * 0.02)))
+    y = np.concatenate(out)
+    return _norm(reverb(_lp_fast(y, 2600), 1.4, 0.45), 0.7)
+
+
+def pitidos(n=3, gap=0.28):
+    """Pitidos de equipo de laboratorio."""
+    d = n * gap + 0.3
+    y = np.zeros(int(SR * d))
+    for k in range(n):
+        t = _t(0.09)
+        b = np.sin(2 * np.pi * 1760 * t) * _env(len(t), 0.003, 0.08, 1.5)
+        i = int(SR * k * gap)
+        y[i:i + len(b)] += b
+    return _norm(y, 0.6)
+
+
+def aleteo(d=1.6):
+    """Bandada que sale volando de un árbol (aleteos rápidos que se alejan)."""
+    n = int(SR * d)
+    y = np.zeros(n)
+    r = np.random.default_rng(4)
+    for k in range(80):
+        tt = r.uniform(0, d - 0.1) ** 1.3 / (d ** 0.3)
+        a = _bp(_noise(0.03), 300, 3000) * _env(int(SR * 0.03), 0.002, 0.012)
+        i = int(tt * SR)
+        if i + len(a) < n:
+            y[i:i + len(a)] += a * (1 - tt / d) * r.uniform(0.4, 1.0)
+    return _norm(reverb(y, 0.8, 0.25)[:n], 0.7)
+
+
+def latido_criatura(d=0.9):
+    """Respiración áspera de la criatura (sale del cañaveral)."""
+    t = _t(d)
+    env = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 2
+    y = _bp(_noise(d), 200, 1200) * env
+    return _norm(reverb(y, 0.6, 0.2)[: len(t)], 0.6)
+
+
+LIB.update(coquies=coquies, pr_noche=pr_noche, pajaros=pajaros, pr_amanecer=pr_amanecer, pr_dia=pr_dia, texas_tarde=texas_tarde,
+           rancho_noche=rancho_noche, lab=lab, escopeta=escopeta, gruñido=gruñido, balido=balido, gallo=gallo, pitidos=pitidos,
+           aleteo=aleteo, latido_criatura=latido_criatura)
+AMBIENT |= {"coquies", "pr_noche", "pajaros", "pr_amanecer", "pr_dia", "texas_tarde", "rancho_noche", "lab"}
+
+
 def get(name):
     if name not in _cache:
         _cache[name] = np.asarray(LIB[name](), dtype=np.float64)

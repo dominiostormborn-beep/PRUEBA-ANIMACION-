@@ -1,0 +1,205 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "pr": Puerto Rico rural, 1995. Corral de madera (centrado en el origen, x -2.6..2.6, z -2..2) con las
+// ocho ovejas; casa del granjero al oeste (x -8); cañaveral alto al norte (z < -4.6) con maleza en la orilla; palmas.
+// Zona de Madelyne al este (x ~30): su casa de madera de colores (puerta hacia -z), patio con árboles y cañaveral.
+// Horas: noche (luna azul, ventanas encendidas, coquíes), amanecer (rosa-naranja con neblina baja) y día tropical.
+import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, walkPose, scaredPose, pointPose, mix, walkSpeed } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { V, ambiente, suelo, parche, cerca, casa, palma, canaveral, maleza, arbol } from './comun.js';
+
+const ctx = await stage('chupacabras3d', 'pr', { exposure: 1.0, bloom: [0.5, 0.5, 0.85], near: 0.03, far: 1200 });
+const { scene, plan } = ctx;
+const MK = plan.marks;
+const R = rng(1995);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const fwd = ry => V(Math.sin(ry), 0, Math.cos(ry));
+const moonDir = V(-0.35, 0.35, -1).normalize();
+const TODS = {
+  noche:    { sky: [0x0a1434, 0x1e2e5e, 0x3e5080], dir: moonDir, sunCol: 0x8098d8, light: 0xa8c0ff, I: 1.9, hemi: [0x5a72bc, 0x1c2434, 1.0], fog: [0x1e2a4a, 0.02], moon: 1,
+    on() { casas.forEach(c => c.setLit(1)); } },
+  amanecer: { sky: [0x5a7aa8, 0xe8a8a0, 0xffc890], dir: V(1, 0.14, -0.35).normalize(), sunCol: 0xffb070, light: 0xffc898, I: 2.5, hemi: [0xc8c4dc, 0x5a4a3a, 1.0], fog: [0xe8c8b8, 0.013],
+    on() { casas.forEach(c => c.setLit(0.25)); } },
+  dia:      { sky: [0x2a6ac8, 0x6aa8e8, 0xd0e4f0], dir: V(0.45, 0.85, 0.3).normalize(), sunCol: 0xfff0d0, light: 0xfff2e0, I: 3.1, hemi: [0xb8d0f0, 0x6a5a3a, 1.05], fog: [0xc8dcec, 0.005],
+    on() { casas.forEach(c => c.setLit(0)); } },
+};
+const casas = [];
+const AMB = ambiente(ctx, TODS, { shadowBox: 14 });
+
+// ---------------------------------------------------------------- terreno
+suelo(scene, { size: 400, color: '#4e6a2e', spots: ['#3a5422', '#6a7a36', '#7a6a40', '#44602a'], rep: 70 });
+parche(scene, 0, 0, 6.4, 5.2, '#6a5438', ['#4a3a28', '#7a6448', '#5a4a30'], 11);          // tierra del corral
+parche(scene, -5.5, 0.4, 5.5, 1.6, '#6e5a3e', ['#5a4a32', '#806a4c'], 12);              // vereda de la casa al corral
+parche(scene, 30, 6, 7, 7, '#7a6646', ['#5a4a32', '#8a7454'], 13);                       // patio de Madelyne
+scene.add(cerca([[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2], [-2.6, -2]], { color: 0x7a5a3a, gaps: [3], seed: 5 }));
+scene.add(cerca([[-14, 7], [14, 7]], { color: 0x6a5038, seed: 6, rails: [0.5, 0.9] }));
+const cane = canaveral(R, { x0: -34, x1: 46, z0: -34, z1: -4.6, dens: 1.6 }); scene.add(cane);
+const maleList = []; for (let x = -12; x < 12; x += 0.9) maleList.push([x + R() * 0.5, -4.2 - R() * 0.5, 0.45 + R() * 0.3]);
+for (let x = 22; x < 40; x += 1.0) maleList.push([x + R() * 0.5, -4.2 - R() * 0.5, 0.45 + R() * 0.3]);
+maleList.push([-1.35, -4.3, 0.35], [-1.25, -3.2, 0.25], [-1.3, -3.7, 0.5], [-1.9, -3.9, 0.45], [-0.8, -3.95, 0.4], [3.2, 0.5, 0.35], [4.6, -1.0, 0.4], [-4.0, 3.0, 0.4]);
+scene.add(maleza(R, maleList));
+for (const [x, z, h] of [[-10, -3, 7.5], [-5, 4.5, 6.5], [5.5, 3.8, 7], [9, -2.5, 8], [-13, 4, 6], [14, 2, 7.5], [-7, -3.5, 8.5], [24, 9, 7], [36, 8, 6.5], [22, -2, 8]]) {
+  const p = palma(R, h); p.position.set(x, 0, z); scene.add(p); }
+// casa del granjero (puerta hacia +x)
+const casaG = casa({ w: 5, d: 4, color: '#c8a050', trim: 0xf4ecd8, door: 0x3a6a8a, seed: 4 }); casaG.root.position.set(-9.5, 0, 0.4); casaG.root.rotation.y = Math.PI / 2; scene.add(casaG.root); casas.push(casaG);
+const casaV = casa({ w: 4.5, d: 3.6, color: '#d86a5a', trim: 0xf4ecd8, door: 0x2a5a3a, seed: 8 }); casaV.root.position.set(-6, 0, 10); casaV.root.rotation.y = Math.PI; scene.add(casaV.root); casas.push(casaV);
+const casaV2 = casa({ w: 4.5, d: 3.6, color: '#5aa8c8', trim: 0xf4ecd8, door: 0xa83a2a, seed: 9 }); casaV2.root.position.set(6, 0, 11); casaV2.root.rotation.y = Math.PI; scene.add(casaV2.root); casas.push(casaV2);
+// casa de Madelyne (puerta hacia -z) con su patio y árboles
+const casaM = casa({ w: 5.4, d: 4, color: '#f0c84a', trim: 0x3ab0a0, door: 0x3a8ac8, seed: 14 }); casaM.root.position.set(30, 0, 12); casaM.root.rotation.y = Math.PI; scene.add(casaM.root); casas.push(casaM);
+for (const [x, z, h, f] of [[26.5, 2.2, 5.2, 0xe8402a], [33.5, 1.4, 5.6, null], [38, 4, 5, null], [22.5, 4.5, 4.6, null]]) {
+  const a = arbol(R, { h, leaf: 0x3a6a2a, wide: 1.2, flowers: f }); a.position.set(x, 0, z); scene.add(a); }
+const mPot = new THREE.Group(); scene.add(mPot);
+for (let i = 0; i < 5; i++) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0xb85a3a }));
+  pot.position.set(28.2 + i * 0.9, 0.62, 8.95); mPot.add(pot); const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: [0xe83a6a, 0x3a9a3a, 0xf0c030][i % 3], flatShading: true }));
+  fl.position.set(28.2 + i * 0.9, 0.85, 8.95); mPot.add(fl); }
+// cerca de alambre al fondo del patio de Madelyne
+scene.add(cerca([[22, -3.6], [40, -3.6]], { color: 0x5a4a38, wire: true, rails: [0.4, 0.75, 1.05], seed: 7 }));
+
+// ---------------------------------------------------------------- personajes
+const CH = P.chupacabras(); scene.add(CH.root);
+const G = P.granjero(); scene.add(G.root);
+const MD = P.madelyne(); scene.add(MD.root);
+const VE = [0, 1, 2, 3, 4].map(k => { const g = P.vecino(k); scene.add(g.root); return g; });
+const LIN = [0, 1, 2].map(() => { const l = P.linterna(); l.spot.castShadow = false; scene.add(l.root); return l; }); LIN[0].spot.castShadow = true;
+const MAC = [0, 1].map(() => { const m = P.machete(); scene.add(m.root); return m; });
+const OV = []; const OVP = [[-1.6, -1.1, 0.4], [-0.5, -1.35, 2.1], [0.65, -1.0, -0.6], [1.75, -1.25, 1.2], [-1.55, 0.35, -2.4], [-0.35, 0.55, 0.9], [0.95, 0.25, 2.8], [1.85, 0.95, -1.4]];
+for (const [x, z, ry] of OVP) { const o = P.oveja(); o.root.position.set(x, 0, z); o.root.rotation.y = ry; o.dead(1); o.marks(1); scene.add(o.root); OV.push(o); }
+const CA = P.cabra(); scene.add(CA.root);
+const GA = P.gallina(); scene.add(GA.root);
+const GALLO = P.gallina(); GALLO.root.scale.setScalar(1.25); scene.add(GALLO.root);
+const CO = P.conejo(); scene.add(CO.root);
+// luces de personaje: relleno suave, luz roja de los ojos y luz desde abajo (versión tenebrosa)
+const fillL = new THREE.PointLight(0xc8d8ff, 0, 7, 1.5); scene.add(fillL);
+const eyeL = new THREE.PointLight(0xff3018, 0, 2.2, 1.6); scene.add(eyeL);
+const lowL = new THREE.PointLight(0xff6a40, 0, 3.2, 1.4); scene.add(lowL);
+const lowL2 = new THREE.PointLight(0x7aff9a, 0, 3, 1.5); scene.add(lowL2);
+const keyL = new THREE.SpotLight(0xffffff, 0, 14, 0.5, 0.8, 1.2); scene.add(keyL, keyL.target);
+
+function hideAll() {
+  for (const g of [CH, G, MD, ...VE, ...OV, CA, GA, GALLO, CO]) g.root.visible = false;
+  for (const l of [...LIN, ...MAC]) l.root.visible = false;
+  fillL.intensity = 0; eyeL.intensity = 0; lowL.intensity = 0; lowL2.intensity = 0; keyL.intensity = 0;
+  CH.shadow(0); CH.eyeGlow(0.9);
+}
+const put = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.y = ry; };
+const ovejas = (on = true) => OV.forEach((o, i) => { o.root.visible = on; o.root.position.set(OVP[i][0], 0, OVP[i][1]); o.root.rotation.y = OVP[i][2]; o.dead(1); o.marks(1); });
+function hold(g, obj, side = -1, ry = 0, off = [0, 0, 0], rx = 0) { obj.root.visible = true; g.root.updateMatrixWorld(true); const p = g.handPos(side);
+  obj.root.position.set(p.x + off[0], p.y + off[1], p.z + off[2]); obj.root.rotation.set(rx, ry, 0); }
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+function eyesLight(k = 1) { CH.root.updateMatrixWorld(true); const h = CH.headPos(); const f = fwd(CH.root.rotation.y); eyeL.position.set(h.x + f.x * 0.25, h.y + 0.1, h.z + f.z * 0.25); eyeL.intensity = 1.6 * k; }
+// marca del cuerpo en el mundo (cabeza de un animal, puntitos)
+const wpos = o => { o.updateMatrixWorld(true); return o.getWorldPosition(V()); };
+
+// cámara a una cabeza (h): desde el ángulo a (rad), a una distancia d y altura dy, con un pequeño avance
+function headCam(h, a, d, dy, u) { const k = lerp(1, 0.9, u); return look([h.x + Math.sin(a) * d * k, h.y + dy * k, h.z + Math.cos(a) * d * k], [h.x, h.y - 0.03, h.z], 40, 0.02); }
+const TOD = { c01: 'noche', c02: 'noche', c03: 'noche', c16: 'noche', c27: 'noche', c34: 'noche', c20: 'dia', c21: 'dia', c22: 'dia', c23: 'dia' };
+
+// ---------------------------------------------------------------- tomas
+const cams = {
+  // VERSIÓN TENEBROSA: el Chupacabras sale del cañaveral hacia la cámara (ya iluminado en el cuadro 0)
+  c01: { char: true, update(u, t) {
+      const k = ease(t, 0, 1.0); put(CH, 1.2, lerp(-4.6, -4.25, k), -0.12);
+      CH.pose({ ...P.CHUPA_TENEBROSO, jaw: 0.55 + 0.45 * ease(t, 0.1, 0.5), spines: 0.6 + 0.4 * ease(t, 0, 0.4), headX: -0.18 + Math.sin(t * 9) * 0.02, lean: 0.2 - 0.08 * k });
+      CH.shadow(0.35); CH.eyeGlow(0.95, t); eyesLight(0.8);
+      lowL.position.set(1.25, 0.35, -3.75); lowL.intensity = 1.4; lowL.color.setHex(0xff3a1a); lowL2.position.set(1.0, 0.3, -3.6); lowL2.color.setHex(0xb8ffc0); lowL2.intensity = 2.6;
+      fillL.position.set(2.6, 1.8, -3.4); fillL.intensity = 0.35; AMB.aim(V(1.2, 0, -4.5)); },
+    cam: (u, t) => { const h = CH.headPos(); const p = L3([1.4, 1.1, -2.95], [1.36, 1.12, -3.15], u); return look(p, [1.18, 1.12, -4.3], 34, 0.03, { hand: 0.012, focus: Math.hypot(p[0] - h.x, p[1] - h.y, p[2] - h.z) }); } },
+  // ojos rojos entre la maleza
+  c02: { update(u, t) { put(CH, -1.45, -4.85, 0.15); CH.pose({ ...P.CHUPA_ACECHO, headX: -0.25, headY: Math.sin(t * 2) * 0.1 }); CH.shadow(1); CH.eyeGlow(1.3, t); eyesLight(0.25);
+      fillL.position.set(-1.0, 1.4, -5.6); fillL.intensity = 4.0; keyL.position.set(-0.4, 2.2, -2.2); keyL.target.position.set(-1.4, 0.4, -4.8); keyL.intensity = 6; keyL.color.setHex(0x8aa8ff); AMB.aim(V(-1.4, 0, -4)); },
+    cam: (u) => look(L3([-1.1, 0.72, -2.5], [-1.15, 0.73, -2.75], u), [-1.42, 0.86, -4.68], 21, 0.03, { hand: 0.006 }) },
+  // cabra con ojos en X (noche, junto al corral)
+  c03: { update(u, t) { put(CA, 3.7, 0.9, -1.2); CA.dead(1); CA.marks(1); this.h = wpos(CA.head); fillL.position.set(this.h.x + 0.4, 1.2, this.h.z + 1.0); fillL.intensity = 2.2; AMB.aim(V(3.7, 0, 0.9)); },
+    cam(u) { return headCam(this.h, -1.2, 0.3, 0.95, u); } },
+  // AMANECER · toma aérea del corral, palmas y la casa con techo de zinc
+  c06: { update(u, t) { ovejas(); AMB.aim(V(-2, 0, 0)); },
+    cam: (u) => look(L3([4.8, 5.2, 6.6], [4.0, 4.7, 5.9], u), L3([-1.8, 0.3, -0.6], [-2.1, 0.3, -0.5], u), 50, 0.0) },
+  // el corral y el gallo sobre un poste, neblina baja
+  c07: { update(u, t) { ovejas(); put(GALLO, 2.6, 2.0, -2.2, 1.12); GALLO.dead(0); GALLO.anim(t * 1.3); GALLO.head.rotation.x = -0.4 * ease(t, 5.6, 5.9); AMB.aim(V(1, 0, 1)); },
+    cam: (u) => look(L3([4.2, 1.25, 3.85], [4.0, 1.3, 3.55], u), [2.35, 1.2, 1.7], 40, 0.05) },
+  // el granjero sale hacia el corral
+  c08: { char: true, update(u, t) { const k = u; put(G, lerp(-5.85, -4.3, k), lerp(0.45, 0.3, k), Math.PI / 2); G.pose(walkPose(t * 1.6 * Math.PI * 2 / 2)); G.face({ brow: 'neutral', mouth: 'flat', look: [0.2, 0] });
+      ovejas(); AMB.aim(V(-5, 0, 0)); },
+    cam: (u) => look(L3([-3.3, 1.25, 3.0], [-2.7, 1.2, 2.7], u), L3([-5.5, 1.0, 0.4], [-4.3, 1.0, 0.3], u), 42, 0.025) },
+  // se detiene asustado frente al corral
+  c09: { char: true, update(u, t) { put(G, -3.25, 0.3, Math.PI / 2 - 0.1); G.pose(mix(idlePose(t), scaredPose(1), ease(t, MK.sangre1 + 4.6, 8.3))); G.face({ ...P.MIEDO, look: [0.1, -0.35] }); ovejas(); AMB.aim(V(-2, 0, 0)); },
+    cam: (u) => look(L3([-1.35, 1.25, 1.05], [-1.55, 1.22, 0.95], u), [-3.2, 1.25, 0.3], 40, 0.035) },
+  // las ocho ovejas con ojos en X
+  c10: { update(u, t) { ovejas(); AMB.aim(V(0, 0, 0)); },
+    cam: (u) => look(L3([0.2, 3.3, 3.9], [0.1, 3.0, 3.6], u), [0.1, 0.1, -0.25], 48, 0.0) },
+  // otro ángulo: el granjero entre las ovejas
+  c11: { char: true, update(u, t) { ovejas(); put(G, -1.0, 1.35, 2.7); G.pose({ ...scaredPose(0.8), headX: 0.25 }); G.face({ ...P.MIEDO, look: [0, -0.5] }); AMB.aim(V(0, 0, 0)); },
+    cam: (u) => look(L3([1.6, 0.95, -1.95], [1.45, 0.9, -1.75], u), [-0.8, 0.95, 1.1], 44, 0.03) },
+  // primer plano de una oveja con ojos en X
+  c12: { update(u, t) { ovejas(); this.h = wpos(OV[5].head); AMB.aim(this.h); },
+    cam(u) { const h = this.h, f = fwd(OVP[5][2]); return look(L3([h.x + f.x * 0.75 + 0.15, h.y + 0.28, h.z + f.z * 0.75], [h.x + f.x * 0.62 + 0.15, h.y + 0.22, h.z + f.z * 0.62], u), [h.x, h.y - 0.02, h.z], 40, 0.05); } },
+  // primer plano de los tres puntitos (sin sangre)
+  c13: { update(u, t) { ovejas(); this.d = wpos(OV[5].dots); fillL.position.set(this.d.x + 0.6, this.d.y + 0.8, this.d.z + 0.6); fillL.intensity = 1.2; AMB.aim(this.d); },
+    cam(u) { const d = this.d, f = fwd(OVP[5][2]); return look(L3([d.x + f.x * 0.42 - 0.05, d.y + 0.16, d.z + f.z * 0.42], [d.x + f.x * 0.32 - 0.05, d.y + 0.1, d.z + f.z * 0.32], u), [d.x, d.y, d.z], 38, 0.05, { hand: 0.006 }); } },
+  // el granjero de rodillas, la mano en el sombrero
+  c14: { char: true, update(u, t) { ovejas(); put(G, -0.9, 1.45, 2.6);
+      G.pose({ bob: -0.4, lean: 0.18, legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [2.55, 0.35, 1.7, 0], armL: [0.6, 0.2, 0.8, 0], headX: 0.2 }); G.face({ ...P.PREOCUPADO, look: [0, -0.5] }); AMB.aim(V(-0.9, 0, 1.4)); },
+    cam: (u) => look(L3([-2.45, 1.0, -0.85], [-2.3, 0.95, -0.65], u), [-0.95, 0.82, 1.35], 44, 0.03) },
+  // primer plano del granjero, aterrado
+  c15: { char: true, update(u, t) { ovejas(); put(G, -0.9, 1.45, 2.6); G.pose({ bob: -0.4, lean: 0.1, legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [0.9, 0.5, 1.9, 0], armL: [0.9, 0.5, 1.9, 0], headX: -0.05 });
+      G.face({ ...P.SUSTO, look: [0, 0] }); AMB.aim(V(-0.9, 0, 1.4)); },
+    cam: (u) => { G.root.updateMatrixWorld(true); const h = G.headPos(); const f = fwd(2.6); return look(L3([h.x + f.x * 1.6, h.y + 0.05, h.z + f.z * 1.6], [h.x + f.x * 1.4, h.y + 0.04, h.z + f.z * 1.4], u), [h.x, h.y - 0.02, h.z], 40, 0.03); } },
+  // NOCHE: la silueta pasa detrás de la cerca del corral (sólo ojos rojos)
+  c16: { char: true, update(u, t) { const x = lerp(-3.4, 1.8, u); put(CH, x, -2.85, Math.PI / 2 - 0.2); CH.pose({ ...P.chupaWalk(t * 2 * Math.PI * 1.1), headY: -0.35 }); CH.shadow(1); CH.eyeGlow(1.2, t); eyesLight(1.2);
+      AMB.aim(V(0, 0, -2.5)); },
+    cam: (u) => look(L3([-2.9, 0.8, -0.3], [1.6, 0.8, -0.3], u), L3([-3.1, 0.85, -2.85], [1.5, 0.85, -2.85], u), 40, 0.035) },
+  // cabra · gallina · conejo con ojos en X (uno por palabra)
+  c17: { update(u, t) { put(CA, 4.5, -1.6, 0.6); CA.dead(1); CA.marks(1); this.h = wpos(CA.head); AMB.aim(V(4.5, 0, -1.6)); },
+    cam(u) { return headCam(this.h, 0.6, 0.3, 0.95, u); } },
+  c18: { update(u, t) { put(GA, -4.6, 2.6, 2.4); GA.dead(1); GA.marks(1); this.h = wpos(GA.head); AMB.aim(V(-4.6, 0, 2.6)); },
+    cam(u) { return headCam(this.h, 2.0, 0.62, 0.25, u); } },
+  c19: { update(u, t) { put(CO, 3.5, 3.1, -0.8); CO.dead(1); CO.marks(1); this.h = wpos(CO.head); AMB.aim(V(3.5, 0, 3.1)); },
+    cam(u) { return headCam(this.h, -0.4, 0.6, 0.25, u); } },
+  // DÍA · la casa de Madelyne
+  c20: { update(u, t) { put(MD, 29.7, 9.35, Math.PI + 0.2, 0.5); MD.pose(idlePose(t)); MD.face({ brow: 'neutral', mouth: 'smile', look: [0, 0], lashes: true }); AMB.aim(V(30, 0, 8)); },
+    cam: (u) => look(L3([27.4, 1.55, 2.6], [27.8, 1.6, 3.4], u), [30, 1.9, 10.5], 46, 0.0) },
+  // Madelyne en la puerta mira asustada
+  c21: { char: true, update(u, t) { put(MD, 29.55, 9.35, Math.PI - 0.25, 0.5); MD.pose(mix(idlePose(t), scaredPose(1), ease(t, MK.sangre1 + 19.5, 23.3))); MD.face(P.MADE_MIEDO); AMB.aim(V(30, 0, 9)); },
+    cam: (u) => look(L3([29.9, 1.65, 7.3], [29.85, 1.62, 7.5], u), [29.6, 1.55, 9.35], 42, 0.03) },
+  // la criatura cruza al fondo, entre las sombras de los árboles (por encima del hombro de Madelyne)
+  c22: { char: true, update(u, t) { put(MD, 29.15, 9.3, Math.PI + 0.3, 0.5); MD.pose(scaredPose(1)); MD.face(P.MADE_MIEDO);
+      put(CH, lerp(33.0, 27.2, u), 2.1, -Math.PI / 2 - 0.1); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.82); CH.eyeGlow(1.0, t); AMB.aim(V(30, 0, 5)); },
+    cam: (u) => look(L3([30.25, 1.62, 9.8], [30.15, 1.62, 9.7], u), [29.3, 0.95, 2.0], 34, 0.025) },
+  // la silueta camina en dos patas (travelling lateral)
+  c23: { char: true, update(u, t) { const x = lerp(32.5, 28.8, u); put(CH, x, 2.15, -Math.PI / 2); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.85); CH.eyeGlow(1.0, t); AMB.aim(V(x, 0, 2)); },
+    cam: (u) => { const x = lerp(32.5, 28.8, u); return look([x - 0.4, 0.9, 5.2], [x - 0.15, 0.78, 2.1], 40, 0.03); } },
+  // NOCHE · vecinos con linternas y machetes
+  c27: { char: true, update(u, t) {
+      const W = [[4.15, 4.7, -0.15], [4.95, 5.4, 0.05], [4.45, 6.1, 0.2]];
+      W.forEach(([x, z, ry], k) => { const zz = z - u * 0.6; put(VE[k], x, zz, Math.PI + ry); VE[k].pose({ ...walkPose(t * 3.4 + k), armR: [1.15, 0.1, 0.3, 0] }); VE[k].face(P.MIEDO);
+        hold(VE[k], LIN[k], -1, Math.PI + ry, [0, 0, -0.05], 0.12); });
+      hold(VE[0], MAC[0], 1, Math.PI, [0, 0, 0], 0.2); hold(VE[2], MAC[1], 1, Math.PI, [0, 0, 0], 0.2);
+      AMB.aim(V(4.6, 0, 4.5)); },
+    cam: (u) => look(L3([4.65, 1.5, 1.6], [4.65, 1.45, 1.85], u), [4.6, 1.15, 5.0], 48, 0.025) },
+  // otras gomitas señalan hacia el cañaveral oscuro
+  c34: { char: true, update(u, t) {
+      put(VE[3], -3.4, -2.6, Math.PI + 0.25); VE[3].pose(mix(idlePose(t), pointPose(-1, 1, 0.3), ease(t, 40.4, 40.7))); VE[3].face(P.MIEDO);
+      put(VE[4], -2.6, -2.35, Math.PI - 0.1); VE[4].pose(mix(idlePose(t + 1), scaredPose(1), 1)); VE[4].face(P.SUSTO);
+      put(CH, -3.0, -6.2, 0.2); CH.pose(P.CHUPA_ACECHO); CH.shadow(1); CH.eyeGlow(1.1 * ease(t, 40.9, 41.2), t);
+      put(VE[2], -1.9, -2.2, Math.PI); VE[2].pose({ ...idlePose(t), armR: [1.2, 0.1, 0.2, 0] }); VE[2].face(P.MIEDO); hold(VE[2], LIN[2], -1, Math.PI - 0.2, [0, 0, -0.05], 0.05);
+      AMB.aim(V(-3, 0, -3)); },
+    cam: (u) => look(L3([-0.6, 1.3, -4.1], [-0.75, 1.3, -4.0], u), [-2.75, 1.1, -2.45], 44, 0.02) },
+};
+for (const id of ['c03', 'c17', 'c18', 'c19']) { cams[id].cam = cams[id].cam.bind(cams[id]); cams[id].update = cams[id].update.bind(cams[id]); }
+cams.c12.cam = cams.c12.cam.bind(cams.c12); cams.c13.cam = cams.c13.cam.bind(cams.c13);
+cams.c12.update = cams.c12.update.bind(cams.c12); cams.c13.update = cams.c13.update.bind(cams.c13);
+
+run(ctx, cams, (t, sh) => {
+  hideAll();
+  AMB.set(TOD[sh.id] || 'amanecer');
+  // las linternas y luces de la casa sólo de noche
+});
+</script>
+</body></html>

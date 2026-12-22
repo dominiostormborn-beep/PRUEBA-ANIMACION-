@@ -1,0 +1,985 @@
+{
+ "language": "es",
+ "words": [
+  {
+   "w": "Lo",
+   "start": 0.0,
+   "end": 0.1
+  },
+  {
+   "w": "llamaron",
+   "start": 0.1,
+   "end": 0.5
+  },
+  {
+   "w": "chupacabras,",
+   "start": 0.5,
+   "end": 1.36
+  },
+  {
+   "w": "pero",
+   "start": 1.72,
+   "end": 1.88
+  },
+  {
+   "w": "sus",
+   "start": 1.88,
+   "end": 2.1
+  },
+  {
+   "w": "víctimas",
+   "start": 2.1,
+   "end": 2.48
+  },
+  {
+   "w": "tenían",
+   "start": 2.48,
+   "end": 2.82
+  },
+  {
+   "w": "toda",
+   "start": 2.82,
+   "end": 3.12
+  },
+  {
+   "w": "su",
+   "start": 3.12,
+   "end": 3.36
+  },
+  {
+   "w": "sangre.",
+   "start": 3.36,
+   "end": 3.7
+  },
+  {
+   "w": "Puerto",
+   "start": 4.04,
+   "end": 4.2
+  },
+  {
+   "w": "Rico,",
+   "start": 4.2,
+   "end": 4.68
+  },
+  {
+   "w": "marzo",
+   "start": 5.18,
+   "end": 5.5
+  },
+  {
+   "w": "de",
+   "start": 5.5,
+   "end": 5.62
+  },
+  {
+   "w": "1995.",
+   "start": 5.62,
+   "end": 6.52
+  },
+  {
+   "w": "Un",
+   "start": 7.84,
+   "end": 8.0
+  },
+  {
+   "w": "granjero",
+   "start": 8.0,
+   "end": 8.32
+  },
+  {
+   "w": "encontró",
+   "start": 8.32,
+   "end": 8.68
+  },
+  {
+   "w": "a",
+   "start": 8.68,
+   "end": 8.78
+  },
+  {
+   "w": "sus",
+   "start": 8.78,
+   "end": 8.86
+  },
+  {
+   "w": "ocho",
+   "start": 8.86,
+   "end": 9.16
+  },
+  {
+   "w": "ovejas",
+   "start": 9.16,
+   "end": 9.48
+  },
+  {
+   "w": "muertas.",
+   "start": 9.48,
+   "end": 10.0
+  },
+  {
+   "w": "Cada",
+   "start": 10.5,
+   "end": 10.62
+  },
+  {
+   "w": "una",
+   "start": 10.62,
+   "end": 10.86
+  },
+  {
+   "w": "tenía",
+   "start": 10.86,
+   "end": 11.16
+  },
+  {
+   "w": "tres",
+   "start": 11.16,
+   "end": 11.44
+  },
+  {
+   "w": "pequeños",
+   "start": 11.44,
+   "end": 11.94
+  },
+  {
+   "w": "agujeros",
+   "start": 11.94,
+   "end": 12.46
+  },
+  {
+   "w": "en",
+   "start": 12.46,
+   "end": 12.68
+  },
+  {
+   "w": "el",
+   "start": 12.68,
+   "end": 12.8
+  },
+  {
+   "w": "pecho",
+   "start": 12.8,
+   "end": 13.2
+  },
+  {
+   "w": "y",
+   "start": 13.2,
+   "end": 13.58
+  },
+  {
+   "w": "dijeron",
+   "start": 13.58,
+   "end": 13.96
+  },
+  {
+   "w": "que",
+   "start": 13.96,
+   "end": 14.12
+  },
+  {
+   "w": "no",
+   "start": 14.12,
+   "end": 14.26
+  },
+  {
+   "w": "les",
+   "start": 14.26,
+   "end": 14.42
+  },
+  {
+   "w": "quedaba",
+   "start": 14.42,
+   "end": 14.8
+  },
+  {
+   "w": "ni",
+   "start": 14.8,
+   "end": 15.0
+  },
+  {
+   "w": "una",
+   "start": 15.0,
+   "end": 15.2
+  },
+  {
+   "w": "gota",
+   "start": 15.2,
+   "end": 15.56
+  },
+  {
+   "w": "de",
+   "start": 15.56,
+   "end": 15.66
+  },
+  {
+   "w": "sangre.",
+   "start": 15.66,
+   "end": 15.98
+  },
+  {
+   "w": "Las",
+   "start": 16.54,
+   "end": 16.7
+  },
+  {
+   "w": "muertes",
+   "start": 16.7,
+   "end": 17.42
+  },
+  {
+   "w": "se",
+   "start": 17.42,
+   "end": 17.76
+  },
+  {
+   "w": "multiplicaron,",
+   "start": 17.76,
+   "end": 18.62
+  },
+  {
+   "w": "cabras,",
+   "start": 18.9,
+   "end": 19.36
+  },
+  {
+   "w": "gallinas,",
+   "start": 19.58,
+   "end": 20.02
+  },
+  {
+   "w": "conejos.",
+   "start": 20.3,
+   "end": 20.76
+  },
+  {
+   "w": "Y",
+   "start": 21.36,
+   "end": 21.44
+  },
+  {
+   "w": "en",
+   "start": 21.44,
+   "end": 21.52
+  },
+  {
+   "w": "agosto,",
+   "start": 21.52,
+   "end": 21.9
+  },
+  {
+   "w": "una",
+   "start": 22.26,
+   "end": 22.44
+  },
+  {
+   "w": "mujer",
+   "start": 22.44,
+   "end": 22.64
+  },
+  {
+   "w": "aseguró",
+   "start": 22.64,
+   "end": 23.06
+  },
+  {
+   "w": "haberlo",
+   "start": 23.06,
+   "end": 23.46
+  },
+  {
+   "w": "visto",
+   "start": 23.46,
+   "end": 23.8
+  },
+  {
+   "w": "frente",
+   "start": 23.8,
+   "end": 24.16
+  },
+  {
+   "w": "a",
+   "start": 24.16,
+   "end": 24.32
+  },
+  {
+   "w": "su",
+   "start": 24.32,
+   "end": 24.48
+  },
+  {
+   "w": "casa.",
+   "start": 24.48,
+   "end": 24.84
+  },
+  {
+   "w": "Caminaba",
+   "start": 24.84,
+   "end": 25.64
+  },
+  {
+   "w": "en",
+   "start": 25.64,
+   "end": 25.8
+  },
+  {
+   "w": "dos",
+   "start": 25.8,
+   "end": 25.94
+  },
+  {
+   "w": "patas,",
+   "start": 25.94,
+   "end": 26.54
+  },
+  {
+   "w": "tenía",
+   "start": 26.66,
+   "end": 26.88
+  },
+  {
+   "w": "espinas",
+   "start": 26.88,
+   "end": 27.32
+  },
+  {
+   "w": "en",
+   "start": 27.32,
+   "end": 27.56
+  },
+  {
+   "w": "la",
+   "start": 27.56,
+   "end": 27.64
+  },
+  {
+   "w": "espalda",
+   "start": 27.64,
+   "end": 28.18
+  },
+  {
+   "w": "y",
+   "start": 28.18,
+   "end": 28.58
+  },
+  {
+   "w": "unos",
+   "start": 28.58,
+   "end": 28.74
+  },
+  {
+   "w": "enormes",
+   "start": 28.74,
+   "end": 29.2
+  },
+  {
+   "w": "ojos",
+   "start": 29.2,
+   "end": 29.4
+  },
+  {
+   "w": "oscuros.",
+   "start": 29.4,
+   "end": 29.98
+  },
+  {
+   "w": "El",
+   "start": 30.3,
+   "end": 30.56
+  },
+  {
+   "w": "pueblo",
+   "start": 30.56,
+   "end": 30.76
+  },
+  {
+   "w": "le",
+   "start": 30.76,
+   "end": 30.98
+  },
+  {
+   "w": "puso",
+   "start": 30.98,
+   "end": 31.22
+  },
+  {
+   "w": "nombre,",
+   "start": 31.22,
+   "end": 31.66
+  },
+  {
+   "w": "el",
+   "start": 32.06,
+   "end": 32.12
+  },
+  {
+   "w": "chupacabras.",
+   "start": 32.12,
+   "end": 33.02
+  },
+  {
+   "w": "En",
+   "start": 33.42,
+   "end": 33.54
+  },
+  {
+   "w": "pocos",
+   "start": 33.54,
+   "end": 33.88
+  },
+  {
+   "w": "meses,",
+   "start": 33.88,
+   "end": 34.18
+  },
+  {
+   "w": "el",
+   "start": 34.64,
+   "end": 34.74
+  },
+  {
+   "w": "miedo",
+   "start": 34.74,
+   "end": 34.94
+  },
+  {
+   "w": "cruzó",
+   "start": 34.94,
+   "end": 35.34
+  },
+  {
+   "w": "el",
+   "start": 35.34,
+   "end": 35.46
+  },
+  {
+   "w": "mar,",
+   "start": 35.46,
+   "end": 35.66
+  },
+  {
+   "w": "México,",
+   "start": 36.04,
+   "end": 36.62
+  },
+  {
+   "w": "Centroamérica,",
+   "start": 37.06,
+   "end": 37.84
+  },
+  {
+   "w": "Estados",
+   "start": 38.32,
+   "end": 38.56
+  },
+  {
+   "w": "Unidos.",
+   "start": 38.56,
+   "end": 39.04
+  },
+  {
+   "w": "Todos",
+   "start": 39.46,
+   "end": 39.68
+  },
+  {
+   "w": "decían",
+   "start": 39.68,
+   "end": 40.26
+  },
+  {
+   "w": "haberlo",
+   "start": 40.26,
+   "end": 40.72
+  },
+  {
+   "w": "visto.",
+   "start": 40.72,
+   "end": 41.04
+  },
+  {
+   "w": "Años",
+   "start": 41.76,
+   "end": 41.94
+  },
+  {
+   "w": "después,",
+   "start": 41.94,
+   "end": 42.3
+  },
+  {
+   "w": "en",
+   "start": 42.52,
+   "end": 42.58
+  },
+  {
+   "w": "Texas,",
+   "start": 42.58,
+   "end": 42.88
+  },
+  {
+   "w": "por",
+   "start": 43.38,
+   "end": 43.5
+  },
+  {
+   "w": "fin",
+   "start": 43.5,
+   "end": 43.76
+  },
+  {
+   "w": "le",
+   "start": 43.76,
+   "end": 43.88
+  },
+  {
+   "w": "dispararon",
+   "start": 43.88,
+   "end": 44.54
+  },
+  {
+   "w": "a",
+   "start": 44.54,
+   "end": 44.68
+  },
+  {
+   "w": "uno.",
+   "start": 44.68,
+   "end": 44.92
+  },
+  {
+   "w": "No",
+   "start": 45.24,
+   "end": 45.38
+  },
+  {
+   "w": "tenía",
+   "start": 45.38,
+   "end": 45.7
+  },
+  {
+   "w": "pelo,",
+   "start": 45.7,
+   "end": 46.16
+  },
+  {
+   "w": "tenía",
+   "start": 46.42,
+   "end": 46.66
+  },
+  {
+   "w": "la",
+   "start": 46.66,
+   "end": 46.84
+  },
+  {
+   "w": "piel",
+   "start": 46.84,
+   "end": 47.02
+  },
+  {
+   "w": "arrugada",
+   "start": 47.02,
+   "end": 47.64
+  },
+  {
+   "w": "y",
+   "start": 47.64,
+   "end": 48.08
+  },
+  {
+   "w": "colmillos,",
+   "start": 48.08,
+   "end": 48.84
+  },
+  {
+   "w": "pero",
+   "start": 49.0,
+   "end": 49.26
+  },
+  {
+   "w": "el",
+   "start": 49.26,
+   "end": 49.4
+  },
+  {
+   "w": "ADN",
+   "start": 49.4,
+   "end": 50.4
+  },
+  {
+   "w": "reveló",
+   "start": 50.4,
+   "end": 50.92
+  },
+  {
+   "w": "la",
+   "start": 50.92,
+   "end": 51.04
+  },
+  {
+   "w": "verdad.",
+   "start": 51.04,
+   "end": 51.32
+  },
+  {
+   "w": "Era",
+   "start": 51.32,
+   "end": 51.92
+  },
+  {
+   "w": "un",
+   "start": 51.92,
+   "end": 52.06
+  },
+  {
+   "w": "coyote",
+   "start": 52.06,
+   "end": 52.44
+  },
+  {
+   "w": "enfermo",
+   "start": 52.44,
+   "end": 52.96
+  },
+  {
+   "w": "de",
+   "start": 52.96,
+   "end": 53.1
+  },
+  {
+   "w": "Sarna.",
+   "start": 53.1,
+   "end": 53.6
+  },
+  {
+   "w": "Y",
+   "start": 53.98,
+   "end": 53.98
+  },
+  {
+   "w": "cuando",
+   "start": 53.98,
+   "end": 54.16
+  },
+  {
+   "w": "revisaron",
+   "start": 54.16,
+   "end": 54.7
+  },
+  {
+   "w": "a",
+   "start": 54.7,
+   "end": 54.8
+  },
+  {
+   "w": "los",
+   "start": 54.8,
+   "end": 54.92
+  },
+  {
+   "w": "animales",
+   "start": 54.92,
+   "end": 55.24
+  },
+  {
+   "w": "de",
+   "start": 55.24,
+   "end": 55.48
+  },
+  {
+   "w": "Puerto",
+   "start": 55.48,
+   "end": 55.76
+  },
+  {
+   "w": "Rico,",
+   "start": 55.76,
+   "end": 56.22
+  },
+  {
+   "w": "tenían",
+   "start": 56.58,
+   "end": 56.84
+  },
+  {
+   "w": "toda",
+   "start": 56.84,
+   "end": 57.36
+  },
+  {
+   "w": "su",
+   "start": 57.36,
+   "end": 57.66
+  },
+  {
+   "w": "sangre.",
+   "start": 57.66,
+   "end": 58.02
+  },
+  {
+   "w": "Un",
+   "start": 58.4,
+   "end": 58.52
+  },
+  {
+   "w": "investigador",
+   "start": 58.52,
+   "end": 59.12
+  },
+  {
+   "w": "descubrió",
+   "start": 59.12,
+   "end": 59.58
+  },
+  {
+   "w": "algo",
+   "start": 59.58,
+   "end": 59.74
+  },
+  {
+   "w": "más.",
+   "start": 59.74,
+   "end": 60.0
+  },
+  {
+   "w": "La",
+   "start": 60.4,
+   "end": 60.44
+  },
+  {
+   "w": "descripción",
+   "start": 60.44,
+   "end": 61.04
+  },
+  {
+   "w": "del",
+   "start": 61.04,
+   "end": 61.16
+  },
+  {
+   "w": "monstruo",
+   "start": 61.16,
+   "end": 61.96
+  },
+  {
+   "w": "era",
+   "start": 61.96,
+   "end": 62.18
+  },
+  {
+   "w": "casi",
+   "start": 62.18,
+   "end": 62.54
+  },
+  {
+   "w": "idéntica",
+   "start": 62.54,
+   "end": 63.34
+  },
+  {
+   "w": "a",
+   "start": 63.34,
+   "end": 63.44
+  },
+  {
+   "w": "la",
+   "start": 63.44,
+   "end": 63.5
+  },
+  {
+   "w": "criatura",
+   "start": 63.5,
+   "end": 63.88
+  },
+  {
+   "w": "de",
+   "start": 63.88,
+   "end": 64.02
+  },
+  {
+   "w": "una",
+   "start": 64.02,
+   "end": 64.16
+  },
+  {
+   "w": "película",
+   "start": 64.16,
+   "end": 64.54
+  },
+  {
+   "w": "de",
+   "start": 64.54,
+   "end": 64.74
+  },
+  {
+   "w": "ciencia",
+   "start": 64.74,
+   "end": 65.1
+  },
+  {
+   "w": "ficción,",
+   "start": 65.1,
+   "end": 65.68
+  },
+  {
+   "w": "estrenada",
+   "start": 66.1,
+   "end": 66.74
+  },
+  {
+   "w": "ese",
+   "start": 66.74,
+   "end": 67.0
+  },
+  {
+   "w": "mismo",
+   "start": 67.0,
+   "end": 67.32
+  },
+  {
+   "w": "verano.",
+   "start": 67.32,
+   "end": 67.84
+  },
+  {
+   "w": "Aún",
+   "start": 68.16,
+   "end": 68.34
+  },
+  {
+   "w": "así,",
+   "start": 68.34,
+   "end": 68.56
+  },
+  {
+   "w": "en",
+   "start": 68.64,
+   "end": 68.7
+  },
+  {
+   "w": "muchos",
+   "start": 68.7,
+   "end": 68.88
+  },
+  {
+   "w": "ranchos",
+   "start": 68.88,
+   "end": 69.42
+  },
+  {
+   "w": "todavía",
+   "start": 69.42,
+   "end": 69.76
+  },
+  {
+   "w": "aparecen",
+   "start": 69.76,
+   "end": 70.28
+  },
+  {
+   "w": "animales",
+   "start": 70.28,
+   "end": 70.62
+  },
+  {
+   "w": "con",
+   "start": 70.62,
+   "end": 70.88
+  },
+  {
+   "w": "extrañas",
+   "start": 70.88,
+   "end": 71.4
+  },
+  {
+   "w": "marcas.",
+   "start": 71.4,
+   "end": 71.94
+  },
+  {
+   "w": "Y",
+   "start": 72.3,
+   "end": 72.4
+  },
+  {
+   "w": "la",
+   "start": 72.4,
+   "end": 72.5
+  },
+  {
+   "w": "gente",
+   "start": 72.5,
+   "end": 72.7
+  },
+  {
+   "w": "dice",
+   "start": 72.7,
+   "end": 73.02
+  },
+  {
+   "w": "que",
+   "start": 73.02,
+   "end": 73.22
+  },
+  {
+   "w": "fue",
+   "start": 73.22,
+   "end": 73.42
+  },
+  {
+   "w": "él.",
+   "start": 73.42,
+   "end": 73.72
+  },
+  {
+   "w": "¿Crees",
+   "start": 74.04,
+   "end": 74.22
+  },
+  {
+   "w": "que",
+   "start": 74.22,
+   "end": 74.44
+  },
+  {
+   "w": "de",
+   "start": 74.44,
+   "end": 74.52
+  },
+  {
+   "w": "verdad",
+   "start": 74.52,
+   "end": 74.74
+  },
+  {
+   "w": "sea",
+   "start": 74.74,
+   "end": 74.94
+  },
+  {
+   "w": "una",
+   "start": 74.94,
+   "end": 75.1
+  },
+  {
+   "w": "criatura",
+   "start": 75.1,
+   "end": 75.6
+  },
+  {
+   "w": "de",
+   "start": 75.6,
+   "end": 75.76
+  },
+  {
+   "w": "este",
+   "start": 75.76,
+   "end": 75.96
+  },
+  {
+   "w": "mundo?",
+   "start": 75.96,
+   "end": 76.32
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "lab": laboratorio moderno y limpio. Mesada blanca al fondo (z -1.6) con gradilla de tubos y la hoja del
+// análisis; pared con tres pantallas (z -2.4); holograma de ADN girando sobre su base (x -1.6); mesa de revisión en el
+// centro (x 1.2) con la oveja gomita (ojos en X) y el científico detrás. Pantallas dibujadas en canvas por cuadro.
+import { THREE, rng, smooth, lerp, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, mix } from '/engine3d/lib/gomita3d.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as P from './pj.js';
+
+const anton = new FontFace('Anton', 'url(/engine/assets/fonts/Anton-Regular.ttf)'); await anton.load(); document.fonts.add(anton);
+const ctx = await stage('chupacabras3d', 'lab', { exposure: 0.9, bloom: [0.18, 0.3, 0.97], near: 0.01, far: 200 });
+const { scene, plan, renderer } = ctx;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.22;
+scene.background = new THREE.Color(0x1a2a3a);
+scene.fog = new THREE.Fog(0x1a2a3a, 8, 22);
+
+// ---------------------------------------------------------------- sala
+const floorT = canvasTex(512, 512, (g, W, H) => { g.fillStyle = '#c8d0d8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#9aa4b0'; g.lineWidth = 3;
+  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, H); g.stroke(); g.beginPath(); g.moveTo(0, i * H / 4); g.lineTo(W, i * H / 4); g.stroke(); } });
+floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(6, 6);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), M(0xffffff, { map: floorT, roughness: 0.25, metalness: 0.05 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wallM = M(0x3a5a7a, { roughness: 0.8 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), wallM); wall.position.set(0, 3, -2.45); wall.receiveShadow = true; scene.add(wall);
+const wallL = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), wallM); wallL.position.set(-4.5, 3, 0); wallL.rotation.y = Math.PI / 2; scene.add(wallL);
+// franjas de luz en el techo
+for (const x of [-2, 0, 2]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 3), new THREE.MeshBasicMaterial({ color: 0xe8f4ff })); l.position.set(x, 3.2, 0); scene.add(l); }
+// mesada del fondo con gabinetes
+const benchTop = new THREE.Mesh(new RoundedBoxGeometry(7, 0.06, 0.8, 3, 0.02), M(0x9aa8b8, { roughness: 0.35 })); benchTop.position.set(-0.5, 0.95, -1.95); benchTop.castShadow = benchTop.receiveShadow = true; scene.add(benchTop);
+const cab = new THREE.Mesh(new THREE.BoxGeometry(7, 0.92, 0.75), M(0x3a5a7a, { roughness: 0.6 })); cab.position.set(-0.5, 0.46, -1.95); scene.add(cab);
+for (let i = 0; i < 7; i++) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.03), M(0xc8d0d8, { metalness: 0.8, roughness: 0.3 })); h.position.set(-3.5 + 0.5 + i, 0.8, -1.56); scene.add(h); }
+// repisa con frascos
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(5, 0.04, 0.35), M(0xf0f2f4)); shelf.position.set(-1.2, 2.72, -2.25); scene.add(shelf);
+const R = rng(7);
+for (let i = 0; i < 14; i++) { const r = 0.05 + R() * 0.05, h = 0.12 + R() * 0.2; const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14),
+  new THREE.MeshPhysicalMaterial({ color: [0x9ad0f0, 0xa0f0c0, 0xf0d090, 0xd0b0f0][i % 4], roughness: 0.1, transmission: 0.6, thickness: 0.05 }));
+  b.position.set(-3.4 + i * 0.32, 2.74 + h / 2, -2.25); scene.add(b); }
+// microscopio y matraces en la mesada
+const micro = new THREE.Group(); micro.position.set(1.6, 0.98, -1.9); scene.add(micro);
+{ const m = M(0xf0f0f4, { roughness: 0.35 }), d = M(0x2a2a30, { roughness: 0.4 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.26), m); micro.add(base);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.06), m); arm.position.set(0, 0.17, -0.09); arm.rotation.x = 0.2; micro.add(arm);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.2, 14), d); tube.position.set(0, 0.28, 0.0); tube.rotation.x = 0.45; micro.add(tube);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.12), d); st.position.set(0, 0.12, 0.03); micro.add(st); }
+for (const [x, c] of [[0.9, 0x60d0a0], [1.15, 0x60a0f0], [-3.2, 0xf0a060]]) { const f = new THREE.Mesh(new THREE.LatheGeometry([V(0.001, 0), V(0.08, 0), V(0.085, 0.02), V(0.03, 0.14), V(0.025, 0.2), V(0.028, 0.21)].map(v => new THREE.Vector2(v.x, v.y)), 20),
+  new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.9, thickness: 0.02 })); f.position.set(x, 0.98, -1.85); scene.add(f);
+  const liq = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.08, 20), M(c, { roughness: 0.2, emissive: c, emissiveIntensity: 0.2 })); liq.position.set(x, 1.02, -1.85); scene.add(liq); }
+
+// ---------------------------------------------------------------- gradilla con el tubo de sangre (muestra de oveja)
+const rack = new THREE.Group(); rack.position.set(-1.1, 0.98, -1.75); scene.add(rack);
+{ const m = M(0x3a8ad8, { roughness: 0.35 });
+  for (const y of [0.0, 0.09]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.015, 0.09), m); p.position.y = y + 0.01; rack.add(p); }
+  for (const x of [-0.2, 0.2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.11, 0.09), m); p.position.set(x, 0.055, 0); rack.add(p); } }
+const glassM = new THREE.MeshPhysicalMaterial({ color: 0xe8f4ff, roughness: 0.1, transparent: true, opacity: 0.05, envMapIntensity: 0.3, depthWrite: false });
+const bloodM = new THREE.MeshPhysicalMaterial({ color: 0xa8000e, roughness: 0.2, clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 0.25, emissive: 0x6a0006, emissiveIntensity: 0.5 });
+function tubo(x, fill, capC, blood = true) {
+  const g = new THREE.Group(); g.position.set(x, 0.02, 0); rack.add(g);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.17, 20, 1, true), glassM); gl.position.y = 0.085; g.add(gl);
+  const bt = new THREE.Mesh(new THREE.SphereGeometry(0.019, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), glassM); g.add(bt);
+  const lq = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.15 * fill, 18), blood ? bloodM : M(0xe8d080, { roughness: 0.2 })); lq.position.y = 0.075 * fill; g.add(lq);
+  const lqb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lq.material); g.add(lqb);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.035, 18), M(capC, { roughness: 0.4 })); cap.position.y = 0.185; g.add(cap);
+  return g;
+}
+const tubes = [tubo(-0.14, 0.7, 0x8a3ab8), tubo(-0.07, 0.75, 0xe8402a), tubo(0.0, 0.9, 0xe8402a), tubo(0.07, 0.6, 0xf0c030, false), tubo(0.14, 0.8, 0x3ab0e8)];
+const TUBO = tubes[2];
+// etiqueta del tubo principal
+const labelT = canvasTex(256, 128, (g, W, H) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a2a3a'; g.font = '44px Anton'; g.textAlign = 'center';
+  g.fillText('OVEJA 08', W / 2, 54); g.font = '30px Anton'; g.fillStyle = '#4a5a6a'; g.fillText('PUERTO RICO 1995', W / 2, 100); });
+const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0195, 0.0195, 0.06, 24, 1, true, -Math.PI / 2, Math.PI), M(0xffffff, { map: labelT, roughness: 0.6 }));
+label.position.y = 0.1; label.rotation.y = 0; TUBO.add(label);
+
+// ---------------------------------------------------------------- hoja de análisis + sello NORMAL
+const hoja = new THREE.Group(); hoja.position.set(-0.45, 0.985, -1.75); hoja.rotation.y = 0.12; scene.add(hoja);
+const sheetT = canvasTex(512, 700, (g, W, H) => { g.fillStyle = '#d8d8cc'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a3a5a'; g.fillRect(0, 0, W, 70);
+  g.fillStyle = '#ffffff'; g.font = '44px Anton'; g.fillText('ANÁLISIS DE SANGRE', 24, 52);
+  g.fillStyle = '#1a2a3a'; g.font = '34px Anton';
+  [['MUESTRA', 'OVEJA 08'], ['ORIGEN', 'PUERTO RICO'], ['AÑO', '1995'], ['VOLUMEN', 'COMPLETO'], ['RESULTADO', '']].forEach(([a, b], i) => {
+    g.fillStyle = '#5a6a7a'; g.fillText(a, 30, 140 + i * 74); g.fillStyle = '#1a2a3a'; g.fillText(b, 260, 140 + i * 74);
+    g.fillStyle = '#c8d0d8'; g.fillRect(30, 152 + i * 74, W - 60, 3); });
+  g.fillStyle = '#c8d0d8'; for (let i = 0; i < 6; i++) g.fillRect(30, 520 + i * 26, 200 + (i * 53) % 220, 10); });
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.49), M(0xffffff, { map: sheetT, roughness: 0.8 })); sheet.rotation.x = -Math.PI / 2; sheet.receiveShadow = true; hoja.add(sheet);
+const stampT = canvasTex(512, 200, (g, W, H) => { g.clearRect(0, 0, W, H); g.strokeStyle = '#1aa04a'; g.lineWidth = 14; g.strokeRect(12, 12, W - 24, H - 24);
+  g.fillStyle = '#1aa04a'; g.font = '150px Anton'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NORMAL', W / 2, H / 2 + 8);
+  const r = rng(3); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.globalAlpha = 0.5 + r() * 0.5; g.beginPath(); g.arc(r() * W, r() * H, 1 + r() * 4, 0, 7); g.fill(); } });
+const stampMark = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.105), new THREE.MeshStandardMaterial({ map: stampT, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
+stampMark.rotation.set(-Math.PI / 2, 0, 0.12); stampMark.position.set(0.02, 0.002, 0.105); hoja.add(stampMark);
+const sello = new THREE.Group(); hoja.add(sello);
+{ const wood = M(0x8a5a30, { roughness: 0.55 }); const blk = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.05, 0.115, 3, 0.01), wood); blk.position.y = 0.035; sello.add(blk);
+  const rub = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.012, 0.105), M(0x1a7a3a, { roughness: 0.7 })); rub.position.y = 0.006; sello.add(rub);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.08, 14), wood); neck.position.y = 0.1; sello.add(neck);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 12), M(0xc83a2a, { roughness: 0.3 })); knob.scale.y = 0.8; knob.position.y = 0.16; sello.add(knob);
+  sello.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+
+// ---------------------------------------------------------------- holograma de ADN
+const adn = new THREE.Group(); adn.position.set(-2.4, 0, -0.6); scene.add(adn);
+{ const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.9, 32), M(0x2a3a4a, { metalness: 0.6, roughness: 0.3 })); base.position.y = 0.45; adn.add(base);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.015, 8, 48), new THREE.MeshBasicMaterial({ color: 0x40e0ff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.91; adn.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.28, 1.3, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x40c0ff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 1.56; adn.add(beam); }
+const helix = new THREE.Group(); helix.position.y = 1.0; adn.add(helix);
+{ const a = new THREE.MeshBasicMaterial({ color: 0x40e8ff }), b = new THREE.MeshBasicMaterial({ color: 0xff50c8 });
+  const cols = [0x40ff90, 0xffd040, 0xff6060, 0x6a90ff]; const N = 26;
+  for (let i = 0; i < N; i++) { const y = i * 0.046, ph = i * 0.5;
+    const p1 = V(Math.cos(ph) * 0.16, y, Math.sin(ph) * 0.16), p2 = V(Math.cos(ph + Math.PI) * 0.16, y, Math.sin(ph + Math.PI) * 0.16);
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 8), a); s1.position.copy(p1); helix.add(s1);
+    const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 8), b); s2.position.copy(p2); helix.add(s2);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.3, 6), new THREE.MeshBasicMaterial({ color: cols[i % 4] }));
+    r.position.copy(p1).lerp(p2, 0.5); r.quaternion.setFromUnitVectors(V(0, 1, 0), p2.clone().sub(p1).normalize()); helix.add(r); } }
+const adnL = new THREE.PointLight(0x40c0ff, 3, 3, 1.5); adnL.position.set(0, 1.5, 0.3); adn.add(adnL);
+
+// ---------------------------------------------------------------- pantallas (canvas dibujado por cuadro)
+function pantalla(x, y, w, h) {
+  const cv = document.createElement('canvas'); cv.width = 768; cv.height = Math.round(768 * h / w); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group(); g.position.set(x, y, -2.4); scene.add(g);
+  const frame = new THREE.Mesh(new RoundedBoxGeometry(w + 0.08, h + 0.08, 0.05, 3, 0.02), M(0x1a1e24, { roughness: 0.35 })); g.add(frame);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); scr.position.z = 0.03; g.add(scr);
+  return { g, cv, c: cv.getContext('2d'), tx };
+}
+const S1 = pantalla(-0.2, 1.75, 0.9, 1.25), S2 = pantalla(1.1, 1.75, 0.9, 1.25), S3 = pantalla(-1.6, 1.85, 1.1, 0.75);
+const glowBG = (c, W, H, col = '#06182a') => { c.fillStyle = col; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(80,180,255,0.12)'; c.lineWidth = 1;
+  for (let x = 0; x < W; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } };
+function drawADN(S, t) { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H);
+  c.fillStyle = '#40e0ff'; c.font = '46px Anton'; c.fillText('ANÁLISIS DE ADN', 30, 64);
+  for (let i = 0; i < 40; i++) { const x = 40 + i * 17, ph = i * 0.35 + t * 3; const y1 = H / 2 + Math.sin(ph) * 90, y2 = H / 2 - Math.sin(ph) * 90;
+    c.strokeStyle = ['#40ff90', '#ffd040', '#ff6060', '#6a90ff'][i % 4]; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y1); c.lineTo(x, y2); c.stroke();
+    c.fillStyle = '#40e8ff'; c.beginPath(); c.arc(x, y1, 6, 0, 7); c.fill(); c.fillStyle = '#ff50c8'; c.beginPath(); c.arc(x, y2, 6, 0, 7); c.fill(); }
+  const k = (t * 0.45) % 1; c.fillStyle = '#123'; c.fillRect(30, H - 60, W - 60, 24); c.fillStyle = '#40e0ff'; c.fillRect(30, H - 60, (W - 60) * k, 24); S.tx.needsUpdate = true; }
+function drawResultado(S, k) { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H);
+  c.fillStyle = '#9ad8ff'; c.font = '44px Anton'; c.fillText('RESULTADO DEL ADN', 30, 64);
+  c.fillStyle = '#ffffff'; c.font = '52px Anton'; c.fillText('ESPECIE:', 30, 170);
+  const word = 'COYOTE'; const n = Math.floor(word.length * Math.min(1, k * 1.6));
+  c.fillStyle = '#ffd030'; c.font = '200px Anton'; c.textAlign = 'center'; c.fillText(word.slice(0, n), W / 2, 400); c.textAlign = 'left';
+  if (k > 0.65) { c.fillStyle = '#40ff90'; c.font = '52px Anton'; c.textAlign = 'center'; c.fillText('✔ COINCIDENCIA', W / 2, H - 60); c.textAlign = 'left'; }
+  // silueta simple de coyote abajo
+  c.save(); c.translate(W / 2 - 30, 680); c.fillStyle = 'rgba(255,208,48,0.85)'; c.beginPath(); c.ellipse(0, 0, 110, 45, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(105, -55, 40, 30, -0.3, 0, 7); c.fill(); c.beginPath(); c.moveTo(130, -60); c.lineTo(185, -45); c.lineTo(130, -35); c.fill();
+  c.beginPath(); c.moveTo(85, -75); c.lineTo(95, -125); c.lineTo(115, -80); c.fill(); for (const x of [-80, -50, 55, 85]) c.fillRect(x, 20, 16, 90);
+  c.beginPath(); c.moveTo(-105, -10); c.quadraticCurveTo(-180, 10, -170, 80); c.lineTo(-150, 75); c.quadraticCurveTo(-150, 20, -100, 10); c.fill(); c.restore();
+  S.tx.needsUpdate = true; }
+function drawSangre(S, k) { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H, '#081c14');
+  c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = '110px Anton'; c.fillText('SANGRE:', W / 2, 150); c.fillStyle = '#40ff90'; c.font = '150px Anton'; c.fillText('NORMAL', W / 2, 310); c.textAlign = 'left';
+  const lbl = ['VOLUMEN', 'HIERRO', 'GLÓBULOS', 'PLASMA']; const v = [0.86, 0.8, 0.9, 0.83];
+    lbl.forEach((l, i) => { const y = 420 + i * 100; c.fillStyle = '#9ad8c0'; c.font = '34px Anton'; c.fillText(l, 30, y + 34);
+    c.fillStyle = '#123a2a'; c.fillRect(230, y, W - 290, 42); c.fillStyle = '#40ff90'; c.fillRect(230, y, (W - 290) * v[i] * Math.min(1, k * 1.5 - i * 0.1 > 0 ? k * 1.5 - i * 0.1 : 0), 42);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(230 + (W - 290) * 0.7, y - 6); c.lineTo(230 + (W - 290) * 0.7, y + 48); c.stroke(); });
+  if (k > 0.6) { c.fillStyle = '#40ff90'; c.font = '50px Anton'; c.textAlign = 'center'; c.fillText('✔ SIN PÉRDIDA', W / 2, H - 50); c.textAlign = 'left'; }
+  S.tx.needsUpdate = true; }
+function drawIdle(S, t, title, col = '#40e0ff') { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H);
+  c.fillStyle = col; c.font = '42px Anton'; c.fillText(title, 30, 60); c.strokeStyle = col; c.lineWidth = 4; c.beginPath();
+  for (let x = 0; x < W - 60; x += 6) { const y = H * 0.6 + Math.sin(x * 0.04 + t * 5) * 40 * Math.sin(x * 0.007 + t); x ? c.lineTo(30 + x, y) : c.moveTo(30 + x, y); } c.stroke(); S.tx.needsUpdate = true; }
+
+// ---------------------------------------------------------------- mesa de revisión, oveja, científico, lupa
+const mesa = new THREE.Group(); mesa.position.set(1.2, 0, 0.2); scene.add(mesa);
+{ const st = M(0xd8dde4, { metalness: 0.7, roughness: 0.25 }); const top = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.06, 0.8, 3, 0.02), st); top.position.y = 0.88; mesa.add(top);
+  for (const x of [-0.65, 0.65]) for (const z of [-0.32, 0.32]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.86, 10), st); l.position.set(x, 0.43, z); mesa.add(l); }
+  const pad = new THREE.Mesh(new RoundedBoxGeometry(1.2, 0.03, 0.6, 3, 0.012), M(0x7ac0e0, { roughness: 0.6 })); pad.position.y = 0.925; mesa.add(pad);
+  mesa.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); }
+const OVJ = P.oveja(); OVJ.root.position.set(1.15, 0.94, 0.25); OVJ.root.rotation.y = 0.5; OVJ.root.scale.setScalar(0.72); OVJ.dead(1); OVJ.marks(1); scene.add(OVJ.root);
+const SCI = P.cientifico(); scene.add(SCI.root); SCI.root.position.set(1.25, 0, -0.55);
+const lupa = new THREE.Group(); scene.add(lupa);
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.009, 10, 32), M(0x2a2a30, { metalness: 0.6, roughness: 0.3 })); lupa.add(ring);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.068, 32), new THREE.MeshPhysicalMaterial({ color: 0xe8f4ff, roughness: 0.02, transmission: 0.95, thickness: 0.01, transparent: true, opacity: 0.35 })); lupa.add(lens);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.13, 10), M(0x1a1a20)); hd.position.y = -0.135; lupa.add(hd); }
+
+// ---------------------------------------------------------------- luces
+const hemi = new THREE.HemisphereLight(0xd0e4ff, 0x3a4a5a, 0.55); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff8f0, 1.7); key.position.set(2.5, 4.5, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 15 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key);
+const rim = new THREE.PointLight(0x60c0ff, 2.5, 6, 1.5); rim.position.set(-0.5, 1.9, -1.9); scene.add(rim);
+const tubeL = new THREE.PointLight(0xffe8e0, 0, 1.2, 1.4); scene.add(tubeL);
+
+// ---------------------------------------------------------------- tomas
+const MK = plan.marks;
+function hold(g, obj, side = -1, rot = [0, 0, 0], off = [0, 0, 0]) { g.root.updateMatrixWorld(true); const p = g.handPos(side);
+  obj.position.set(p.x + off[0], p.y + off[1], p.z + off[2]); obj.rotation.set(...rot); }
+const wp = o => { o.updateMatrixWorld(true); return o.getWorldPosition(V()); };
+const tubeW = () => wp(TUBO);
+const cams = {
+  // el tubo lleno de sangre (muestra de las ovejas de 1995)
+  c04: { update(u, t) { const p = tubeW(); tubeL.position.set(p.x - 0.2, p.y + 0.3, p.z - 0.15); tubeL.intensity = 0.8; },
+    cam(u) { const p = tubeW(); const a = lerp(-0.45, 0.1, u); const d = lerp(0.62, 0.5, u);
+      return look([p.x + Math.sin(a) * d, p.y + 0.16, p.z + Math.cos(a) * d], [p.x, p.y + 0.11, p.z], 34, 0.01); } },
+  // el sello cae sobre la hoja: NORMAL
+  c05: { update(u, t) { const t0 = MK.sangre1 + 0.02; const down = ease(t, t0, t0 + 0.1), up = ease(t, t0 + 0.22, t0 + 0.42);
+      const y = lerp(0.3, 0.0, down) + up * 0.3; sello.position.set(0.02 + up * 0.08, y, 0.105 - up * 0.05); sello.rotation.set(-up * 0.25, 0.12, up * 0.1);
+      stampMark.visible = t > t0 + 0.1; stampMark.material.opacity = 1; },
+    cam(u, t) { const h = wp(hoja); const sh = Math.max(0, 1 - Math.abs(t - (MK.sangre1 + 0.12)) * 12) * 0.004;
+      return look([h.x + 0.04 + sh, h.y + lerp(0.78, 0.72, u), h.z + lerp(0.5, 0.45, u)], [h.x + 0.02, h.y, h.z + 0.04], 40, 0.004); } },
+  // hélice de ADN girando
+  c42: { update(u, t) {},
+    cam(u) { const a = lerp(0.9, 0.2, u); return look([-2.4 + Math.sin(a) * 1.05, 1.55, -0.6 + Math.cos(a) * 1.05], [-2.4, 1.55, -0.6], 46, 0.02); } },
+  // la pantalla escribe COYOTE
+  c43: { update(u, t) { drawResultado(S2, ease(t, 50.45, 51.2)); },
+    cam: (u) => look(L3([1.2, 1.78, -0.45], [1.15, 1.78, -0.65], u), [1.1, 1.75, -2.4], 46, 0.0) },
+  // el científico revisa la oveja en la mesa
+  c46: { char: true, update(u, t) { SCI.root.position.set(1.25, 0, -0.5); SCI.root.rotation.y = 0.05; SCI.pose({ ...idlePose(t), lean: 0.25, headX: 0.35, armR: [0.55, 0.2, 1.0, 0], armL: [0.55, 0.15, 1.0, 0] });
+      SCI.face({ ...P.CURIOSO, look: [0, -0.6] }); lupa.visible = false; },
+    cam: (u) => look(L3([2.3, 1.75, 2.3], [2.15, 1.7, 2.05], u), [1.2, 1.1, -0.1], 42, 0.02) },
+  // con la lupa
+  c47: { char: true, update(u, t) { SCI.root.position.set(1.25, 0, -0.5); SCI.root.rotation.y = 0.05; SCI.pose({ ...idlePose(t), lean: 0.4, headX: 0.4, armR: [1.35, 0.15, 0.9, 0], armL: [0.8, 0.15, 0.6, 0] });
+      SCI.face({ ...P.CURIOSO, look: [0, -0.7] }); lupa.visible = true; hold(SCI, lupa, -1, [-1.1, 0, 0], [0, 0.0, 0.1]); },
+    cam: (u) => { SCI.root.updateMatrixWorld(true); const h = SCI.headPos(); return look(L3([h.x + 0.7, h.y + 0.1, h.z + 1.75], [h.x + 0.6, h.y + 0.08, h.z + 1.55], u), [h.x + 0.05, h.y - 0.3, h.z + 0.35], 42, 0.02); } },
+  // gráfico SANGRE: NORMAL
+  c48: { update(u, t) { drawSangre(S1, ease(t, 56.7, 57.8)); },
+    cam: (u) => look(L3([-0.1, 1.78, -0.4], [-0.15, 1.78, -0.6], u), [-0.2, 1.75, -2.4], 46, 0.0) },
+};
+run(ctx, cams, (t, sh) => {
+  helix.rotation.y = t * 1.3;
+  drawADN(S3, t); drawIdle(S1, t, 'MUESTRAS 1995'); drawIdle(S2, t, 'SECUENCIA', '#ffd030');
+  stampMark.visible = t > MK.sangre1 + 0.12; sello.position.set(0.32, 0.0, -0.15); sello.rotation.set(0, 0.5, 0);
+  lupa.visible = false; SCI.root.visible = sh.id === 'c46' || sh.id === 'c47'; tubeL.intensity = 0;
+});
+</script>
+</body></html>

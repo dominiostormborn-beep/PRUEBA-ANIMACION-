@@ -61,11 +61,13 @@ def revisar(path, permitir=(), umbral=20.0, max_pct=80.0):
 
     def caida(i):
         """Caída a negro entre escenas: el cuadro está mucho más negro que sus vecinos (±2-3 cuadros)."""
-        a, b = max(0, i - 3), min(len(Y), i + 4)
-        vec = [k for k in range(a, b) if abs(k - i) >= 2]
-        if not vec:
+        # tiene que ser más negro que AMBOS lados: un corte a una toma oscura (pero legible) no es una caída
+        izq = [k for k in (i - 3, i - 2) if k >= 0]
+        der = [k for k in (i + 2, i + 3) if k < len(Y)]
+        if not izq or not der:
             return False
-        return P[i] > 50 and P[i] - np.median(P[vec]) > 20 and Y[i] < 0.75 * np.median(Y[vec])
+        return (P[i] > 50 and P[i] - np.median(P[izq]) > 20 and P[i] - np.median(P[der]) > 20
+                and Y[i] < 0.75 * min(np.median(Y[izq]), np.median(Y[der])))
 
     malos = [i for i, v in enumerate(y) if (v < umbral or pb[i] > max_pct or caida(i)) and not ok(i)]
     det = [(a, b) for (a, b) in tramos_negros(path) if not any(a >= pa - 0.05 and b <= pb + 0.05 for (pa, pb) in permitir)]

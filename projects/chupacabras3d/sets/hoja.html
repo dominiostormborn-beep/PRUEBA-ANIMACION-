@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// HOJA DE PERSONAJES de "El Chupacabras": cada cuadro i es una vista.
+import { THREE, makeRenderer, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { idlePose, scaredPose, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 720, H = +q.get('h') || 1280;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 200);
+const rr = makeRenderer(W, H, { exposure: 1.0, bloom: [0.35, 0.5, 0.9] });
+const sky = skyDome([0x30384a, 0x4a5a52, 0x9a9a78], new THREE.Vector3(-0.5, 0.15, -1), 0xffd090);
+scene.environment = envFromSky(rr.renderer, sky);
+scene.background = new THREE.Color(0x2a2824);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x4a4436, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), new THREE.MeshStandardMaterial({ color: 0x3a3630, roughness: 1 }));
+back.position.set(0, 4, -4); scene.add(back);
+const key = new THREE.DirectionalLight(0xffe8d0, 2.6); key.position.set(2.5, 4, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0xa0c0ff, 1.6); rim.position.set(-3, 3, -3); scene.add(rim);
+const hemi = new THREE.HemisphereLight(0xb8c0d0, 0x3a3224, 0.9); scene.add(hemi);
+const low = new THREE.PointLight(0xc0ffb0, 0, 3, 1.5); scene.add(low);
+
+const CH = P.chupacabras(), G = P.granjero(), M = P.madelyne(), RT = P.ranchero(), CI = P.cientifico(), IN = P.investigador(), RM = P.rancheroMx();
+const VE = [0, 1, 2].map(k => P.vecino(k));
+const OV = P.oveja(), CA = P.cabra(), GA = P.gallina(), CO = P.conejo(), CY = P.coyote();
+const ESC = P.escopeta(), LIN = P.linterna(), MAC = P.machete();
+const all = [CH, G, M, RT, CI, IN, RM, ...VE, OV, CA, GA, CO, CY];
+for (const g of all) scene.add(g.root);
+scene.add(ESC.root, LIN.root, MAC.root);
+
+const VIEWS = [
+  ['chupa', 0.0, 4.2, 0.75], ['chupa', 1.35, 4.2, 0.75], ['sombra', 0.4, 4.2, 0.75], ['tenebroso', 0.25, 1.4, 1.2],
+  ['granjero', 0.3, 4.0, 1.0], ['madelyne', -0.3, 4.0, 1.0], ['ranchero', 1.2, 4.2, 1.0], ['cientifico', 0.3, 4.0, 1.0],
+  ['investigador', -0.3, 4.0, 1.0], ['vecinos', 0.1, 5.6, 1.0], ['animales', 0.35, 4.6, 0.35], ['muertos', 0.6, 4.0, 0.2],
+  ['coyote', 0.9, 2.2, 0.35], ['rancheromx', 0.3, 4.0, 1.0], ['puntitos', 0.15, 1.1, 0.3], ['chupa_camina', 1.45, 4.2, 0.75], ['coyote', 1.4, 2.2, 0.35, [0, 0.35, 0.15]], ['coyote_cara', 0.5, 0.8, 0.6, [0, 0.6, 0.45]], ['coyote_suelo', 0.3, 1.6, 0.25, [0.2, 0.1, 0.1]], ['puntitos2', 0.0, 0.7, 0.3, [0, 0.25, 0.3]],
+];
+const Tt = 1.3;
+window.renderFrame = async (t) => {
+  const i = Math.round(t), [who, ang, dist, ty, tg] = VIEWS[i]; const T0 = tg || [0, ty, 0];
+  for (const g of all) g.root.visible = false; ESC.root.visible = LIN.root.visible = MAC.root.visible = false; low.intensity = 0;
+  hemi.intensity = 0.9; key.intensity = 2.6;
+  const show = (g, x = 0, z = 0, ry = 0) => { g.root.visible = true; g.root.position.set(x, 0, z); g.root.rotation.y = ry; };
+  CH.shadow(0); CH.eyeGlow(0.8);
+  if (who === 'chupa') { show(CH); CH.pose({}); }
+  if (who === 'chupa_camina') { show(CH); CH.pose(P.chupaWalk(1.2)); }
+  if (who === 'sombra') { show(CH); CH.pose(P.CHUPA_ACECHO); CH.shadow(1); CH.eyeGlow(1, Tt); hemi.intensity = 0.4; }
+  if (who === 'tenebroso') { show(CH); CH.pose(P.CHUPA_TENEBROSO); CH.eyeGlow(1.2, Tt); low.intensity = 3; low.position.set(0.1, 0.5, 0.6); key.intensity = 0.9; hemi.intensity = 0.3; }
+  if (who === 'granjero') { show(G); G.pose(idlePose(Tt)); G.face(P.MIEDO); }
+  if (who === 'madelyne') { show(M); M.pose(idlePose(Tt)); M.face(P.MADE_MIEDO); }
+  if (who === 'ranchero') { show(RT, 0, 0, 0); RT.pose({ ...idlePose(Tt), armR: [1.35, 0.1, 0.25, 0], armL: [1.2, -0.25, 0.6, 0] }); RT.face({ brow: 'stern', mouth: 'flat', look: [0.6, 0] });
+    ESC.root.visible = true; scene.updateMatrixWorld(true); const p = RT.handPos(-1); ESC.root.position.set(p.x + 0.04, p.y + 0.02, p.z + 0.15); ESC.root.rotation.set(0, 0, 0); }
+  if (who === 'cientifico') { show(CI); CI.pose(idlePose(Tt)); CI.face(P.CURIOSO); }
+  if (who === 'investigador') { show(IN); IN.pose(idlePose(Tt)); IN.face(P.SORPRESA); }
+  if (who === 'rancheromx') { show(RM); RM.pose({ ...idlePose(Tt), armR: [1.1, 0.1, 0.3, 0] }); RM.face(P.MIEDO);
+    LIN.root.visible = true; scene.updateMatrixWorld(true); const p = RM.handPos(-1); LIN.root.position.copy(p); LIN.root.rotation.set(0.2, 0, 0); }
+  if (who === 'vecinos') { VE.forEach((g, k) => { show(g, (k - 1) * 0.8, k === 1 ? -0.2 : 0, (1 - k) * 0.2); g.pose({ ...idlePose(Tt + k), armR: [0.9, 0.1, 0.4, 0] }); g.face(P.MIEDO); });
+    MAC.root.visible = true; scene.updateMatrixWorld(true); const p = VE[0].handPos(1); MAC.root.position.copy(p); }
+  if (who === 'animales') { show(OV, -0.55, 0, 0.5); show(CA, 0.05, -0.3, 0.3); show(GA, 0.45, 0.4, -0.3); show(CO, 0.7, 0.0, -0.5);
+    for (const a of [OV, CA, GA, CO]) { a.dead(0); a.anim(Tt); } }
+  if (who === 'muertos') { show(OV, -0.6, 0, 0.3); show(CA, 0.05, -0.4, 0.2); show(GA, 0.5, 0.45, -0.2); show(CO, 0.75, 0.0, -0.4);
+    for (const a of [OV, CA, GA, CO]) { a.dead(1); a.marks(1); } }
+  if (who === 'puntitos') { show(OV, -0.5, 0, 0.6); OV.dead(1); OV.marks(1); }
+  if (who === 'coyote_cara') { show(CY); CY.pose({ t: Tt, tremble: 1, sad: 1 }); }
+  if (who === 'coyote_suelo') { show(CY); CY.pose({ t: Tt, lying: 1, lid: 1 }); }
+  if (who === 'puntitos2') { show(OV, 0, 0, 0); OV.dead(1); OV.marks(1); }
+  if (who === 'coyote') { show(CY, 0, 0, 0.0); CY.pose({ t: Tt, tremble: 1, sad: 1 }); }
+  camera.position.set(T0[0] + Math.sin(ang) * dist, T0[1] + 0.12, T0[2] + Math.cos(ang) * dist); camera.lookAt(T0[0], T0[1], T0[2]); camera.updateMatrixWorld();
+  rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0.0;
+  scene.updateMatrixWorld(true);
+  rr.composer.render();
+  return rr.renderer.domElement.toDataURL('image/png');
+};
+rr.setup(scene, camera);
+window.sceneReady = Promise.resolve(true);
+</script>
+</body></html>

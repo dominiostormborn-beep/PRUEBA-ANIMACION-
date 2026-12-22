@@ -1,0 +1,442 @@
+{
+ "fps": 30,
+ "duration": 77.826,
+ "shots": [
+  {
+   "id": "c01",
+   "set": "pr",
+   "t0": 0.0,
+   "t1": 1.1,
+   "desc": "VERSIÓN TENEBROSA: el Chupacabras sale del cañaveral en primer plano (golpe grave + temblor) · CASO REAL · PUERTO RICO 1995"
+  },
+  {
+   "id": "c02",
+   "set": "pr",
+   "t0": 1.1,
+   "t1": 1.72,
+   "desc": "Ojos rojos entre la maleza del cañaveral"
+  },
+  {
+   "id": "c03",
+   "set": "pr",
+   "t0": 1.72,
+   "t1": 2.48,
+   "desc": "Una cabra gomita tirada con ojos en X"
+  },
+  {
+   "id": "c04",
+   "set": "lab",
+   "t0": 2.48,
+   "t1": 3.24,
+   "desc": "Un tubo de laboratorio lleno de sangre"
+  },
+  {
+   "id": "c05",
+   "set": "lab",
+   "t0": 3.24,
+   "t1": 4.04,
+   "desc": "Un sello cae sobre la etiqueta del tubo: NORMAL"
+  },
+  {
+   "id": "c06",
+   "set": "pr",
+   "t0": 4.04,
+   "t1": 5.25,
+   "desc": "Toma aérea al amanecer: corral, palmas y casa de madera con techo de zinc · PUERTO RICO · MARZO 1995"
+  },
+  {
+   "id": "c07",
+   "set": "pr",
+   "t0": 5.25,
+   "t1": 6.55,
+   "desc": "El corral de madera al amanecer, gallo y niebla baja"
+  },
+  {
+   "id": "c08",
+   "set": "pr",
+   "t0": 6.55,
+   "t1": 7.84,
+   "desc": "El granjero (gomita café, sombrero de paja, camisa de cuadros) camina hacia el corral"
+  },
+  {
+   "id": "c09",
+   "set": "pr",
+   "t0": 7.84,
+   "t1": 8.86,
+   "desc": "El granjero se detiene asustado frente al corral"
+  },
+  {
+   "id": "c10",
+   "set": "pr",
+   "t0": 8.86,
+   "t1": 9.56,
+   "desc": "Las ocho ovejas gomita tiradas con ojos en X"
+  },
+  {
+   "id": "c11",
+   "set": "pr",
+   "t0": 9.56,
+   "t1": 10.5,
+   "desc": "Otro ángulo: el granjero entre las ovejas"
+  },
+  {
+   "id": "c12",
+   "set": "pr",
+   "t0": 10.5,
+   "t1": 11.34,
+   "desc": "Primer plano de una oveja con ojos en X"
+  },
+  {
+   "id": "c13",
+   "set": "pr",
+   "t0": 11.34,
+   "t1": 13.1,
+   "desc": "Primer plano de los tres puntitos en el pecho (sin sangre)"
+  },
+  {
+   "id": "c14",
+   "set": "pr",
+   "t0": 13.1,
+   "t1": 14.8,
+   "desc": "El granjero de rodillas, la mano en el sombrero"
+  },
+  {
+   "id": "c15",
+   "set": "pr",
+   "t0": 14.8,
+   "t1": 16.54,
+   "desc": "Primer plano del granjero, aterrado"
+  },
+  {
+   "id": "c16",
+   "set": "pr",
+   "t0": 16.54,
+   "t1": 18.9,
+   "desc": "De noche: la silueta del Chupacabras pasa detrás de la cerca (ojos rojos)"
+  },
+  {
+   "id": "c17",
+   "set": "pr",
+   "t0": 18.9,
+   "t1": 19.58,
+   "desc": "Una cabra con ojos en X"
+  },
+  {
+   "id": "c18",
+   "set": "pr",
+   "t0": 19.58,
+   "t1": 20.3,
+   "desc": "Una gallina con ojos en X"
+  },
+  {
+   "id": "c19",
+   "set": "pr",
+   "t0": 20.3,
+   "t1": 21.36,
+   "desc": "Un conejo con ojos en X"
+  },
+  {
+   "id": "c20",
+   "set": "pr",
+   "t0": 21.36,
+   "t1": 22.64,
+   "desc": "La casa de Madelyne de día: madera de colores, techo de zinc, palmas"
+  },
+  {
+   "id": "c21",
+   "set": "pr",
+   "t0": 22.64,
+   "t1": 23.8,
+   "desc": "Madelyne en la puerta de su casa mira asustada"
+  },
+  {
+   "id": "c22",
+   "set": "pr",
+   "t0": 23.8,
+   "t1": 24.8,
+   "desc": "La criatura cruza al fondo, entre las sombras de los árboles"
+  },
+  {
+   "id": "c23",
+   "set": "pr",
+   "t0": 24.8,
+   "t1": 26.6,
+   "desc": "La silueta camina en dos patas (travelling lateral)"
+  },
+  {
+   "id": "c24",
+   "set": "mesa",
+   "t0": 26.6,
+   "t1": 28.08,
+   "desc": "Un dibujo a mano de la criatura se traza sobre una libreta"
+  },
+  {
+   "id": "c25",
+   "set": "mesa",
+   "t0": 28.08,
+   "t1": 30.3,
+   "desc": "Primer plano del dibujo: los enormes ojos oscuros"
+  },
+  {
+   "id": "c26",
+   "set": "mesa",
+   "t0": 30.3,
+   "t1": 32.06,
+   "desc": "Periódico de 1995: ¿EL CHUPACABRAS?"
+  },
+  {
+   "id": "c27",
+   "set": "pr",
+   "t0": 32.06,
+   "t1": 33.42,
+   "desc": "Vecinos con linternas y machetes de noche · EL CHUPACABRAS"
+  },
+  {
+   "id": "c28",
+   "set": "mesa",
+   "t0": 33.42,
+   "t1": 34.64,
+   "desc": "Mapa animado: Puerto Rico se enciende"
+  },
+  {
+   "id": "c29",
+   "set": "mesa",
+   "t0": 34.64,
+   "t1": 36.04,
+   "desc": "Mapa: una línea roja cruza el mar"
+  },
+  {
+   "id": "c30",
+   "set": "mesa",
+   "t0": 36.04,
+   "t1": 37.06,
+   "desc": "Mapa: México se llena de puntos rojos"
+  },
+  {
+   "id": "c31",
+   "set": "mesa",
+   "t0": 37.06,
+   "t1": 38.32,
+   "desc": "Mapa: Centroamérica"
+  },
+  {
+   "id": "c32",
+   "set": "mesa",
+   "t0": 38.32,
+   "t1": 39.46,
+   "desc": "Mapa: Estados Unidos"
+  },
+  {
+   "id": "c33",
+   "set": "rancho",
+   "t0": 39.46,
+   "t1": 40.36,
+   "desc": "Gomitas en un pueblo señalan hacia la oscuridad"
+  },
+  {
+   "id": "c34",
+   "set": "pr",
+   "t0": 40.36,
+   "t1": 41.76,
+   "desc": "Otras gomitas señalan hacia el cañaveral oscuro"
+  },
+  {
+   "id": "c35",
+   "set": "texas",
+   "t0": 41.76,
+   "t1": 42.52,
+   "desc": "Rancho de Texas al atardecer: cercas, molino de viento, llanura seca · TEXAS · 2004"
+  },
+  {
+   "id": "c36",
+   "set": "texas",
+   "t0": 42.52,
+   "t1": 43.2,
+   "desc": "Silueta de una criatura junto a la cerca"
+  },
+  {
+   "id": "c37",
+   "set": "texas",
+   "t0": 43.2,
+   "t1": 43.84,
+   "desc": "El ranchero levanta la escopeta (de perfil)"
+  },
+  {
+   "id": "c38",
+   "set": "texas",
+   "t0": 43.84,
+   "t1": 45.24,
+   "desc": "DISPARO: fogonazo, temblor y una bandada sale volando del árbol (el impacto no se ve)"
+  },
+  {
+   "id": "c39",
+   "set": "texas",
+   "t0": 45.24,
+   "t1": 46.66,
+   "desc": "El ranchero se acerca con linterna; la criatura en el suelo · TEXAS · 2004"
+  },
+  {
+   "id": "c40",
+   "set": "texas",
+   "t0": 46.66,
+   "t1": 47.73,
+   "desc": "Primer plano: piel arrugada, sin pelo (sin heridas)"
+  },
+  {
+   "id": "c41",
+   "set": "texas",
+   "t0": 47.73,
+   "t1": 49.0,
+   "desc": "Primer plano: los colmillos"
+  },
+  {
+   "id": "c42",
+   "set": "lab",
+   "t0": 49.0,
+   "t1": 50.4,
+   "desc": "Hélice de ADN girando en el laboratorio"
+  },
+  {
+   "id": "c43",
+   "set": "lab",
+   "t0": 50.4,
+   "t1": 51.32,
+   "desc": "La pantalla muestra el resultado: COYOTE"
+  },
+  {
+   "id": "c44",
+   "set": "texas",
+   "t0": 51.32,
+   "t1": 52.44,
+   "desc": "El coyote con sarna, triste y temblando · ERA UN COYOTE"
+  },
+  {
+   "id": "c45",
+   "set": "texas",
+   "t0": 52.44,
+   "t1": 53.98,
+   "desc": "Primer plano del coyote con sarna"
+  },
+  {
+   "id": "c46",
+   "set": "lab",
+   "t0": 53.98,
+   "t1": 55.24,
+   "desc": "El científico (bata blanca y lentes) con la oveja gomita en la mesa"
+  },
+  {
+   "id": "c47",
+   "set": "lab",
+   "t0": 55.24,
+   "t1": 56.58,
+   "desc": "El científico revisa la oveja con una lupa"
+  },
+  {
+   "id": "c48",
+   "set": "lab",
+   "t0": 56.58,
+   "t1": 58.4,
+   "desc": "Gráfico en la pantalla: SANGRE: NORMAL"
+  },
+  {
+   "id": "c49",
+   "set": "mesa",
+   "t0": 58.4,
+   "t1": 60.4,
+   "desc": "Un investigador gomita con dos papeles en su escritorio"
+  },
+  {
+   "id": "c50",
+   "set": "mesa",
+   "t0": 60.4,
+   "t1": 62.54,
+   "desc": "El dibujo de la testigo"
+  },
+  {
+   "id": "c51",
+   "set": "mesa",
+   "t0": 62.54,
+   "t1": 64.06,
+   "desc": "Un póster de cine genérico: silueta de alien · PELÍCULA DE 1995"
+  },
+  {
+   "id": "c52",
+   "set": "mesa",
+   "t0": 64.06,
+   "t1": 66.1,
+   "desc": "Las dos imágenes se superponen"
+  },
+  {
+   "id": "c53",
+   "set": "mesa",
+   "t0": 66.1,
+   "t1": 68.16,
+   "desc": "El investigador sorprendido · VERANO 1995"
+  },
+  {
+   "id": "c54",
+   "set": "rancho",
+   "t0": 68.16,
+   "t1": 69.42,
+   "desc": "Rancho mexicano de noche: un ranchero con linterna entre los magueyes"
+  },
+  {
+   "id": "c55",
+   "set": "rancho",
+   "t0": 69.42,
+   "t1": 71.3,
+   "desc": "La linterna encuentra una gallina con ojos en X"
+  },
+  {
+   "id": "c56",
+   "set": "rancho",
+   "t0": 71.3,
+   "t1": 72.7,
+   "desc": "Entre los magueyes, dos ojos rojos"
+  },
+  {
+   "id": "c57",
+   "set": "rancho",
+   "t0": 72.7,
+   "t1": 74.04,
+   "desc": "El ranchero voltea, asustado"
+  },
+  {
+   "id": "c58",
+   "set": "rancho",
+   "t0": 74.04,
+   "t1": 75.54,
+   "desc": "La cámara sube de los magueyes al cielo estrellado: luces extrañas se mueven y desaparecen"
+  },
+  {
+   "id": "c59",
+   "set": "rancho",
+   "t0": 75.54,
+   "t1": 76.38,
+   "desc": "VERSIÓN TENEBROSA: el Chupacabras aparece de golpe frente a la cámara (golpe grave + temblor)"
+  },
+  {
+   "id": "c60",
+   "set": "rancho",
+   "t0": 76.38,
+   "t1": 77.826,
+   "desc": "Corte directo a la pantalla final: ¿ES DE ESTE MUNDO? (cielo con las luces)"
+  }
+ ],
+ "marks": {
+  "tenebroso": 0.0,
+  "sangre1": 3.36,
+  "disparo": 43.88,
+  "mundo": 75.6,
+  "cabras": 18.9,
+  "gallinas": 19.58,
+  "conejos": 20.3,
+  "mexico": 36.04,
+  "centro": 37.06,
+  "eeuu": 38.32,
+  "coyote": 52.06,
+  "espinas": 26.88,
+  "ojos": 29.2,
+  "final": 76.38
+ }
+}

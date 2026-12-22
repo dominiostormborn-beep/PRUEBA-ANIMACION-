@@ -1,0 +1,107 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "texas": rancho en el llano seco al atardecer (2004). Cerca de alambre y postes a lo largo de z = -3,
+// molino de viento al fondo (x -14), mezquite con la bandada (x -9), granero lejano. El ranchero dispara DE PERFIL hacia
+// la cerca (cañón en -z, nunca hacia la cámara); el disparo se oye fuera de cuadro y sólo se ve el fogonazo.
+// La "criatura" del suelo es el coyote sin pelo (sin sangre ni heridas).
+import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, walkPose, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { V, ambiente, suelo, parche, cerca, molino, arbol, casa } from './comun.js';
+
+const ctx = await stage('chupacabras3d', 'texas', { exposure: 1.0, bloom: [0.45, 0.5, 0.86], near: 0.03, far: 1500 });
+const { scene, plan } = ctx;
+const MK = plan.marks;
+const R = rng(2004);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const sunDir = V(-0.35, 0.1, -1).normalize();
+const TODS = {
+  atardecer: { sky: [0x2a3a78, 0xe0785a, 0xffb060], dir: sunDir, sunCol: 0xffa050, light: 0xffb070, I: 3.0, hemi: [0xb89ab8, 0x6a4a30, 0.9], fog: [0xd8946a, 0.012] },
+  crepusculo: { sky: [0x141e4a, 0x5a3a6a, 0xc86a4a], dir: V(-0.35, 0.04, -1).normalize(), sunCol: 0xc85a3a, light: 0xd87a5a, I: 1.2, hemi: [0x5a6aa8, 0x2a2228, 0.8], fog: [0x4a3a5a, 0.016] },
+};
+const AMB = ambiente(ctx, TODS, { shadowBox: 12 });
+AMB.moon.visible = false;
+
+// ---------------------------------------------------------------- terreno seco
+suelo(scene, { size: 600, color: '#a8865a', spots: ['#8a6a44', '#c09a68', '#7a6a4a', '#9a8a5a'], rep: 90, seed: 21 });
+parche(scene, 0, 0.2, 5, 9, '#8a6a48', ['#6a5034', '#9a7a54'], 22);
+// matorrales secos y piedras
+{ const bm = new THREE.MeshStandardMaterial({ color: 0x7a6a3a, roughness: 0.9, flatShading: true }), sm = new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, flatShading: true });
+  for (let i = 0; i < 160; i++) { const x = (R() - 0.5) * 80, z = -4 - R() * 70; if (Math.abs(x) < 2 && z > -6) continue;
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + R() * 0.4, 0), R() < 0.7 ? bm : sm); b.position.set(x, 0.1, z); b.scale.y = 0.6; b.castShadow = true; scene.add(b); }
+  for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 30, z = 6 - R() * 9; if (Math.abs(x) < 2.5 && z > -3.6) continue;
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + R() * 0.2, 0), bm); b.position.set(x, 0.06, z); b.scale.y = 0.6; b.castShadow = true; scene.add(b); } }
+// colinas bajas en el horizonte
+{ const hm = new THREE.MeshStandardMaterial({ color: 0x8a5a4a, roughness: 1, flatShading: true });
+  for (let i = 0; i < 14; i++) { const h = new THREE.Mesh(new THREE.ConeGeometry(18 + R() * 30, 4 + R() * 8, 7), hm); h.position.set(-180 + i * 28 + R() * 10, 0, -170 - R() * 40); h.scale.z = 0.4; scene.add(h); } }
+scene.add(cerca([[-30, -3], [30, -3]], { color: 0x5a4a38, wire: true, rails: [0.35, 0.7, 1.05], seed: 31, h: 1.2 }));
+scene.add(cerca([[-2.2, 7], [-2.2, -3]], { color: 0x6a5038, seed: 32, rails: [0.5, 0.95] }));
+const MOL = molino(9); MOL.root.position.set(-14, 0, -7); MOL.root.rotation.y = 0.5; scene.add(MOL.root);
+const tanque = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x7a7a80, metalness: 0.6, roughness: 0.5 })); tanque.position.set(-11.5, 0.4, -6); scene.add(tanque);
+const mez = arbol(R, { h: 5.5, leaf: 0x5a6a2a, trunk: 0x3a2a1a, wide: 1.5 }); mez.position.set(-9, 0, 0.5); scene.add(mez);
+const BAN = P.bandada(24, 9); BAN.group.position.set(-9, 1.6, 0.5); scene.add(BAN.group);
+const granero = casa({ w: 7, d: 5, h: 3.6, color: '#8a2a1e', trim: 0xe8e0d0, door: 0x5a1a12, seed: 33, lit: false, stilts: 0.05, porch: false }); granero.root.position.set(16, 0, -16); granero.root.rotation.y = 0.4; scene.add(granero.root);
+
+// ---------------------------------------------------------------- personajes y utilería
+const RA = P.ranchero(); scene.add(RA.root);
+const GUN = P.escopeta(); scene.add(GUN.root);
+const LIN = P.linterna(); scene.add(LIN.root);
+const CO = P.coyote(); scene.add(CO.root);
+const fillL = new THREE.PointLight(0xffc8a0, 0, 8, 1.5); scene.add(fillL);
+const rimL = new THREE.SpotLight(0xffa060, 0, 12, 0.5, 0.6, 1.2); scene.add(rimL, rimL.target);
+
+const TOD = { c39: 'crepusculo', c40: 'crepusculo', c41: 'crepusculo' };
+function hideAll() { CO.dark(0); RA.root.visible = GUN.root.visible = LIN.root.visible = CO.root.visible = false; GUN.fire(0); fillL.intensity = 0; rimL.intensity = 0; LIN.spot.intensity = 0; }
+const put = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.y = ry; };
+// el ranchero sostiene la escopeta: k=0 abajo (cañón hacia el suelo), k=1 al hombro apuntando a -z
+function ranchero(x, z, k, t) { put(RA, x, z, Math.PI); const P0 = idlePose(t);
+  RA.pose({ ...P0, lean: 0.05 * k, headX: 0.12 * k, armR: [lerp(0.5, 1.45, k), lerp(0.15, 0.05, k), lerp(0.6, 0.35, k), 0], armL: [lerp(0.45, 1.5, k), lerp(0.1, -0.15, k), lerp(0.5, 0.2, k), 0] });
+  RA.face({ brow: k > 0.5 ? 'stern' : 'worried', mouth: 'flat', look: [0, 0] });
+  RA.root.updateMatrixWorld(true); const h = RA.handPos(-1); GUN.root.visible = true;
+  GUN.root.position.set(h.x, h.y + 0.02, h.z); GUN.root.rotation.set(lerp(0.9, 0.0, k), Math.PI, 0); GUN.root.updateMatrixWorld(true); }
+const cams = {
+  // el rancho al atardecer
+  c35: { update(u, t) { MOL.rotor.rotation.z = t * 1.6; AMB.aim(V(-4, 0, -4)); },
+    cam: (u) => look(L3([4.5, 1.9, 7.5], [3.6, 2.0, 6.6], u), [-6, 2.6, -6], 50, 0.0) },
+  // una silueta junto a la cerca (contraluz)
+  c36: { update(u, t) { put(CO, 0.4, -3.55, Math.PI / 2 + 0.3); CO.pose({ t, sad: 0.3, headUp: 0.25, jaw: 0.2 }); CO.dark(1);
+      AMB.aim(V(0, 0, -3)); },
+    cam: (u) => look(L3([0.9, 0.55, 0.4], [0.85, 0.52, 0.0], u), [0.4, 0.42, -3.55], 30, 0.02) },
+  // el ranchero levanta la escopeta (de perfil)
+  c37: { char: true, update(u, t) { ranchero(0, 2, ease(t, 43.25, 43.75), t); AMB.aim(V(0, 0, 2)); fillL.position.set(2.5, 1.8, 3); fillL.intensity = 2.5; },
+    cam: (u) => look(L3([2.75, 1.35, 0.75], [2.6, 1.35, 0.85], u), [0, 1.15, 1.95], 42, 0.02) },
+  // DISPARO: fogonazo + bandada (el impacto no se ve)
+  c38: { char: true, update(u, t) { ranchero(0, 2, 1, t); const d = t - MK.disparo; GUN.fire(d >= 0 ? Math.max(0, 1 - d / 0.09) : 0);
+      const kick = d >= 0 ? Math.exp(-d * 9) * 0.12 : 0; GUN.root.rotation.x -= kick; RA.root.position.z += kick * 0.3;
+      BAN.update(t, MK.disparo + 0.05); AMB.aim(V(-3, 0, 1)); fillL.position.set(2.5, 1.8, 3); fillL.intensity = 2.5; },
+    cam: (u) => look(L3([2.7, 1.45, 0.75], [2.8, 1.46, 0.7], u), [-1.6, 1.55, 1.7], 48, 0.01) },
+  // crepúsculo: el ranchero se acerca con la linterna; en el suelo la "criatura"
+  c39: { char: true, update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, tremble: 0, jaw: 0.25, lid: 1 });
+      const z = lerp(2.2, 0.2, u); put(RA, 0.1, z, Math.PI); RA.pose({ ...walkPose(t * 3.2, 0.6), armR: [1.0, 0.1, 0.3, 0] }); RA.face({ brow: 'worried', mouth: 'o', look: [0, -0.4] });
+      RA.root.updateMatrixWorld(true); const h = RA.handPos(-1); LIN.root.visible = true; LIN.root.position.copy(h); LIN.root.lookAt(0.6, 0.1, -1.9); LIN.spot.intensity = 30;
+      const hl = RA.handPos(1); GUN.root.visible = true; GUN.root.position.set(hl.x, hl.y, hl.z); GUN.root.rotation.set(1.2, Math.PI, 0);
+      AMB.aim(V(0, 0, -1)); fillL.position.set(1.5, 1.0, -1.4); fillL.intensity = 0.8; },
+    cam: (u) => look(L3([1.25, 0.38, -2.85], [1.2, 0.4, -2.75], u), [0.25, 0.62, 0.0], 46, 0.015) },
+  // primer plano: piel arrugada, sin pelo (sin heridas)
+  c40: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.25, lid: 1 }); LIN.root.visible = true; LIN.root.position.set(0.3, 1.1, -0.6); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 26; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
+    cam: (u) => { const p = CO.body.getWorldPosition(V()); return look(L3([p.x + 0.25, p.y + 0.45, p.z + 0.5], [p.x + 0.2, p.y + 0.4, p.z + 0.42], u), [p.x + 0.1, p.y + 0.12, p.z], 40, 0.006); } },
+  // primer plano: los colmillos
+  c41: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.9, lid: 1 }); LIN.root.visible = true; LIN.root.position.set(0.5, 0.9, -0.9); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 26; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
+    cam: (u) => { CO.root.updateMatrixWorld(true); const h = CO.head.getWorldPosition(V()); const f = V(0, 0, 1).transformDirection(CO.head.matrixWorld); const d = lerp(0.48, 0.4, u);
+      return look([h.x + f.x * d, h.y + 0.1, h.z + f.z * d], [h.x + f.x * 0.12, h.y - 0.03, h.z + f.z * 0.12], 36, 0.008); } },
+  // el coyote con sarna, vivo, triste y temblando
+  c44: { char: true, update(u, t) { put(CO, 0.8, -1.8, 0.5); CO.pose({ t, tremble: 1, sad: 1, lid: 0.0 }); AMB.aim(V(0.8, 0, -1.8)); fillL.position.set(1.8, 1.0, -0.6); fillL.intensity = 1.6; },
+    cam: (u) => look(L3([1.55, 0.55, -0.55], [1.45, 0.52, -0.72], u), [0.8, 0.36, -1.8], 42, 0.02) },
+  c45: { char: true, update(u, t) { put(CO, 0.8, -1.8, 0.5); CO.pose({ t, tremble: 1, sad: 1, lid: 0.05, headUp: -0.1 }); AMB.aim(V(0.8, 0, -1.8)); fillL.position.set(1.6, 0.9, -1.0); fillL.intensity = 1.4; },
+    cam: (u) => { CO.root.updateMatrixWorld(true); const h = CO.head.getWorldPosition(V()); return look(L3([h.x + 0.3, h.y + 0.04, h.z + 0.5], [h.x + 0.26, h.y + 0.03, h.z + 0.4], u), [h.x, h.y, h.z], 38, 0.02); } },
+};
+run(ctx, cams, (t, sh) => { hideAll(); AMB.set(TOD[sh.id] || 'atardecer'); MOL.rotor.rotation.z = t * 1.6; BAN.update(t, 1e9); });
+</script>
+</body></html>
