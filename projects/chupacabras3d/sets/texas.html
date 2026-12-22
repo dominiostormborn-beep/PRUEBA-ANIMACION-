@@ -45,8 +45,8 @@ scene.add(cerca([[-30, -3], [30, -3]], { color: 0x5a4a38, wire: true, rails: [0.
 scene.add(cerca([[-2.2, 7], [-2.2, -3]], { color: 0x6a5038, seed: 32, rails: [0.5, 0.95] }));
 const MOL = molino(9); MOL.root.position.set(-14, 0, -7); MOL.root.rotation.y = 0.5; scene.add(MOL.root);
 const tanque = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x7a7a80, metalness: 0.6, roughness: 0.5 })); tanque.position.set(-11.5, 0.4, -6); scene.add(tanque);
-const mez = arbol(R, { h: 5.5, leaf: 0x5a6a2a, trunk: 0x3a2a1a, wide: 1.5 }); mez.position.set(-9, 0, 0.5); scene.add(mez);
-const BAN = P.bandada(24, 9); BAN.group.position.set(-9, 1.6, 0.5); scene.add(BAN.group);
+const mez = arbol(R, { h: 5.5, leaf: 0x5a6a2a, trunk: 0x3a2a1a, wide: 1.5 }); mez.position.set(-6, 0, 3.5); scene.add(mez);
+const BAN = P.bandada(24, 9); BAN.group.position.set(-6, -2.2, 3.5); BAN.group.scale.setScalar(2.0); scene.add(BAN.group);
 const granero = casa({ w: 7, d: 5, h: 3.6, color: '#8a2a1e', trim: 0xe8e0d0, door: 0x5a1a12, seed: 33, lit: false, stilts: 0.05, porch: false }); granero.root.position.set(16, 0, -16); granero.root.rotation.y = 0.4; scene.add(granero.root);
 
 // ---------------------------------------------------------------- personajes y utilería
@@ -58,7 +58,7 @@ const fillL = new THREE.PointLight(0xffc8a0, 0, 8, 1.5); scene.add(fillL);
 const rimL = new THREE.SpotLight(0xffa060, 0, 12, 0.5, 0.6, 1.2); scene.add(rimL, rimL.target);
 
 const TOD = { c39: 'crepusculo', c40: 'crepusculo', c41: 'crepusculo' };
-function hideAll() { CO.dark(0); RA.root.visible = GUN.root.visible = LIN.root.visible = CO.root.visible = false; GUN.fire(0); fillL.intensity = 0; rimL.intensity = 0; LIN.spot.intensity = 0; }
+function hideAll() { CO.dark(0); CO.fangs.forEach(f => f.scale.setScalar(1)); RA.root.visible = GUN.root.visible = LIN.root.visible = CO.root.visible = false; GUN.fire(0); fillL.intensity = 0; rimL.intensity = 0; LIN.spot.intensity = 0; }
 const put = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.y = ry; };
 // el ranchero sostiene la escopeta: k=0 abajo (cañón hacia el suelo), k=1 al hombro apuntando a -z
 function ranchero(x, z, k, t) { put(RA, x, z, Math.PI); const P0 = idlePose(t);
@@ -80,8 +80,8 @@ const cams = {
   // DISPARO: fogonazo + bandada (el impacto no se ve)
   c38: { char: true, update(u, t) { ranchero(0, 2, 1, t); const d = t - MK.disparo; GUN.fire(d >= 0 ? Math.max(0, 1 - d / 0.09) : 0);
       const kick = d >= 0 ? Math.exp(-d * 9) * 0.12 : 0; GUN.root.rotation.x -= kick; RA.root.position.z += kick * 0.3;
-      BAN.update(t, MK.disparo + 0.05); AMB.aim(V(-3, 0, 1)); fillL.position.set(2.5, 1.8, 3); fillL.intensity = 2.5; },
-    cam: (u) => look(L3([2.7, 1.45, 0.75], [2.8, 1.46, 0.7], u), [-1.6, 1.55, 1.7], 48, 0.01) },
+      { const t0 = MK.disparo + 0.05; BAN.update(t < t0 ? t : t0 + (t - t0) * 0.5, t0); } AMB.aim(V(-3, 0, 1)); fillL.position.set(2.5, 1.8, 3); fillL.intensity = 2.5; },
+    cam: (u) => look(L3([2.7, 1.45, 0.75], [2.8, 1.46, 0.7], u), [-1.06, 1.6, 2.12], 48, 0.01) },
   // crepúsculo: el ranchero se acerca con la linterna; en el suelo la "criatura"
   c39: { char: true, update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, tremble: 0, jaw: 0.25, lid: 1 });
       const z = lerp(2.2, 0.2, u); put(RA, 0.1, z, Math.PI); RA.pose({ ...walkPose(t * 3.2, 0.6), armR: [1.0, 0.1, 0.3, 0] }); RA.face({ brow: 'worried', mouth: 'o', look: [0, -0.4] });
@@ -90,12 +90,12 @@ const cams = {
       AMB.aim(V(0, 0, -1)); fillL.position.set(1.5, 1.0, -1.4); fillL.intensity = 0.8; },
     cam: (u) => look(L3([1.25, 0.38, -2.85], [1.2, 0.4, -2.75], u), [0.25, 0.62, 0.0], 46, 0.015) },
   // primer plano: piel arrugada, sin pelo (sin heridas)
-  c40: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.25, lid: 1 }); LIN.root.visible = true; LIN.root.position.set(0.3, 1.1, -0.6); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 26; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
-    cam: (u) => { const p = CO.body.getWorldPosition(V()); return look(L3([p.x + 0.25, p.y + 0.45, p.z + 0.5], [p.x + 0.2, p.y + 0.4, p.z + 0.42], u), [p.x + 0.1, p.y + 0.12, p.z], 40, 0.006); } },
+  c40: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.25, lid: 1 }); LIN.root.visible = true; LIN.root.position.set(0.3, 1.1, -0.6); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 9; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
+    cam: (u) => { CO.root.updateMatrixWorld(true); const p = CO.body.children[0].getWorldPosition(V()); return look(L3([p.x + 0.15, p.y + 0.42, p.z + 0.42], [p.x + 0.12, p.y + 0.36, p.z + 0.36], u), [p.x, p.y + 0.02, p.z], 40, 0.006); } },
   // primer plano: los colmillos
-  c41: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.9, lid: 1 }); LIN.root.visible = true; LIN.root.position.set(0.5, 0.9, -0.9); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 26; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
-    cam: (u) => { CO.root.updateMatrixWorld(true); const h = CO.head.getWorldPosition(V()); const f = V(0, 0, 1).transformDirection(CO.head.matrixWorld); const d = lerp(0.48, 0.4, u);
-      return look([h.x + f.x * d, h.y + 0.1, h.z + f.z * d], [h.x + f.x * 0.12, h.y - 0.03, h.z + f.z * 0.12], 36, 0.008); } },
+  c41: { update(u, t) { put(CO, 0.6, -1.9, -0.4); CO.pose({ t, lying: 1, jaw: 0.9, lid: 1 }); CO.fangs.forEach(f => f.scale.setScalar(2.4)); LIN.root.visible = true; LIN.root.position.set(0.5, 0.9, -0.9); LIN.root.lookAt(0.6, 0.15, -1.9); LIN.spot.intensity = 9; AMB.aim(V(0.5, 0, -1.9)); fillL.position.set(1.2, 0.8, -1.2); fillL.intensity = 1.6; },
+    cam: (u) => { CO.root.updateMatrixWorld(true); const h = CO.head.getWorldPosition(V()); const f = V(0, 0, 1).transformDirection(CO.head.matrixWorld); const d = lerp(0.5, 0.42, u);
+      return look([h.x + f.x * 0.2 + 0.03, h.y + d, h.z + f.z * 0.2 + 0.12], [h.x + f.x * 0.13, h.y - 0.04, h.z + f.z * 0.13], 36, 0.006); } },
   // el coyote con sarna, vivo, triste y temblando
   c44: { char: true, update(u, t) { put(CO, 0.8, -1.8, 0.5); CO.pose({ t, tremble: 1, sad: 1, lid: 0.0 }); AMB.aim(V(0.8, 0, -1.8)); fillL.position.set(1.8, 1.0, -0.6); fillL.intensity = 1.6; },
     cam: (u) => look(L3([1.55, 0.55, -0.55], [1.45, 0.52, -0.72], u), [0.8, 0.36, -1.8], 42, 0.02) },

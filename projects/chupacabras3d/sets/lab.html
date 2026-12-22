@@ -167,7 +167,7 @@ const mesa = new THREE.Group(); mesa.position.set(1.2, 0, 0.2); scene.add(mesa);
   for (const x of [-0.65, 0.65]) for (const z of [-0.32, 0.32]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.86, 10), st); l.position.set(x, 0.43, z); mesa.add(l); }
   const pad = new THREE.Mesh(new RoundedBoxGeometry(1.2, 0.03, 0.6, 3, 0.012), M(0x7ac0e0, { roughness: 0.6 })); pad.position.y = 0.925; mesa.add(pad);
   mesa.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); }
-const OVJ = P.oveja(); OVJ.root.position.set(1.15, 0.94, 0.25); OVJ.root.rotation.y = 0.5; OVJ.root.scale.setScalar(0.72); OVJ.dead(1); OVJ.marks(1); scene.add(OVJ.root);
+const OVJ = P.oveja(); OVJ.root.position.set(1.15, 0.94, 0.25); OVJ.root.rotation.y = 2.08; OVJ.root.scale.setScalar(0.72); OVJ.dead(1); OVJ.marks(1); scene.add(OVJ.root);
 const SCI = P.cientifico(); scene.add(SCI.root); SCI.root.position.set(1.25, 0, -0.55);
 const lupa = new THREE.Group(); scene.add(lupa);
 { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.009, 10, 32), M(0x2a2a30, { metalness: 0.6, roughness: 0.3 })); lupa.add(ring);
@@ -210,7 +210,7 @@ const cams = {
     cam: (u) => look(L3([2.3, 1.75, 2.3], [2.15, 1.7, 2.05], u), [1.2, 1.1, -0.1], 42, 0.02) },
   // con la lupa
   c47: { char: true, update(u, t) { SCI.root.position.set(1.25, 0, -0.5); SCI.root.rotation.y = 0.05; SCI.pose({ ...idlePose(t), lean: 0.4, headX: 0.4, armR: [1.35, 0.15, 0.9, 0], armL: [0.8, 0.15, 0.6, 0] });
-      SCI.face({ ...P.CURIOSO, look: [0, -0.7] }); lupa.visible = true; hold(SCI, lupa, -1, [-1.1, 0, 0], [0, 0.0, 0.1]); },
+      SCI.face({ ...P.CURIOSO, look: [0, -0.7] }); lupa.visible = true; const hp = wp(OVJ.head); lupa.position.set(hp.x + 0.05, hp.y + 0.2, hp.z + 0.12); lupa.lookAt(2.6, 1.9, 2.4); lupa.rotateZ(0.5); lupa.scale.setScalar(1.5); },
     cam: (u) => { SCI.root.updateMatrixWorld(true); const h = SCI.headPos(); return look(L3([h.x + 0.7, h.y + 0.1, h.z + 1.75], [h.x + 0.6, h.y + 0.08, h.z + 1.55], u), [h.x + 0.05, h.y - 0.3, h.z + 0.35], 42, 0.02); } },
   // gráfico SANGRE: NORMAL
   c48: { update(u, t) { drawSangre(S1, ease(t, 56.7, 57.8)); },

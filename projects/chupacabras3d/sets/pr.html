@@ -171,7 +171,7 @@ const cams = {
   // la criatura cruza al fondo, entre las sombras de los árboles (por encima del hombro de Madelyne)
   c22: { char: true, update(u, t) { put(MD, 29.15, 9.3, Math.PI + 0.3, 0.5); MD.pose(scaredPose(1)); MD.face(P.MADE_MIEDO);
       put(CH, lerp(33.0, 27.2, u), 2.1, -Math.PI / 2 - 0.1); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.82); CH.eyeGlow(1.0, t); AMB.aim(V(30, 0, 5)); },
-    cam: (u) => look(L3([30.25, 1.62, 9.8], [30.15, 1.62, 9.7], u), [29.3, 0.95, 2.0], 34, 0.025) },
+    cam: (u) => look(L3([29.75, 1.55, 9.95], [29.7, 1.55, 9.9], u), [29.6, 1.0, 2.0], 30, 0.012) },
   // la silueta camina en dos patas (travelling lateral)
   c23: { char: true, update(u, t) { const x = lerp(32.5, 28.8, u); put(CH, x, 2.15, -Math.PI / 2); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.85); CH.eyeGlow(1.0, t); AMB.aim(V(x, 0, 2)); },
     cam: (u) => { const x = lerp(32.5, 28.8, u); return look([x - 0.4, 0.9, 5.2], [x - 0.15, 0.78, 2.1], 40, 0.03); } },

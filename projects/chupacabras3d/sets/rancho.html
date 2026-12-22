@@ -1,0 +1,131 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "rancho": rancho mexicano de noche (hoy). Campo de magueyes al norte (z < -2), casa de adobe con la
+// ventana encendida (x -7), corral y gallinero; un pueblito de adobe al este (x 14) para la toma de los vecinos.
+// Cielo estrellado con luces extrañas que se mueven y desaparecen. Noche azul con luna: nunca negra.
+import { THREE, rng, smooth, lerp, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, walkPose, scaredPose, pointPose, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { V, ambiente, suelo, parche, cerca, casa, maguey, arbol, plankTex } from './comun.js';
+
+const ctx = await stage('chupacabras3d', 'rancho', { exposure: 1.05, bloom: [0.55, 0.5, 0.85], near: 0.03, far: 1500 });
+const { scene, plan } = ctx;
+const MK = plan.marks;
+const R = rng(77);
+const ease = (t, a, b) => smooth((t - a) / (b - a));
+const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const fwd = ry => V(Math.sin(ry), 0, Math.cos(ry));
+const moonDir = V(0.3, 0.38, -1).normalize();
+const TODS = { noche: { sky: [0x0c1640, 0x22346a, 0x44588a], dir: moonDir, sunCol: 0x8aa0e0, light: 0xa8c0ff, I: 2.0, hemi: [0x5a72c0, 0x2a2430, 1.05], fog: [0x22305a, 0.018], moon: 1 } };
+const AMB = ambiente(ctx, TODS, { shadowBox: 14 });
+AMB.set('noche');
+
+// ---------------------------------------------------------------- terreno
+suelo(scene, { size: 500, color: '#7a6a50', spots: ['#5a4a38', '#8a7a5a', '#6a6044', '#4a5a34'], rep: 80, seed: 41 });
+parche(scene, -4, 3, 10, 6, '#6a5a44', ['#4a3e30', '#7a6a50'], 42);
+const MAG = [];
+for (let row = 0; row < 9; row++) for (let i = 0; i < 16; i++) {
+  const x = -16 + i * 2.1 + (row % 2) * 1.05 + (R() - 0.5) * 0.4, z = -2.6 - row * 2.0 + (R() - 0.5) * 0.4;
+  const m = maguey(R, 0.85 + R() * 0.4); m.position.set(x, 0, z); m.rotation.y = R() * 6; scene.add(m); MAG.push(m); }
+// casa de adobe con techo de teja
+const adobeT = canvasTex(512, 512, (g, W, H) => { g.fillStyle = '#c89a6a'; g.fillRect(0, 0, W, H); const r = rng(3);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '120,80,50' : '230,190,150'},${r() * 0.25})`; g.fillRect(r() * W, r() * H, 3 + r() * 8, 2 + r() * 4); }
+  g.fillStyle = 'rgba(80,50,30,0.25)'; g.fillRect(0, H - 60, W, 60); });
+adobeT.wrapS = adobeT.wrapT = THREE.RepeatWrapping;
+function adobe(x, z, ry, w = 5, d = 4, h = 2.6, lit = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const t = adobeT.clone(); t.repeat.set(w / 2.5, h / 2.5); t.needsUpdate = true;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); body.position.y = h / 2; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.18, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x9a4a2a, roughness: 0.8 })); roof.position.set(0, h + 0.1, 0.1); roof.rotation.x = 0.06; g.add(roof);
+  for (let i = 0; i < 6; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 8), new THREE.MeshStandardMaterial({ color: 0x5a3a20 })); v.rotation.x = Math.PI / 2; v.position.set(-w / 2 + 0.4 + i * (w - 0.8) / 5, h - 0.2, d / 2 + 0.2); g.add(v); }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.06), new THREE.MeshStandardMaterial({ map: plankTex(5, '#5a3a22', '#6a4428') })); door.position.set(-w * 0.2, 0.95, d / 2 + 0.03); g.add(door);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.7), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffb050, emissiveIntensity: 1.6 * lit })); win.position.set(w * 0.25, 1.5, d / 2 + 0.02); g.add(win);
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.05), new THREE.MeshStandardMaterial({ color: 0x3a6a8a })); fr.position.set(w * 0.25, 1.5, d / 2 + 0.005); g.add(fr);
+  const L = new THREE.PointLight(0xffa850, 5 * lit, 8, 1.6); L.position.set(w * 0.25, 1.4, d / 2 + 0.8); g.add(L);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
+}
+adobe(-7, 4.5, 0.5);
+adobe(14, 6, -0.3, 4.5, 3.6, 2.5); adobe(19.5, 4.5, -0.5, 4, 3.5, 2.4, 0.6); adobe(10, 9.5, 0.1, 4, 3.5, 2.4, 0.8);
+scene.add(cerca([[-3.5, 1], [-0.5, 1], [-0.5, 3.6], [-3.5, 3.6], [-3.5, 1]], { color: 0x5a4030, gaps: [1], seed: 44 }));
+// gallinero
+const coop = new THREE.Group(); coop.position.set(-2, 0, 2.3); scene.add(coop);
+{ const m = new THREE.MeshStandardMaterial({ map: plankTex(8, '#5a4030') }); const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.9), m); b.position.y = 0.6; coop.add(b);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 1.1), new THREE.MeshStandardMaterial({ color: 0x7a7a80, metalness: 0.5 })); r.position.y = 1.03; r.rotation.x = 0.1; coop.add(r);
+  for (const x of [-0.5, 0.5]) for (const z of [-0.35, 0.35]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.06), m); l.position.set(x, 0.1, z); coop.add(l); } }
+// nopales y un mezquite
+{ const nm = new THREE.MeshStandardMaterial({ color: 0x4a7a4a, roughness: 0.7 });
+  for (const [x, z] of [[3.5, 2.5], [-9, -0.5], [6.5, -0.8], [11, 3]]) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    for (let i = 0; i < 7; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), nm); p.scale.set(1, 1.3, 0.25); p.position.set((R() - 0.5) * 0.6, 0.3 + i * 0.22, (R() - 0.5) * 0.2); p.rotation.set(0, R() * 3, (R() - 0.5) * 1.2); p.castShadow = true; g.add(p); } } }
+const mz = arbol(R, { h: 5, leaf: 0x3a4a2a, trunk: 0x3a2a1a, wide: 1.3 }); mz.position.set(-11, 0, -1); scene.add(mz);
+// luces extrañas en el cielo
+const ovnis = [0, 1, 2].map(i => { const s = P.glowSprite([0xb8ffe8, 0xffe8b0, 0xd0c0ff][i], 16, 0); s.material.fog = false; scene.add(s); return s; });
+const stars = (() => { const n = 900, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, e = 0.12 + R() * 1.35; p.set([Math.cos(a) * Math.cos(e) * 400, Math.sin(e) * 400, Math.sin(a) * Math.cos(e) * 400], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const s = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.9 })); scene.add(s); return s; })();
+
+// ---------------------------------------------------------------- personajes
+const RM = P.rancheroMx(); scene.add(RM.root);
+const LIN = P.linterna(); scene.add(LIN.root);
+const GA = P.gallina(); scene.add(GA.root);
+const CH = P.chupacabras(); scene.add(CH.root);
+const VE = [0, 2, 4].map(k => { const g = P.vecino(k); scene.add(g.root); return g; });
+const LV = P.linterna(); LV.spot.castShadow = false; scene.add(LV.root);
+const eyeL = new THREE.PointLight(0xff3018, 0, 2.2, 1.6); scene.add(eyeL);
+const lowL = new THREE.PointLight(0xff3a1a, 0, 3, 1.4); scene.add(lowL);
+const lowL2 = new THREE.PointLight(0xb8ffc0, 0, 3, 1.5); scene.add(lowL2);
+const fillL = new THREE.PointLight(0xc8d8ff, 0, 7, 1.5); scene.add(fillL);
+function hideAll() { MAG.forEach(m => (m.visible = true)); for (const g of [RM, GA, CH, ...VE]) g.root.visible = false; LIN.root.visible = LV.root.visible = false; LIN.spot.intensity = 0; LV.spot.intensity = 0;
+  eyeL.intensity = lowL.intensity = lowL2.intensity = fillL.intensity = 0; CH.shadow(0); ovnis.forEach(o => (o.material.opacity = 0)); }
+const put = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.y = ry; };
+function lint(g, L, tgt, I = 34) { g.root.updateMatrixWorld(true); const h = g.handPos(-1); L.root.visible = true; L.root.position.copy(h); L.root.lookAt(tgt); L.spot.intensity = I; }
+function eyesLight(k = 1) { CH.root.updateMatrixWorld(true); const h = CH.headPos(); const f = fwd(CH.root.rotation.y); eyeL.position.set(h.x + f.x * 0.25, h.y + 0.1, h.z + f.z * 0.25); eyeL.intensity = 1.4 * k; }
+// el ranchero camina entre los magueyes (de x 1.5 hacia el centro del campo)
+const RX = (t) => lerp(1.2, 0.4, ease(t, 68.16, 71.3));
+const cams = {
+  // pueblo: los vecinos señalan hacia la oscuridad
+  c33: { char: true, update(u, t) {
+      put(VE[0], 12.6, 2.3, Math.PI + 0.35); VE[0].pose(mix(idlePose(t), pointPose(-1, 1, 0.35), ease(t, 39.5, 39.8))); VE[0].face(P.MIEDO);
+      put(VE[1], 13.5, 2.7, Math.PI + 0.1); VE[1].pose(scaredPose(1)); VE[1].face(P.SUSTO);
+      put(VE[2], 11.8, 3.0, Math.PI + 0.5); VE[2].pose({ ...idlePose(t + 2), armR: [1.15, 0.1, 0.3, 0] }); VE[2].face(P.MIEDO); lint(VE[2], LV, V(9, 0.5, -6), 26);
+      fillL.position.set(13, 1.8, -0.2); fillL.intensity = 1.6; AMB.aim(V(12.5, 0, 2)); },
+    cam: (u) => look(L3([12.2, 1.25, -0.7], [12.3, 1.25, -0.5], u), [12.8, 1.05, 2.6], 46, 0.02) },
+  // el ranchero con la linterna entre los magueyes
+  c54: { char: true, update(u, t) { const x = RX(t), z = lerp(-1.2, -2.3, u); put(RM, x, z, Math.PI + 0.15); RM.pose({ ...walkPose(t * 3.0, 0.7), armR: [1.1, 0.1, 0.3, 0] }); RM.face({ brow: 'worried', mouth: 'flat', look: [0, -0.2] });
+      lint(RM, LIN, V(x - 0.6, 0.2, z - 3)); fillL.position.set(x + 1.6, 1.6, z + 1.5); fillL.intensity = 1.2; AMB.aim(V(x, 0, z)); },
+    cam: (u) => look(L3([1.9, 1.1, -4.4], [1.75, 1.1, -4.2], u), [RX(68.16 + u * 1.26), 1.05, lerp(-1.2, -2.3, u)], 44, 0.02) },
+  // la linterna encuentra una gallina con ojos en X
+  c55: { update(u, t) { put(GA, -0.3, -3.6, 0.9); GA.dead(1); MAG.forEach(m => (m.visible = Math.hypot(m.position.x + 0.1, m.position.z + 3.1) > 1.3)); GA.marks(1); put(RM, 0.4, -2.4, Math.PI + 0.1); RM.pose({ ...idlePose(t), armR: [1.0, 0.1, 0.3, 0] }); lint(RM, LIN, V(-0.3, 0.1, -3.6), 16);
+      AMB.aim(V(-0.3, 0, -3.6)); this.h = GA.head.getWorldPosition(V()); },
+    cam(u) { const h = this.h; return look(L3([h.x + 0.75, h.y + 0.75, h.z + 0.95], [h.x + 0.62, h.y + 0.65, h.z + 0.8], u), [h.x - 0.05, h.y - 0.04, h.z], 40, 0.01); } },
+  // entre los magueyes, dos ojos rojos
+  c56: { update(u, t) { put(CH, -2.6, -8.3, 0.4); CH.pose({ ...P.CHUPA_ACECHO, headY: Math.sin(t * 1.5) * 0.1 }); CH.shadow(1); CH.eyeGlow(1.3 * ease(t, 71.35, 71.6), t); eyesLight(0.3);
+      fillL.position.set(-2.0, 1.6, -10.5); fillL.intensity = 3; AMB.aim(V(-2.6, 0, -8)); },
+    cam: (u) => look(L3([-1.4, 0.85, -4.6], [-1.5, 0.82, -4.85], u), [-2.55, 0.78, -8.3], 24, 0.02, { hand: 0.008 }) },
+  // el ranchero voltea, asustado
+  c57: { char: true, update(u, t) { put(RM, 0.4, -2.4, Math.PI + 0.1 - 0.75 * ease(t, 72.8, 73.2)); RM.pose(mix(idlePose(t), scaredPose(1), ease(t, 72.9, 73.3))); RM.face({ ...P.SUSTO, look: [-0.3, 0] });
+      lint(RM, LIN, V(-3, 0.5, -7), 34); fillL.position.set(1.5, 1.6, -0.6); fillL.intensity = 1.6; AMB.aim(V(0.4, 0, -2.4)); },
+    cam: (u) => { RM.root.updateMatrixWorld(true); const h = RM.headPos(); const f = fwd(Math.PI + 0.1 - 0.75); const sd = V(f.z, 0, -f.x).multiplyScalar(0.5); return look(L3([h.x + f.x * 2.3 + sd.x, h.y + 0.05, h.z + f.z * 2.3 + sd.z], [h.x + f.x * 2.05 + sd.x, h.y + 0.05, h.z + f.z * 2.05 + sd.z], u), [h.x, h.y - 0.32, h.z], 40, 0.02); } },
+  // la cámara sube de los magueyes al cielo: luces extrañas
+  c58: { update(u, t) { const k = smooth(u); ovnis.forEach((o, i) => { const a = ease(t, 74.3 + i * 0.25, 74.6 + i * 0.25) * (1 - ease(t, 75.1 + i * 0.1, 75.35 + i * 0.1));
+      o.material.opacity = 0.9 * a; o.position.set(-40 + i * 35 + (t - 74) * (20 - i * 12), 120 + i * 18 + Math.sin(t * 2 + i) * 6, -260); }); },
+    cam: (u) => { const k = smooth(u); return look([0.8, lerp(0.7, 1.4, k), lerp(-2.2, -2.6, k)], [lerp(0.6, 0.2, k), lerp(0.6, 60, k), lerp(-6, -120, k)], 50, 0.0); } },
+  // VERSIÓN TENEBROSA: aparece de golpe frente a la cámara
+  c59: { char: true, update(u, t) { const k = ease(t, MK.mundo - 0.02, MK.mundo + 0.12);
+      put(CH, lerp(0.95, 0.75, k), lerp(-4.6, -3.65, k), 0.05, lerp(-0.25, 0, k)); CH.pose({ ...P.CHUPA_TENEBROSO, jaw: 0.7 + 0.3 * ease(t, MK.mundo, MK.mundo + 0.25), lean: 0.25 - 0.1 * k, headX: -0.15 });
+      CH.shadow(0.35); CH.eyeGlow(0.95, t); eyesLight(0.8);
+      lowL.position.set(0.85, 0.35, -3.0); lowL.intensity = 1.4; lowL2.position.set(0.7, 0.3, -3.1); lowL2.intensity = 2.6; fillL.position.set(1.8, 1.8, -2.6); fillL.intensity = 0.3;
+      ovnis[1].material.opacity = 0.5; ovnis[1].position.set(30, 100, -260); AMB.aim(V(0.8, 0, -3.6)); },
+    cam: (u, t) => { const h = CH.headPos(); return look([0.8, 1.15, -2.3], [0.78, 1.12, -3.6], 38, 0.03, { hand: 0.014, focus: Math.hypot(0.8 - h.x, 1.15 - h.y, -2.3 - h.z) }); } },
+  // fondo de la pantalla final: el cielo estrellado del rancho con una luz que pasa (nunca negro)
+  c60: { update(u, t) { ovnis[0].material.opacity = 0.7 * (1 - ease(t, 77.2, 77.6)); ovnis[0].position.set(-30 + (t - 76.4) * 25, 110, -260); },
+    cam: (u) => look([0.8, 1.2 + u * 0.1, -2.6], [0.2, 50, -100], 52, 0.0) },
+};
+cams.c55.cam = cams.c55.cam.bind(cams.c55); cams.c55.update = cams.c55.update.bind(cams.c55);
+run(ctx, cams, (t, sh) => { hideAll(); AMB.set('noche'); });
+</script>
+</body></html>

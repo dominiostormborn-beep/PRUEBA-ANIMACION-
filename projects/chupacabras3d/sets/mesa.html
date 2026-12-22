@@ -125,8 +125,8 @@ const lapiz = new THREE.Group(); scene.add(lapiz);
 // mano gomita que sostiene el lápiz (esfera + dedos, color del investigador)
 const mano = new THREE.Group(); lapiz.add(mano);
 { const hm = P.glowSprite; const m = new THREE.MeshPhysicalMaterial({ color: 0xffb05a, roughness: 0.3, clearcoat: 0.6, transmission: 0.0 });
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), m); palm.position.set(0.02, 0.06, 0.012); mano.add(palm);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.12, 14), M(0x6a3a8a)); cuff.position.set(0.075, 0.1, 0.03); cuff.rotation.z = 1.1; mano.add(cuff); }
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), m); palm.position.set(0.02, 0.06, 0.012); palm.scale.setScalar(0.7); mano.add(palm);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.12, 14), M(0x6a3a8a)); cuff.position.set(0.06, 0.1, 0.02); cuff.rotation.z = 1.1; cuff.scale.setScalar(0.7); mano.add(cuff); }
 
 // periódico de 1995 (nombre inventado, titular genérico)
 const newsT = canvasTex(1024, 1400, (g, W, H) => { g.fillStyle = '#e8e0c8'; g.fillRect(0, 0, W, H); const r = rng(12);
@@ -215,8 +215,8 @@ function mapCam(lon, lat, h) { const p = W3(lon, lat); return look([p.x, p.y + h
 const cams = {
   // el dibujo se traza a mano sobre la libreta
   c24: { char: true, update(u, t) { const k = ease(t, T.c24.t0 + 0.1, T.c24.t1 + 0.6); const tip = drawNotebook(k, 0) || [0.5, 0.1];
-      const p = pageW(tip[0], 0.08 + tip[1] * 0.92); lapiz.visible = true; lapiz.position.copy(p); lapiz.rotation.set(-0.35, 0, -0.45); },
-    cam(u, t) { const k = ease(t, T.c24.t0 + 0.1, T.c24.t1 + 0.6); const p = pageW(0.53, Math.min(0.62, Math.max(0.3, 0.12 + k * 0.92))); return look([p.x + 0.01, p.y + 0.36, p.z + 0.14], [p.x, p.y, p.z], 40, 0.003); } },
+      const p = pageW(tip[0], 0.08 + tip[1] * 0.92); lapiz.visible = true; lapiz.position.copy(p); lapiz.rotation.set(0.5, 0, -0.55); },
+    cam(u, t) { const k = ease(t, T.c24.t0 + 0.1, T.c24.t1 + 0.6); const p = pageW(0.53, Math.min(0.62, Math.max(0.3, 0.12 + k * 0.92))); return look([p.x + 0.01, p.y + 0.44, p.z + 0.12], [p.x, p.y, p.z], 40, 0.003); } },
   // los enormes ojos oscuros del dibujo (brillo rojo en "ojos")
   c25: { update(u, t) { drawNotebook(1, 0.9 * ease(t, MK.ojos - 0.1, MK.ojos + 0.3)); lapiz.visible = true; const p = pageW(0.82, 0.62); lapiz.position.copy(p); lapiz.rotation.set(-0.35, 0, -0.45); },
     cam: (u) => { const p = pageW(0.53, 0.08 + 0.17 * 0.92); return look([p.x, p.y + lerp(0.32, 0.2, u), p.z + lerp(0.12, 0.07, u)], [p.x, p.y, p.z], 40, 0.002); } },
