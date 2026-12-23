@@ -231,9 +231,9 @@ for sid in ["c01", "c02", "c03", "c04", "c05"]:
     label(S[sid], 0.0, S["c05"].end - S[sid].start, "CASO REAL · PUERTO RICO 1995")
 # 2. PUERTO RICO · MARZO 1995 · las ocho ovejas -------------------------------------------------------------
 s = cam("c06", "flash", zoom=(1.0, 1.06)); s.sfx(0.2, "gallo", -30)
-big_text(s, 0.05, S["c07"].end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.15, size=110, cols=[AMARILLO, BLANCO])
+big_text(s, 0.05, S["c07"].end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.105, size=104, cols=[AMARILLO, BLANCO])
 s = cam("c07", zoom=(1.0, 1.05)); s.sfx(0.2, "balido", -32)
-big_text(s, 0.0, s.end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.15, size=110, cols=[AMARILLO, BLANCO])
+big_text(s, 0.0, s.end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.105, size=104, cols=[AMARILLO, BLANCO])
 s = cam("c08", zoom=(1.0, 1.04)); s.sfx(0.0, "grava", -31)
 s = cam("c09", "whip", zoom=(1.0, 1.08)); s.sfx(0.6, "tension", -30)
 s = cam("c10", zoom=(1.0, 1.05), punch=[(0.0, 0.05)]); s.sfx(0.0, "golpe_grave", -25)
@@ -258,7 +258,7 @@ s = cam("c25", zoom=(1.0, 1.1)); s.sfx(rel("c25", "ojos"), "golpe_grave", -24)
 # 4. EL CHUPACABRAS --------------------------------------------------------------------------------------------
 s = cam("c26", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -29)
 s = cam("c27", "flash", zoom=(1.0, 1.05)); s.sfx(0.3, "perros", -31)
-big_text(s, 0.05, s.end - s.start, ["EL", "CHUPACABRAS"], y=0.14, size=128, cols=[BLANCO, ROJO])
+big_text(s, 0.05, s.end - s.start, ["EL CHUPACABRAS"], y=0.105, size=124, cols=[ROJO])
 # 5. EL MIEDO CRUZÓ EL MAR (mapa) ------------------------------------------------------------------------------
 s = cam("c28", "zoom", zoom=(1.0, 1.04)); s.sfx(0.2, "pop", -30)
 s = cam("c29", zoom=(1.0, 1.05)); s.sfx(0.2, "whoosh", -32)
@@ -285,20 +285,20 @@ s = cam("c41", zoom=(1.0, 1.08)); s.sfx(rel("c41", "disparo") + 4.2, "golpe_grav
 s = cam("c42", "glitch", zoom=(1.0, 1.05)); s.sfx(0.2, "pitidos", -30)
 s = cam("c43", zoom=(1.0, 1.02)); s.sfx(0.1, "typing", -31); s.sfx(0.75, "ding", -30)
 s = cam("c44", "flash", zoom=(1.0, 1.05))
-big_text(s, 0.05, S["c45"].end - s.start, ["ERA UN", "COYOTE"], y=0.14, size=130, cols=[BLANCO, AMARILLO])
+big_text(s, 0.05, S["c45"].end - s.start, ["ERA UN COYOTE"], y=0.105, size=124, cols=[AMARILLO])
 s = cam("c45", zoom=(1.0, 1.08))
-big_text(s, 0.0, s.end - s.start, ["ERA UN", "COYOTE"], y=0.14, size=130, cols=[BLANCO, AMARILLO])
+big_text(s, 0.0, s.end - s.start, ["ERA UN COYOTE"], y=0.105, size=124, cols=[AMARILLO])
 # 8. TENÍAN TODA SU SANGRE --------------------------------------------------------------------------------------
 s = cam("c46", "whip", zoom=(1.0, 1.04))
 s = cam("c47", zoom=(1.0, 1.06))
-s = cam("c48", zoom=(1.0, 1.05)); s.sfx(0.2, "pitidos", -30); s.sfx(1.1, "ding", -30)
+s = cam("c48", zoom=(1.0, 1.02)); s.sfx(0.2, "pitidos", -30); s.sfx(1.1, "ding", -30)
 # 9. LA PELÍCULA DE ESE VERANO ------------------------------------------------------------------------------
 s = cam("c49", "flash", zoom=(1.0, 1.04)); s.sfx(0.2, "papel", -30)
 s = cam("c50", zoom=(1.0, 1.06))
 s = cam("c51", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -30)
 s = cam("c52", zoom=(1.0, 1.06)); s.sfx(0.6, "golpe_grave", -25)
 s = cam("c53", zoom=(1.0, 1.06))
-big_text(s, 0.05, s.end - s.start, ["VERANO", "1995"], y=0.14, size=128, cols=[AMARILLO, BLANCO])
+big_text(s, 0.05, s.end - s.start, ["VERANO 1995"], y=0.105, size=124, cols=[AMARILLO])
 # 10. TODAVÍA APARECEN ANIMALES CON MARCAS -------------------------------------------------------------------
 s = cam("c54", "fade", zoom=(1.0, 1.02)); s.sfx(0.2, "grava", -31); s.sfx(0.1, "latido_criatura", -29)
 acecho(s)
@@ -314,12 +314,16 @@ apar("c59", max(0.0, rel("c59", "mundo")), -18)
 s = cam("c60", zoom=(1.0, 1.0)); s.sfx(0.0, "subboom", -24); s.sfx(0.3, "latido_criatura", -28)
 big_text(s, 0.1, 1.24, ["¿ES DE ESTE", "MUNDO?"], y=0.27, size=150, cols=[BLANCO, ROJO])
 
+# margen para el temblor: con sacudida el encuadre nunca enseña el borde del cuadro (línea negra)
+for _s in v.shots:
+    if _s.cam.shake:
+        _s.cam.zoom = tuple(z + 0.03 for z in _s.cam.zoom)
 # acercamientos rápidos de cámara en las palabras clave (nada en las tomas que ya traen golpe propio)
 for _wd in v.words:
     if _wd["w"].lower() in ROJAS + AMARILLAS:
         _s = next((x for x in v.shots if x.start <= _wd["start"] < x.end), None)
-        if _s is not None and _s is not S["c60"] and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
-            _s.cam.punch.append((_wd["start"], 0.09))
+        if _s is not None and _s not in (S["c60"], S["c48"], S["c43"], S["c53"]) and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
+            _s.cam.punch.append((_wd["start"], 0.07))
 
 if __name__ == "__main__":
     args = sys.argv[1:]

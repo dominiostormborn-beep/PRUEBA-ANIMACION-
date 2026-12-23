@@ -71,9 +71,9 @@ const cams = {
   c35: { update(u, t) { MOL.rotor.rotation.z = t * 1.6; AMB.aim(V(-4, 0, -4)); },
     cam: (u) => look(L3([4.5, 1.9, 7.5], [3.6, 2.0, 6.6], u), [-6, 2.6, -6], 50, 0.0) },
   // una silueta junto a la cerca (contraluz)
-  c36: { update(u, t) { put(CO, lerp(-0.25, 0.45, u), -3.55, Math.PI / 2 + 0.3); CO.pose({ t, sad: 0.3, headUp: 0.25, jaw: 0.2 }); CO.legs?.forEach((l, i) => { l.hp.rotation.x = Math.sin(t * 15 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.42; }); CO.dark(1);
+  c36: { update(u, t) { put(CO, lerp(-0.4, 0.1, u), -3.55, Math.PI / 2 + 0.3); CO.pose({ t, sad: 0.3, headUp: 0.25, jaw: 0.2 }); CO.legs?.forEach((l, i) => { l.hp.rotation.x = Math.sin(t * 15 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.42; }); CO.dark(1);
       AMB.aim(V(0, 0, -3)); },
-    cam: (u) => look(L3([0.9, 0.55, 0.4], [0.85, 0.52, 0.0], u), [0.35, 0.42, -3.55], 30, 0.02, { hand: 0.008 }) },
+    cam: (u) => look(L3([0.9, 0.55, 0.4], [0.85, 0.52, 0.0], u), [0.3, 0.42, -3.55], 32, 0.02, { hand: 0.008 }) },
   // el ranchero levanta la escopeta (de perfil)
   c37: { char: true, update(u, t) { ranchero(0, 2, ease(t, 43.25, 43.75), t); AMB.aim(V(0, 0, 2)); fillL.position.set(2.5, 1.8, 3); fillL.intensity = 2.5; },
     cam: (u) => look(L3([2.75, 1.35, 0.75], [2.6, 1.35, 0.85], u), [0, 1.15, 1.95], 42, 0.02) },

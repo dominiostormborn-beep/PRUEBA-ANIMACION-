@@ -147,13 +147,13 @@ const posterT = canvasTex(800, 1200, (g, W, H) => { const gr = g.createLinearGra
   g.fillStyle = gr; g.fillRect(0, 0, W, H); const r = rng(5); for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(255,255,255,${r() * 0.8})`; g.fillRect(r() * W, r() * H * 0.7, 2, 2); }
   const rg = g.createRadialGradient(W / 2, 520, 20, W / 2, 520, 420); rg.addColorStop(0, 'rgba(120,255,180,0.5)'); rg.addColorStop(1, 'rgba(120,255,180,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
   // silueta: el mismo contorno del dibujo, relleno negro
-  drawCreature(g, W * 0.9, H * 0.72, 1, { mode: 'silhouette', lw: 6, x0: W * 0.05, y0: 140 });
-  g.fillStyle = '#e8fff0'; g.font = '110px Anton'; g.textAlign = 'center'; g.fillText('PELÍCULA', W / 2, H - 190); g.fillText('DE 1995', W / 2, H - 70);
-  g.font = '34px Anton'; g.fillStyle = '#9af0c0'; g.fillText('CIENCIA FICCIÓN · ESTE VERANO', W / 2, 80); });
+  drawCreature(g, W * 0.9, H * 0.72, 1, { mode: 'silhouette', lw: 6, x0: W * 0.05, y0: 225 });
+  g.fillStyle = '#e8fff0'; g.font = '94px Anton'; g.textAlign = 'center'; g.fillText('PELÍCULA DE 1995', W / 2, 165);
+  g.font = '34px Anton'; g.fillStyle = '#9af0c0'; g.fillText('CIENCIA FICCIÓN · ESTE VERANO', W / 2, 222); });
 const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.6), M(0xffffff, { map: posterT, roughness: 0.4 })); poster.rotation.set(-Math.PI / 2, 0, 0.06); poster.position.set(0.32, DY + 0.004, 0.06); poster.receiveShadow = true; scene.add(poster);
 // hoja de calco con el dibujo (se superpone al póster)
 const calcoT = canvasTex(800, 1200, (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(250,246,230,0.35)'; g.fillRect(0, 0, W, H);
-  drawCreature(g, W * 0.9, H * 0.72, 1, { mode: 'calco', ink: '#d82a1a', lw: 5, x0: W * 0.05, y0: 140 });
+  drawCreature(g, W * 0.9, H * 0.72, 1, { mode: 'calco', ink: '#d82a1a', lw: 5, x0: W * 0.05, y0: 225 });
   g.fillStyle = '#d82a1a'; g.font = '46px Mano'; g.fillText('dibujo de la testigo', 40, H - 60); });
 const calco = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.6), new THREE.MeshStandardMaterial({ map: calcoT, transparent: true, roughness: 0.6, depthWrite: false })); calco.rotation.set(-Math.PI / 2, 0, 0.06); scene.add(calco);
 
@@ -214,15 +214,15 @@ const top = (p, h, fov = 40, ofs = 0.0001, ap = 0.004) => look([p.x, p.y + h, p.
 function mapCam(lon, lat, h) { const p = W3(lon, lat); return look([p.x, p.y + h, p.z + h * 0.45], [p.x, p.y, p.z], 42, 0.0); }
 const cams = {
   // el dibujo se traza a mano sobre la libreta
-  c24: { char: true, update(u, t) { const k = ease(t, T.c24.t0 + 0.1, T.c24.t1 + 0.6); const tip = drawNotebook(k, 0) || [0.5, 0.1];
+  c24: { char: true, update(u, t) { const k = ease(t, T.c24.t0 - 0.55, T.c24.t1 + 0.6); const tip = drawNotebook(k, 0) || [0.5, 0.1];
       const p = pageW(tip[0], 0.08 + tip[1] * 0.92); lapiz.visible = true; lapiz.position.copy(p); lapiz.rotation.set(0.5, 0, -0.55); },
-    cam(u, t) { const k = ease(t, T.c24.t0 + 0.1, T.c24.t1 + 0.6); const p = pageW(0.53, Math.min(0.62, Math.max(0.3, 0.12 + k * 0.92))); return look([p.x + 0.01, p.y + 0.44, p.z + 0.12], [p.x, p.y, p.z], 40, 0.003); } },
+    cam(u, t) { const k = ease(t, T.c24.t0 - 0.55, T.c24.t1 + 0.6); const p = pageW(0.53, Math.min(0.62, Math.max(0.3, 0.12 + k * 0.92))); return look([p.x + 0.01, p.y + 0.44, p.z + 0.12], [p.x, p.y, p.z], 40, 0.003, { hand: 0.0004 }); } },
   // los enormes ojos oscuros del dibujo (brillo rojo en "ojos")
   c25: { update(u, t) { drawNotebook(1, 0.9 * ease(t, MK.ojos - 0.1, MK.ojos + 0.3)); lapiz.visible = true; const p = pageW(0.82, 0.62); lapiz.position.copy(p); lapiz.rotation.set(-0.35, 0, -0.45); },
-    cam: (u) => { const p = pageW(0.53, 0.08 + 0.17 * 0.92); return look([p.x, p.y + lerp(0.32, 0.2, u), p.z + lerp(0.12, 0.07, u)], [p.x, p.y, p.z], 40, 0.002); } },
+    cam: (u) => { const p = pageW(0.53, 0.08 + 0.17 * 0.92); return look([p.x, p.y + lerp(0.32, 0.2, u), p.z + lerp(0.12, 0.07, u)], [p.x, p.y, p.z], 40, 0.002, { hand: 0.0004 }); } },
   // periódico de 1995
   c26: { update(u, t) { drawNotebook(1, 0); const k = ease(t, T.c26.t0, T.c26.t0 + 0.35); news.position.y = DY + 0.002 + (1 - k) * 0.25; news.rotation.z = -0.1 - (1 - k) * 0.8; poster.visible = false; calco.visible = false; },
-    cam: (u) => { const p = V(0.35, DY, 0.06); return look([p.x - 0.02, p.y + lerp(0.78, 0.66, u), p.z + 0.2], [p.x, p.y, p.z - 0.02], 42, 0.003); } },
+    cam: (u) => { const p = V(0.35, DY, 0.06); return look([p.x - 0.02, p.y + lerp(0.9, 0.84, u), p.z + 0.2], [p.x, p.y, p.z - 0.02], 42, 0.003, { hand: 0.0004 }); } },
   // mapa: Puerto Rico se enciende
   c28: { update(u, t) {}, cam: (u) => mapCam(lerp(-66.4, -67.2, u), 18.4, lerp(0.55, 0.48, u)) },
   // la línea roja cruza el mar
@@ -233,16 +233,16 @@ const cams = {
   // el investigador con los dos papeles
   c49: { char: true, update(u, t) { posePapeles(t, 0); }, cam: (u) => look(L3([0.25, 1.25, 1.5], [0.15, 1.22, 1.3], u), [-0.1, 1.05, -0.4], 42, 0.015) },
   // el dibujo de la testigo
-  c50: { update(u, t) { drawNotebook(1, 0); }, cam: (u) => { const p = pageW(0.53, 0.5); return look([p.x, p.y + lerp(0.6, 0.54, u), p.z + 0.12], [p.x, p.y, p.z], 40, 0.003); } },
+  c50: { update(u, t) { drawNotebook(1, 0); }, cam: (u) => { const p = pageW(0.53, 0.5); return look([p.x, p.y + lerp(0.6, 0.54, u), p.z + 0.12], [p.x, p.y, p.z], 40, 0.003, { hand: 0.0004 }); } },
   // póster genérico de 1995
   c51: { update(u, t) { poster.visible = true; calco.visible = false; news.visible = false; },
-    cam: (u) => { const p = V(0.32, DY, 0.06); return look([p.x, p.y + lerp(0.74, 0.66, u), p.z + 0.1], [p.x, p.y, p.z], 42, 0.003); } },
+    cam: (u) => { const p = V(0.32, DY, 0.06); return look([p.x, p.y + lerp(0.82, 0.77, u), p.z + 0.1], [p.x, p.y, p.z], 42, 0.003, { hand: 0.0004 }); } },
   // la hoja de calco se superpone: coinciden
   c52: { update(u, t) { poster.visible = true; news.visible = false; calco.visible = true; const k = ease(t, T.c52.t0 + 0.1, T.c52.t0 + 1.0);
       calco.position.set(lerp(-0.25, 0.32, k), DY + 0.008, 0.06 + (1 - k) * 0.05); calco.rotation.z = 0.06 + (1 - k) * 0.25; },
-    cam: (u) => { const p = V(0.32, DY, 0.06); return look([p.x, p.y + 0.72, p.z + 0.1], [p.x, p.y, p.z], 42, 0.003); } },
+    cam: (u) => { const p = V(0.32, DY, 0.06); return look([p.x, p.y + 0.8, p.z + 0.1], [p.x, p.y, p.z], 42, 0.003, { hand: 0.0004 }); } },
   // el investigador sorprendido
-  c53: { char: true, update(u, t) { posePapeles(t, 1); }, cam: (u) => { INV.root.updateMatrixWorld(true); const h = INV.headPos(); return look(L3([h.x + 0.15, h.y + 0.02, h.z + 1.25], [h.x + 0.12, h.y + 0.02, h.z + 1.0], u), [h.x, h.y - 0.12, h.z], 40, 0.015); } },
+  c53: { char: true, update(u, t) { posePapeles(t, 1); }, cam: (u) => { INV.root.updateMatrixWorld(true); const h = INV.headPos(); return look(L3([h.x + 0.15, h.y + 0.02, h.z + 1.75], [h.x + 0.12, h.y + 0.02, h.z + 1.5], u), [h.x, h.y - 0.05, h.z], 40, 0.015); } },
 };
 function posePapeles(t, sorpresa) {
   INV.root.visible = true; INV.root.rotation.y = 0;

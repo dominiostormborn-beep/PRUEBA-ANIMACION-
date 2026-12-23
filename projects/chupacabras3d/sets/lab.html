@@ -214,7 +214,7 @@ const cams = {
     cam: (u) => { SCI.root.updateMatrixWorld(true); const h = SCI.headPos(); return look(L3([h.x + 0.7, h.y + 0.1, h.z + 1.75], [h.x + 0.6, h.y + 0.08, h.z + 1.55], u), [h.x + 0.05, h.y - 0.3, h.z + 0.35], 42, 0.02); } },
   // gráfico SANGRE: NORMAL
   c48: { update(u, t) { drawSangre(S1, ease(t, 56.7, 57.8)); },
-    cam: (u) => look(L3([-0.1, 1.78, -0.4], [-0.15, 1.78, -0.6], u), [-0.2, 1.75, -2.4], 46, 0.0) },
+    cam: (u) => look(L3([-0.18, 1.78, -0.12], [-0.2, 1.78, -0.25], u), [-0.22, 1.75, -2.4], 46, 0.0) },
 };
 run(ctx, cams, (t, sh) => {
   helix.rotation.y = t * 1.3;

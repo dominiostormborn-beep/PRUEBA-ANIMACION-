@@ -174,7 +174,7 @@ const cams = {
     cam: (u) => look([29.75, 1.35, 8.0], L3([31.4, 0.85, 2.6], [27.9, 0.85, 2.6], u), 28, 0.012, { hand: 0.02 }) },
   // la silueta camina en dos patas (travelling lateral)
   c23: { char: true, update(u, t) { const k = Math.min(1, (t - 24.8) / 1.25), x = lerp(31.9, 29.3, k), q = ease(t, 26.0, 26.18); put(CH, x, 2.15, -Math.PI / 2); CH.pose(P.cmix(P.chupaWalk((t - 24.8) * 2 * Math.PI * 1.15), { ...P.CHUPA_TENEBROSO, headX: -0.15, headY: 1.15, twist: 0.45, jaw: 0.9 }, q)); CH.day(1); CH.shadow(0); CH.eyeGlow(0.55 + 0.5 * q, t); fillL.position.set(x + 0.3, 1.5, 4.0); fillL.intensity = 1.2; AMB.aim(V(x, 0, 2)); },
-    cam: (u, t) => { const k = Math.min(1, (t - 24.8) / 1.25), x = lerp(31.9, 29.3, k), q = ease(t, 26.05, 26.25); return look([x - 0.4, lerp(0.85, 1.05, q), lerp(5.0, 3.75, q)], [x - 0.12, lerp(0.74, 0.95, q), 2.1], 38, 0.03, { hand: 0.01 }); } },
+    cam: (u, t) => { const k = Math.min(1, (t - 24.8) / 1.25), x = lerp(31.9, 29.3, k), q = ease(t, 26.05, 26.25); return look([x - 0.4, lerp(0.85, 1.05, q), lerp(5.0, 4.1, q)], [x - 0.12, lerp(0.74, 0.95, q), 2.1], 38, 0.03, { hand: 0.01 }); } },
   // NOCHE · vecinos con linternas y machetes
   c27: { char: true, update(u, t) {
       const W = [[4.15, 4.9, -0.15], [4.95, 5.6, 0.05], [4.45, 6.3, 0.2]];
