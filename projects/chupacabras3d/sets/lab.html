@@ -203,7 +203,7 @@ const cams = {
     cam(u) { const a = lerp(0.9, 0.2, u); return look([-2.4 + Math.sin(a) * 1.05, 1.55, -0.6 + Math.cos(a) * 1.05], [-2.4, 1.55, -0.6], 46, 0.02); } },
   // la pantalla escribe COYOTE
   c43: { update(u, t) { drawResultado(S2, ease(t, 50.45, 51.2)); },
-    cam: (u) => look(L3([1.2, 1.78, -0.45], [1.15, 1.78, -0.65], u), [1.1, 1.75, -2.4], 46, 0.0) },
+    cam: (u) => look(L3([1.16, 1.78, -0.25], [1.12, 1.78, -0.38], u), [1.09, 1.75, -2.4], 46, 0.0) },
   // el científico revisa la oveja en la mesa
   c46: { char: true, update(u, t) { SCI.root.position.set(1.25, 0, -0.5); SCI.root.rotation.y = 0.05; SCI.pose({ ...idlePose(t), lean: 0.25, headX: 0.35, armR: [0.55, 0.2, 1.0, 0], armL: [0.55, 0.15, 1.0, 0] });
       SCI.face({ ...P.CURIOSO, look: [0, -0.6] }); lupa.visible = false; },

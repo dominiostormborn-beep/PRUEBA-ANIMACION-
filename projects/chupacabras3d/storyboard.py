@@ -14,6 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "engine"))
+import numpy as np  # noqa: E402
 import skia  # noqa: E402
 from video import Video, Cam, ClipBG, FONT_ANTON, typeface  # noqa: E402
 
@@ -32,12 +33,7 @@ MK = plan["marks"]
 
 
 class Video3D(Video):
-    """Subtítulos centrados; en algunas tomas suben o bajan para no tapar las caras."""
-    SUB_Y = []                          # [(t0, t1, y)]
-
-    def render_frame(self, t, surface):
-        self.sub_style["y"] = next((y for (a, b, y) in self.SUB_Y if a <= t < b), 0.5)
-        return super().render_frame(t, surface)
+    """Subtítulos a UNA sola altura en todo el video (0.775): abajo de las caras y arriba del 20 % inferior."""
 
     # Mezcla de La Llorona v2: la risa de la niña queda a su nivel; el resto de los efectos baja SFX_BAJA dB
     # y los cambios de escena sólo suenan en unas pocas tomas, muy bajos.
@@ -61,7 +57,7 @@ class Video3D(Video):
 
 
 v = Video3D(HERE, audio="narracion_final.mp3", lang="es", tail=1.0,
-            sub_style=dict(font=FONT_ANTON, size=150, y=0.5, x=CX, maxw=0.74, upper=True, stroke=0.3,
+            sub_style=dict(font=FONT_ANTON, size=150, y=0.775, kw_pop=0.3, x=CX, maxw=0.74, upper=True, stroke=0.3,
                            color=BLANCO, max_words=1, max_chars=40,
                            keywords={**{k: AMARILLO for k in AMARILLAS}, **{k: ROJO for k in ROJAS}},
                            phrases=[("dos patas", AMARILLO), ("estados unidos", AMARILLO)]))
@@ -151,6 +147,16 @@ def flash(s, t0, dur=0.22, col=0xFFFFF4E0, a0=0.75):
     s.overlay(t0, t0 + dur, fn, space="top")
 
 
+def acecho(s):
+    """Vista desde los ojos de la criatura: bordes rojos que laten."""
+    def fn(c, tl, u):
+        k = 0.5 + 0.12 * abs(np.sin(tl * 9))
+        p = skia.Paint(AntiAlias=True)
+        p.setShader(skia.GradientShader.MakeRadial((W / 2, H * 0.46), H * 0.62, [0x00000000, 0x00000000, skia.Color(150, 10, 0, int(255 * k))], [0.0, 0.5, 1.0]))
+        c.drawRect(skia.Rect.MakeWH(W, H), p)
+    s.overlay(0.0, s.end - s.start, fn, space="top")
+
+
 # ------------------------------------------------------------------ tomas desde plan.json
 S = {}
 for sh in plan["shots"]:
@@ -158,10 +164,6 @@ for sh in plan["shots"]:
     s.end = sh["t1"]
     S[sh["id"]] = s
     s.desc = sh["desc"]
-
-
-def sub_y(sid, y):
-    v.SUB_Y.append((S[sid].start, S[sid].end, y))
 
 
 def cam(sid, transition=None, zoom=(1.0, 1.035), center=None, shake=None, punch=None, rot=(0.0, 0.0), amb=None):
@@ -218,89 +220,57 @@ def apar(sid, t_rel, db=-18, gru=True):
 
 
 # 1. HOOK · "Lo llamaron Chupacabras... pero sus víctimas tenían toda su sangre" ------------------------------
-s = cam("c01", zoom=(1.03, 1.09))                       # el tenebroso ya iluminado en el cuadro 0
+s = cam("c01", zoom=(1.0, 1.02))                       # el tenebroso ya iluminado en el cuadro 0
 apar("c01", 0.0, -18)
 s.sfx(0.0, "latido_criatura", -30)
-sub_y("c01", 0.74)
 s = cam("c02", zoom=(1.0, 1.06), shake=[(0.0, 0.3, 4)]); s.sfx(0.05, "wind", -30)
-sub_y("c02", 0.72)
 s = cam("c03", zoom=(1.0, 1.05), punch=[(0.0, 0.04)]); s.sfx(0.05, "golpe_grave", -24)
-sub_y("c03", 0.2)
 s = cam("c04", zoom=(1.0, 1.05)); s.sfx(0.1, "pitidos", -31)
-sub_y("c04", 0.3)
 s = cam("c05", zoom=(1.0, 1.04)); s.sfx(rel("c05", "sangre1") + 0.1, "sello", -24)
-sub_y("c05", 0.3)
 for sid in ["c01", "c02", "c03", "c04", "c05"]:
     label(S[sid], 0.0, S["c05"].end - S[sid].start, "CASO REAL · PUERTO RICO 1995")
 # 2. PUERTO RICO · MARZO 1995 · las ocho ovejas -------------------------------------------------------------
 s = cam("c06", "flash", zoom=(1.0, 1.06)); s.sfx(0.2, "gallo", -30)
 big_text(s, 0.05, S["c07"].end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.15, size=110, cols=[AMARILLO, BLANCO])
-sub_y("c06", 0.62)
 s = cam("c07", zoom=(1.0, 1.05)); s.sfx(0.2, "balido", -32)
 big_text(s, 0.0, s.end - s.start, ["PUERTO RICO", "· MARZO 1995 ·"], y=0.15, size=110, cols=[AMARILLO, BLANCO])
-sub_y("c07", 0.62)
 s = cam("c08", zoom=(1.0, 1.04)); s.sfx(0.0, "grava", -31)
-sub_y("c08", 0.2)
 s = cam("c09", "whip", zoom=(1.0, 1.08)); s.sfx(0.6, "tension", -30)
-sub_y("c09", 0.72)
 s = cam("c10", zoom=(1.0, 1.05), punch=[(0.0, 0.05)]); s.sfx(0.0, "golpe_grave", -25)
-sub_y("c10", 0.2)
 s = cam("c11", zoom=(1.0, 1.05))
-sub_y("c11", 0.2)
 s = cam("c12", "whip", zoom=(1.0, 1.06))
-sub_y("c12", 0.74)
 s = cam("c13", zoom=(1.0, 1.1)); s.sfx(0.2, "tension_fria", -30)
-sub_y("c13", 0.74)
 s = cam("c14", zoom=(1.0, 1.05)); s.sfx(0.1, "ropa", -31)
-sub_y("c14", 0.2)
 s = cam("c15", zoom=(1.0, 1.08))
-sub_y("c15", 0.74)
 # 3. LAS MUERTES SE MULTIPLICARON · MADELYNE ----------------------------------------------------------------
 s = cam("c16", "fade", zoom=(1.0, 1.05))
 apar("c16", 0.4, -20)
-sub_y("c16", 0.2)
 for sid in ["c17", "c18", "c19"]:
     s = cam(sid, zoom=(1.0, 1.05), punch=[(0.0, 0.05)]); s.sfx(0.0, "thud", -28)
-    sub_y(sid, 0.74)
 s = cam("c20", "flash", zoom=(1.0, 1.05))
-sub_y("c20", 0.2)
 s = cam("c21", zoom=(1.0, 1.06)); s.sfx(0.3, "tension", -30)
-sub_y("c21", 0.74)
 s = cam("c22", "whip", zoom=(1.0, 1.06))
 apar("c22", 0.3, -21, gru=False)
-sub_y("c22", 0.2)
 s = cam("c23", zoom=(1.0, 1.04)); s.sfx(0.1, "pasitos", -32)
-sub_y("c23", 0.2)
+apar("c23", 1.25, -21)                                    # voltea hacia la cámara
 s = cam("c24", "fade", zoom=(1.0, 1.04)); s.sfx(0.0, "pluma", -29)
-sub_y("c24", 0.2)
 s = cam("c25", zoom=(1.0, 1.1)); s.sfx(rel("c25", "ojos"), "golpe_grave", -24)
-sub_y("c25", 0.74)
 # 4. EL CHUPACABRAS --------------------------------------------------------------------------------------------
 s = cam("c26", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -29)
-sub_y("c26", 0.74)
 s = cam("c27", "flash", zoom=(1.0, 1.05)); s.sfx(0.3, "perros", -31)
 big_text(s, 0.05, s.end - s.start, ["EL", "CHUPACABRAS"], y=0.14, size=128, cols=[BLANCO, ROJO])
-sub_y("c27", 0.74)
 # 5. EL MIEDO CRUZÓ EL MAR (mapa) ------------------------------------------------------------------------------
 s = cam("c28", "zoom", zoom=(1.0, 1.04)); s.sfx(0.2, "pop", -30)
-sub_y("c28", 0.74)
 s = cam("c29", zoom=(1.0, 1.05)); s.sfx(0.2, "whoosh", -32)
-sub_y("c29", 0.74)
 for sid in ["c30", "c31", "c32"]:
     s = cam(sid, zoom=(1.0, 1.04), punch=[(0.0, 0.03)]); s.sfx(0.0, "pop", -30)
-    sub_y(sid, 0.74)
 s = cam("c33", "whip", zoom=(1.0, 1.05)); s.sfx(0.2, "perros", -31)
-sub_y("c33", 0.2)
 s = cam("c34", zoom=(1.0, 1.05))
 apar("c34", 0.55, -22, gru=False)
-sub_y("c34", 0.2)
 # 6. TEXAS · 2004: EL DISPARO --------------------------------------------------------------------------------
 s = cam("c35", "flash", zoom=(1.0, 1.05)); anio(s, "TEXAS · 2004")
-sub_y("c35", 0.62)
 s = cam("c36", zoom=(1.0, 1.06)); s.sfx(0.1, "tension", -30)
-sub_y("c36", 0.2)
 s = cam("c37", zoom=(1.0, 1.05)); s.sfx(0.2, "click", -28)
-sub_y("c37", 0.2)
 s = cam("c38", zoom=(1.0, 1.04))
 td = rel("c38", "disparo")
 s.sfx(td, "escopeta", -16)                              # ÚNICO sonido más fuerte: escopeta con eco de campo
@@ -308,62 +278,48 @@ s.sfx(td + 0.08, "aleteo", -27)
 s.cam.shake.append((s.start + td, s.start + td + 0.35, 12))
 s.cam.punch.append((s.start + td, 0.05))
 flash(s, td, 0.12, 0xFFFFF0D0, 0.35)
-sub_y("c38", 0.2)
-s = cam("c39", "fade", zoom=(1.0, 1.05)); anio(s, "TEXAS · 2004"); s.sfx(0.1, "linterna_off", -31); s.sfx(0.3, "grava", -31)
-sub_y("c39", 0.2)
+s = cam("c39", "fade", zoom=(1.0, 1.05)); s.sfx(0.1, "linterna_off", -31); s.sfx(0.3, "grava", -31)
 s = cam("c40", zoom=(1.0, 1.07))
-sub_y("c40", 0.74)
 s = cam("c41", zoom=(1.0, 1.08)); s.sfx(rel("c41", "disparo") + 4.2, "golpe_grave", -25)  # en "colmillos"
-sub_y("c41", 0.74)
 # 7. EL ADN: ERA UN COYOTE -------------------------------------------------------------------------------------
 s = cam("c42", "glitch", zoom=(1.0, 1.05)); s.sfx(0.2, "pitidos", -30)
-sub_y("c42", 0.74)
-s = cam("c43", zoom=(1.0, 1.06)); s.sfx(0.1, "typing", -31); s.sfx(0.75, "ding", -30)
-sub_y("c43", 0.2)
+s = cam("c43", zoom=(1.0, 1.02)); s.sfx(0.1, "typing", -31); s.sfx(0.75, "ding", -30)
 s = cam("c44", "flash", zoom=(1.0, 1.05))
 big_text(s, 0.05, S["c45"].end - s.start, ["ERA UN", "COYOTE"], y=0.14, size=130, cols=[BLANCO, AMARILLO])
-sub_y("c44", 0.74)
 s = cam("c45", zoom=(1.0, 1.08))
 big_text(s, 0.0, s.end - s.start, ["ERA UN", "COYOTE"], y=0.14, size=130, cols=[BLANCO, AMARILLO])
-sub_y("c45", 0.74)
 # 8. TENÍAN TODA SU SANGRE --------------------------------------------------------------------------------------
 s = cam("c46", "whip", zoom=(1.0, 1.04))
-sub_y("c46", 0.2)
 s = cam("c47", zoom=(1.0, 1.06))
-sub_y("c47", 0.2)
 s = cam("c48", zoom=(1.0, 1.05)); s.sfx(0.2, "pitidos", -30); s.sfx(1.1, "ding", -30)
-sub_y("c48", 0.2)
 # 9. LA PELÍCULA DE ESE VERANO ------------------------------------------------------------------------------
 s = cam("c49", "flash", zoom=(1.0, 1.04)); s.sfx(0.2, "papel", -30)
-sub_y("c49", 0.2)
 s = cam("c50", zoom=(1.0, 1.06))
-sub_y("c50", 0.74)
 s = cam("c51", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -30)
-sub_y("c51", 0.74)
 s = cam("c52", zoom=(1.0, 1.06)); s.sfx(0.6, "golpe_grave", -25)
-sub_y("c52", 0.74)
 s = cam("c53", zoom=(1.0, 1.06))
 big_text(s, 0.05, s.end - s.start, ["VERANO", "1995"], y=0.14, size=128, cols=[AMARILLO, BLANCO])
-sub_y("c53", 0.74)
 # 10. TODAVÍA APARECEN ANIMALES CON MARCAS -------------------------------------------------------------------
-s = cam("c54", "fade", zoom=(1.0, 1.05)); s.sfx(0.2, "grava", -31)
-sub_y("c54", 0.2)
+s = cam("c54", "fade", zoom=(1.0, 1.02)); s.sfx(0.2, "grava", -31); s.sfx(0.1, "latido_criatura", -29)
+acecho(s)
 s = cam("c55", zoom=(1.0, 1.07)); s.sfx(0.5, "golpe_grave", -25)
-sub_y("c55", 0.2)
 s = cam("c56", "whip", zoom=(1.0, 1.08))
 apar("c56", 0.3, -20)
-sub_y("c56", 0.74)
-s = cam("c57", zoom=(1.0, 1.05)); s.sfx(0.1, "respiracion", -29)
-sub_y("c57", 0.74)
+s = cam("c57", zoom=(1.0, 1.05)); s.sfx(0.1, "respiracion", -29); s.sfx(0.75, "thud", -28)
 # 11. CIERRE: ¿DE ESTE MUNDO? --------------------------------------------------------------------------------
 s = cam("c58", zoom=(1.0, 1.04)); s.sfx(0.3, "riser", -29)
-sub_y("c58", 0.74)
-s = cam("c59", zoom=(1.04, 1.12))
+s = cam("c59", zoom=(1.0, 1.05))
 apar("c59", max(0.0, rel("c59", "mundo")), -18)
-sub_y("c59", 0.82)
-s = cam("c60", zoom=(1.0, 1.04)); s.sfx(0.0, "subboom", -24)
-big_text(s, 0.15, s.end - s.start + 0.2, ["¿ES DE ESTE", "MUNDO?"], y=0.40, size=130, cols=[BLANCO, ROJO])
-sub_y("c60", 2.0)
+# la criatura se asoma detrás de la pregunta y se lanza: el último cuadro empata con el cuadro 0 (bucle)
+s = cam("c60", zoom=(1.0, 1.0)); s.sfx(0.0, "subboom", -24); s.sfx(0.3, "latido_criatura", -28)
+big_text(s, 0.1, 1.24, ["¿ES DE ESTE", "MUNDO?"], y=0.27, size=150, cols=[BLANCO, ROJO])
+
+# acercamientos rápidos de cámara en las palabras clave (nada en las tomas que ya traen golpe propio)
+for _wd in v.words:
+    if _wd["w"].lower() in ROJAS + AMARILLAS:
+        _s = next((x for x in v.shots if x.start <= _wd["start"] < x.end), None)
+        if _s is not None and _s is not S["c60"] and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
+            _s.cam.punch.append((_wd["start"], 0.09))
 
 if __name__ == "__main__":
     args = sys.argv[1:]

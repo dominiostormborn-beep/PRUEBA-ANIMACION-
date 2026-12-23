@@ -854,6 +854,11 @@ class Video:
             if ch["start"] <= t < ch["end"]:
                 a = t - ch["start"]
                 sc = 0.88 + 0.12 * ease_out_back(min(1, a / 0.14))
+                if st.get("kw_pop"):               # rebote sólo en las palabras clave (kw_pop = tamaño extra en el pico)
+                    import re as _re
+                    _k = [_re.sub(r"[^\wáéíóúñü]", "", w["w"].lower()) for w in ch["words"]]
+                    if any(k in (st.get("keywords") or {}) for k in _k) or any(self._phrase_hl(st).get(round(w["start"], 3)) for w in ch["words"]):
+                        sc = 0.7 + 0.3 * min(1, a / 0.07) + st["kw_pop"] * math.exp(-a * 7) * math.sin(min(a, 0.45) * 7)
                 tf = typeface(st["font"]) if st.get("font") else typeface()
                 f = skia.Font(tf, st["size"])
                 txt = ch["text"].upper() if st.get("upper") else ch["text"]

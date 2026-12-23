@@ -6,7 +6,7 @@
 // con el contorno negro del canal. Piernas de ave (talón alto), tres dedos con garras cortas, cresta de espinas que
 // se eriza. Dos versiones: SOMBRA (silueta casi negra, sólo los ojos rojos) y TENEBROSA (boca abierta con colmillos,
 // espinas erizadas, ojos encendidos).
-import { THREE, canvasTex } from '/engine3d/lib/kit.js';
+import { THREE, canvasTex, lerp } from '/engine3d/lib/kit.js';
 import { gomita, gummy } from '/engine3d/lib/gomita3d.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -89,7 +89,7 @@ export function chupacabras() {
     const sp = part(c, spineM, 0.006); pv.add(sp); spines.push({ pv, tilt, len }); };
   [[0.03, 0.05], [0.1, 0.07], [0.17, 0.085], [0.24, 0.095], [0.31, 0.085]].forEach(([y, l]) => addSpine(torso, y, -0.075, l, -1.05));
   addSpine(neck, 0.06, -0.03, 0.07, -1.0);
-  [[0.2, -0.17, 0.085], [0.15, -0.24, 0.07], [0.09, -0.27, 0.05]].forEach(([y, z, l]) => addSpine(head, y, z, l, -1.5));
+  [[0.2, -0.17, 0.085], [0.15, -0.24, 0.07], [0.09, -0.27, 0.05]].forEach(([y, z, l]) => addSpine(head, 0.1 + (y - 0.1) * 0.8, -0.07 + (z + 0.07) * 0.8, l, -1.5));
   // brazos largos, tres dedos con garras
   function arm(s) {
     const sh = new THREE.Group(); sh.position.set(s * 0.115, 0.3, 0); sh.rotation.order = 'ZXY'; torso.add(sh);
@@ -146,17 +146,20 @@ export function chupacabras() {
     setLeg(lL, P.legL, 1); setLeg(lR, P.legR, -1);
   }
   pose({});
+  let coat = 0.7;
   // versión en sombra: k=1 silueta casi negra (sólo los ojos rojos); k=0 gomita normal
   function shadow(k) {
     mats.forEach((m, i) => { m.color.copy(base[i].c).lerp(new THREE.Color(0x070a08), k); m.emissiveIntensity = base[i].e * (1 - k);
-      m.sheen = base[i].s * (1 - 0.85 * k); m.clearcoat = 0.7 - 0.5 * k; });
+      m.sheen = base[i].s * (1 - 0.85 * k); m.clearcoat = coat * (1 - 0.71 * k); });
     spineM.color.setHex(k > 0.5 ? 0x050605 : 0x2c3a30); spineM.emissiveIntensity = 0.2 * (1 - k);
   }
+  // a plena luz: piel mate gris verdosa (sin brillo negro de plástico); así se lee su color original
+  function day(k) { mats.forEach((m, i) => { m.roughness = lerp(i ? 0.42 : 0.36, 0.78, k); coat = lerp(0.7, 0.06, k); m.sheenRoughness = lerp(0.4, 0.8, k); base[i].c.setHex(i ? 0x86a088 : CHUPA_SKIN).lerp(new THREE.Color(i ? 0x93a684 : 0x66805f), k); }); }
   function eyeGlow(k, t = 0) { const f = k * (0.92 + 0.08 * Math.sin(t * 13));
     glows.forEach(g => { g.material.opacity = Math.min(1, f) * 0.5; g.scale.setScalar(0.04 + 0.05 * k); });
     pupilM.color.setRGB(0.75 + 0.25 * Math.min(1, k), 0.05 + 0.08 * k, 0.03 + 0.04 * k); pupils.forEach(p => p.scale.set(1.25 * (0.8 + 0.3 * k), 0.8 * (0.8 + 0.3 * k), 0.5)); }
   eyeGlow(0.8);
-  return { root, hips, torso, neck, head, jaw, eyes, glows, pose, shadow, eyeGlow, P0, height: 1.36,
+  return { root, hips, torso, neck, head, jaw, eyes, glows, pose, shadow, day, eyeGlow, P0, height: 1.36,
     headPos() { return head.getWorldPosition(new THREE.Vector3()); } };
 }
 // poses del Chupacabras
@@ -167,6 +170,9 @@ export function chupaWalk(ph, k = 1) {
   return { legL: L(0), legR: L(Math.PI), bob: -0.025 * Math.abs(c) * k, lean: 0.36, twist: 0.08 * s * k, side: 0.03 * s * k, headX: -0.32,
     armL: [0.3 - 0.35 * s * k, 0.2, 1.0], armR: [0.3 + 0.35 * s * k, 0.2, 1.0] };
 }
+// mezcla dos poses del Chupacabras (rellena lo que falte con la pose neutra)
+const CP0 = { lean: 0.28, twist: 0, side: 0, headX: -0.15, headY: 0, headZ: 0, jaw: 0, spines: 0, bob: 0, armL: [0.35, 0.18, 0.9], armR: [0.35, 0.18, 0.9], legL: [0.55, 1.45, 1.05, 0.06], legR: [0.55, 1.45, 1.05, 0.06], fingers: 0.2 };
+export const cmix = (a, b, k) => { const o = {}; for (const q of Object.keys(CP0)) { const x = a[q] ?? CP0[q], y = b[q] ?? CP0[q]; o[q] = Array.isArray(x) ? x.map((v, i) => lerp(v, y[i] ?? v, k)) : lerp(x, y, k); } return o; };
 export const CHUPA_ACECHO = { lean: 0.5, headX: -0.45, armL: [0.85, 0.32, 1.25], armR: [0.85, 0.32, 1.25], legL: [0.95, 1.95, 1.3, 0.16], legR: [0.8, 1.85, 1.25, 0.16], fingers: 0.5 };
 export const CHUPA_TENEBROSO = { lean: 0.12, headX: -0.12, jaw: 1, spines: 1, armL: [0.95, 0.75, 0.7], armR: [0.95, 0.75, 0.7], fingers: -0.25,
   legL: [0.6, 1.5, 1.1, 0.14], legR: [0.6, 1.5, 1.1, 0.14] };
@@ -438,7 +444,7 @@ export function coyote() {
   }
   pose({});
   const setDark = (k) => { sk.color.setScalar(1 - 0.92 * k); };
-  return { root, body, head, neck, jaw, pose, fangs, dark: setDark };
+  return { root, body, head, neck, jaw, legs, pose, fangs, dark: setDark };
 }
 
 // =================================================================== PÁJAROS (bandada que sale volando del árbol)

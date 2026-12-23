@@ -10,7 +10,7 @@
 // Horas: noche (luna azul, ventanas encendidas, coquíes), amanecer (rosa-naranja con neblina baja) y día tropical.
 import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
 import { stage, run } from '/engine3d/lib/stage.js';
-import { idlePose, walkPose, scaredPose, pointPose, mix, walkSpeed } from '/engine3d/lib/gomita3d.js';
+import { idlePose, walkPose, runPose, scaredPose, pointPose, mix, walkSpeed } from '/engine3d/lib/gomita3d.js';
 import * as P from './pj.js';
 import { V, ambiente, suelo, parche, cerca, casa, palma, canaveral, maleza, arbol } from './comun.js';
 
@@ -85,7 +85,7 @@ function hideAll() {
   for (const g of [CH, G, MD, ...VE, ...OV, CA, GA, GALLO, CO]) g.root.visible = false;
   for (const l of [...LIN, ...MAC]) l.root.visible = false;
   fillL.intensity = 0; eyeL.intensity = 0; lowL.intensity = 0; lowL2.intensity = 0; keyL.intensity = 0;
-  CH.shadow(0); CH.eyeGlow(0.9);
+  CH.day(0); CH.shadow(0); CH.eyeGlow(0.9);
 }
 const put = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.y = ry; };
 const ovejas = (on = true) => OV.forEach((o, i) => { o.root.visible = on; o.root.position.set(OVP[i][0], 0, OVP[i][1]); o.root.rotation.y = OVP[i][2]; o.dead(1); o.marks(1); });
@@ -105,16 +105,16 @@ const TOD = { c01: 'noche', c02: 'noche', c03: 'noche', c16: 'noche', c27: 'noch
 const cams = {
   // VERSIÓN TENEBROSA: el Chupacabras sale del cañaveral hacia la cámara (ya iluminado en el cuadro 0)
   c01: { char: true, update(u, t) {
-      const k = ease(t, 0, 1.0); put(CH, 1.2, lerp(-4.6, -4.25, k), -0.12);
-      CH.pose({ ...P.CHUPA_TENEBROSO, jaw: 0.55 + 0.45 * ease(t, 0.1, 0.5), spines: 0.6 + 0.4 * ease(t, 0, 0.4), headX: -0.18 + Math.sin(t * 9) * 0.02, lean: 0.2 - 0.08 * k });
-      CH.shadow(0.35); CH.eyeGlow(0.95, t); eyesLight(0.8);
-      lowL.position.set(1.25, 0.35, -3.75); lowL.intensity = 1.4; lowL.color.setHex(0xff3a1a); lowL2.position.set(1.0, 0.3, -3.6); lowL2.color.setHex(0xb8ffc0); lowL2.intensity = 2.6;
-      fillL.position.set(2.6, 1.8, -3.4); fillL.intensity = 0.35; AMB.aim(V(1.2, 0, -4.5)); },
-    cam: (u, t) => { const h = CH.headPos(); const p = L3([1.4, 1.1, -2.95], [1.36, 1.12, -3.15], u); return look(p, [1.18, 1.12, -4.3], 34, 0.03, { hand: 0.012, focus: Math.hypot(p[0] - h.x, p[1] - h.y, p[2] - h.z) }); } },
+      const k = ease(t, -0.12, 0.26), w = Math.sin(t * 31) * Math.exp(-Math.max(0, t - 0.2) * 3.2); put(CH, 1.2, lerp(-4.72, -4.27, k), 0.02);
+      CH.pose({ ...P.CHUPA_TENEBROSO, jaw: 0.65 + 0.35 * ease(t, 0, 0.18) - 0.35 * ease(t, 0.42, 0.56) + 0.35 * ease(t, 0.66, 0.76), headX: -0.2, headY: 0.22 * w + 0.12 * ease(t, 0.6, 0.9), headZ: 0.12 * w - 0.2 * ease(t, 0.55, 0.85), lean: 0.42 - 0.1 * k, armL: [1.0, 1.05, 0.6], armR: [1.0, 1.05, 0.6] });
+      CH.shadow(0.95); CH.eyeGlow(1.15, t); eyesLight(0.55); const h = CH.headPos();
+      lowL.position.set(h.x + 0.05, h.y - 0.28, h.z + 0.34); lowL.intensity = 0.8; lowL.color.setHex(0xff3a1a); lowL2.position.set(h.x - 0.3, h.y - 0.1, h.z + 0.4); lowL2.color.setHex(0xb8ffc0); lowL2.intensity = 1.0;
+      fillL.position.set(2.6, 1.8, -3.4); fillL.intensity = 0.5; AMB.aim(V(1.2, 0, -4.5)); },
+    cam: (u, t) => { const h = CH.headPos(); const p = [1.24, 1.0, -3.24 - 0.04 * u]; return look(p, [1.2, 1.06, -4.3], 40, 0.02, { hand: 0.016, focus: Math.hypot(p[0] - h.x, p[1] - h.y, p[2] - h.z) - 0.08 }); } },
   // ojos rojos entre la maleza
-  c02: { update(u, t) { put(CH, -1.45, -4.85, 0.15); CH.pose({ ...P.CHUPA_ACECHO, headX: -0.25, headY: Math.sin(t * 2) * 0.1 }); CH.shadow(1); CH.eyeGlow(1.3, t); eyesLight(0.25);
+  c02: { update(u, t) { put(CH, -1.45, -4.85, 0.15); CH.pose({ ...P.CHUPA_ACECHO, headX: -0.25, headY: 1.15 * (1 - ease(t, 1.16, 1.34)), headZ: -0.18 * ease(t, 1.4, 1.6) }); CH.shadow(1); CH.eyeGlow(1.3, t); eyesLight(0.25);
       fillL.position.set(-1.0, 1.4, -5.6); fillL.intensity = 4.0; keyL.position.set(-0.4, 2.2, -2.2); keyL.target.position.set(-1.4, 0.4, -4.8); keyL.intensity = 6; keyL.color.setHex(0x8aa8ff); AMB.aim(V(-1.4, 0, -4)); },
-    cam: (u) => look(L3([-1.1, 0.72, -2.5], [-1.15, 0.73, -2.75], u), [-1.42, 0.86, -4.68], 21, 0.03, { hand: 0.006 }) },
+    cam: (u) => look(L3([-1.1, 0.72, -2.4], [-1.18, 0.75, -2.95], smooth(u)), [-1.42, 1.04, -4.68], 17, 0.03, { hand: 0.01 }) },
   // cabra con ojos en X (noche, junto al corral)
   c03: { update(u, t) { put(CA, 3.7, 0.9, -1.2); CA.dead(1); CA.marks(1); this.h = wpos(CA.head); fillL.position.set(this.h.x + 0.4, 1.2, this.h.z + 1.0); fillL.intensity = 2.2; AMB.aim(V(3.7, 0, 0.9)); },
     cam(u) { return headCam(this.h, -1.2, 0.3, 0.95, u); } },
@@ -125,18 +125,18 @@ const cams = {
   c07: { update(u, t) { ovejas(); put(GALLO, 2.6, 2.0, -2.2, 1.12); GALLO.dead(0); GALLO.anim(t * 1.3); GALLO.head.rotation.x = -0.4 * ease(t, 5.6, 5.9); AMB.aim(V(1, 0, 1)); },
     cam: (u) => look(L3([4.2, 1.25, 3.85], [4.0, 1.3, 3.55], u), [2.35, 1.2, 1.7], 40, 0.05) },
   // el granjero sale hacia el corral
-  c08: { char: true, update(u, t) { const k = u; put(G, lerp(-5.85, -4.3, k), lerp(0.45, 0.3, k), Math.PI / 2); G.pose(walkPose(t * 1.6 * Math.PI * 2 / 2)); G.face({ brow: 'neutral', mouth: 'flat', look: [0.2, 0] });
-      ovejas(); AMB.aim(V(-5, 0, 0)); },
-    cam: (u) => look(L3([-3.3, 1.25, 3.0], [-2.7, 1.2, 2.7], u), L3([-5.5, 1.0, 0.4], [-4.3, 1.0, 0.3], u), 42, 0.025) },
+  c08: { char: true, update(u, t) { const k = u; put(G, lerp(-6.5, -3.9, k), lerp(0.45, 0.3, k), Math.PI / 2); G.pose({ ...runPose(t * 15), headY: -0.6 }); G.face({ ...P.PREOCUPADO, look: [0.2, 0] });
+      ovejas(); put(CH, -5.0, -4.7, 0.5); CH.pose({ ...P.CHUPA_ACECHO, headY: 0.5 * u }); CH.shadow(0.9); CH.eyeGlow(1.2, t); AMB.aim(V(-5, 0, 0)); },
+    cam: (u) => look(L3([-4.6, 1.2, 3.3], [-3.15, 1.15, 3.1], u), L3([-6.2, 1.0, 0.4], [-3.95, 1.0, 0.3], u), 42, 0.008, { hand: 0.016 }) },
   // se detiene asustado frente al corral
-  c09: { char: true, update(u, t) { put(G, -3.25, 0.3, Math.PI / 2 - 0.1); G.pose(mix(idlePose(t), scaredPose(1), ease(t, MK.sangre1 + 4.6, 8.3))); G.face({ ...P.MIEDO, look: [0.1, -0.35] }); ovejas(); AMB.aim(V(-2, 0, 0)); },
-    cam: (u) => look(L3([-1.35, 1.25, 1.05], [-1.55, 1.22, 0.95], u), [-3.2, 1.25, 0.3], 40, 0.035) },
+  c09: { char: true, update(u, t) { const k = ease(t, 7.84, 8.12), b = ease(t, 8.3, 8.55); put(G, lerp(-3.75, -3.2, k) - 0.16 * b, 0.3, Math.PI / 2 - 0.1); G.pose(mix({ ...runPose(t * 15), lean: 0.25 - 0.45 * k }, scaredPose(1), ease(t, 8.05, 8.4))); G.face({ ...P.SUSTO, look: [0.1, -0.35] }); ovejas(); AMB.aim(V(-2, 0, 0)); },
+    cam: (u) => look(L3([-0.95, 1.25, 1.15], [-1.35, 1.22, 1.0], smooth(u)), [-3.25, 1.25, 0.3], 42, 0.02, { hand: 0.01 }) },
   // las ocho ovejas con ojos en X
   c10: { update(u, t) { ovejas(); AMB.aim(V(0, 0, 0)); },
     cam: (u) => look(L3([0.2, 3.3, 3.9], [0.1, 3.0, 3.6], u), [0.1, 0.1, -0.25], 48, 0.0) },
   // otro ángulo: el granjero entre las ovejas
-  c11: { char: true, update(u, t) { ovejas(); put(G, -1.0, 1.35, 2.7); G.pose({ ...scaredPose(0.8), headX: 0.25 }); G.face({ ...P.MIEDO, look: [0, -0.5] }); AMB.aim(V(0, 0, 0)); },
-    cam: (u) => look(L3([1.6, 0.95, -1.95], [1.45, 0.9, -1.75], u), [-0.8, 0.95, 1.1], 44, 0.03) },
+  c11: { char: true, update(u, t) { ovejas(); const k = ease(t, 9.6, 10.3); put(G, lerp(-0.85, -1.05, k), lerp(1.2, 1.5, k), 2.7); G.pose({ ...scaredPose(0.8), headX: 0.25, headY: 0.55 * Math.sin((t - 9.56) * 6.5), lean: -0.12 * k }); G.face({ ...P.MIEDO, look: [0.25 * Math.sin((t - 9.56) * 6.5), -0.5] }); AMB.aim(V(0, 0, 0)); },
+    cam: (u) => look(L3([1.9, 0.6, -1.7], [1.05, 1.0, -1.95], u), [-0.95, 0.98, 1.35], 44, 0.012) },
   // primer plano de una oveja con ojos en X
   c12: { update(u, t) { ovejas(); this.h = wpos(OV[5].head); AMB.aim(this.h); },
     cam(u) { const h = this.h, f = fwd(OVP[5][2]); return look(L3([h.x + f.x * 0.75 + 0.15, h.y + 0.28, h.z + f.z * 0.75], [h.x + f.x * 0.62 + 0.15, h.y + 0.22, h.z + f.z * 0.62], u), [h.x, h.y - 0.02, h.z], 40, 0.05); } },
@@ -144,17 +144,17 @@ const cams = {
   c13: { update(u, t) { ovejas(); this.d = wpos(OV[5].dots); fillL.position.set(this.d.x + 0.6, this.d.y + 0.8, this.d.z + 0.6); fillL.intensity = 1.2; AMB.aim(this.d); },
     cam(u) { const d = this.d, f = fwd(OVP[5][2]); return look(L3([d.x + f.x * 0.42 - 0.05, d.y + 0.16, d.z + f.z * 0.42], [d.x + f.x * 0.32 - 0.05, d.y + 0.1, d.z + f.z * 0.32], u), [d.x, d.y, d.z], 38, 0.05, { hand: 0.006 }); } },
   // el granjero de rodillas, la mano en el sombrero
-  c14: { char: true, update(u, t) { ovejas(); put(G, -0.9, 1.45, 2.6);
-      G.pose({ bob: -0.4, lean: 0.18, legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [2.55, 0.35, 1.7, 0], armL: [0.6, 0.2, 0.8, 0], headX: 0.2 }); G.face({ ...P.PREOCUPADO, look: [0, -0.5] }); AMB.aim(V(-0.9, 0, 1.4)); },
-    cam: (u) => look(L3([-2.45, 1.0, -0.85], [-2.3, 0.95, -0.65], u), [-0.95, 0.82, 1.35], 44, 0.03) },
+  c14: { char: true, update(u, t) { ovejas(); const k = ease(t, 13.1, 13.42), b = Math.exp(-Math.max(0, t - 13.4) * 7) * Math.sin(Math.max(0, t - 13.4) * 22) * 0.04; put(G, -0.9, 1.45, 2.6);
+      G.pose(mix(scaredPose(0.6), { bob: -0.4 + b, lean: 0.18 + 0.1 * Math.sin(t * 2.2), legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [2.55, 0.35, 1.7, 0], armL: [0.6 + 0.45 * ease(t, 13.7, 14.2), 0.2, 0.8, 0], headX: 0.2, headY: 0.35 * Math.sin((t - 13.6) * 4) * ease(t, 13.6, 13.8) }, k)); G.face({ ...P.PREOCUPADO, look: [0, -0.5] }); AMB.aim(V(-0.9, 0, 1.4)); },
+    cam: (u) => look(L3([-2.5, 1.15, -0.95], [-2.15, 0.9, -0.55], smooth(u)), [-0.95, lerp(1.0, 0.82, ease(u, 0, 0.25)), 1.35], 44, 0.03) },
   // primer plano del granjero, aterrado
-  c15: { char: true, update(u, t) { ovejas(); put(G, -0.9, 1.45, 2.6); G.pose({ bob: -0.4, lean: 0.1, legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [0.9, 0.5, 1.9, 0], armL: [0.9, 0.5, 1.9, 0], headX: -0.05 });
+  c15: { char: true, update(u, t) { ovejas(); put(G, -0.9, 1.45, 2.6); const n = 0.3 * Math.sin((t - 14.8) * 9) * (1 - ease(t, 15.5, 15.8)); G.pose({ bob: -0.4, lean: 0.1 - 0.12 * ease(t, 15.7, 15.9), legL: [1.5, 0.05, 1.5], legR: [-0.15, 0.08, 1.7], armR: [0.9, 0.5, 1.9, 0], armL: [0.9, 0.5, 1.9, 0], headX: -0.05, headY: n });
       G.face({ ...P.SUSTO, look: [0, 0] }); AMB.aim(V(-0.9, 0, 1.4)); },
-    cam: (u) => { G.root.updateMatrixWorld(true); const h = G.headPos(); const f = fwd(2.6); return look(L3([h.x + f.x * 1.6, h.y + 0.05, h.z + f.z * 1.6], [h.x + f.x * 1.4, h.y + 0.04, h.z + f.z * 1.4], u), [h.x, h.y - 0.02, h.z], 40, 0.03); } },
+    cam: (u, t) => { G.root.updateMatrixWorld(true); const h = G.root.localToWorld(V(0, 1.0, 0)); const f = fwd(2.6), d = lerp(2.4, 2.12, ease(t, 15.5, 15.85)); return look([h.x + f.x * d, h.y + 0.05, h.z + f.z * d], [h.x + f.x * 0.2, h.y - 0.06, h.z + f.z * 0.2], 40, 0.012); } },
   // NOCHE: la silueta pasa detrás de la cerca del corral (sólo ojos rojos)
-  c16: { char: true, update(u, t) { const x = lerp(-3.4, 1.8, u); put(CH, x, -2.85, Math.PI / 2 - 0.2); CH.pose({ ...P.chupaWalk(t * 2 * Math.PI * 1.1), headY: -0.35 }); CH.shadow(1); CH.eyeGlow(1.2, t); eyesLight(1.2);
-      AMB.aim(V(0, 0, -2.5)); },
-    cam: (u) => look(L3([-2.9, 0.8, -0.3], [1.6, 0.8, -0.3], u), L3([-3.1, 0.85, -2.85], [1.5, 0.85, -2.85], u), 40, 0.035) },
+  c16: { char: true, update(u, t) { const x = lerp(-4.2, 2.6, u); put(CH, x, -2.85, Math.PI / 2 - 0.2); CH.pose({ ...P.chupaWalk(t * 2 * Math.PI * 1.9, 1.35), lean: 0.62, headX: -0.5, headY: -0.35 + 0.75 * ease(t, 17.8, 18.1), spines: ease(t, 17.8, 18.1) }); CH.shadow(1); CH.eyeGlow(1.2, t); eyesLight(1.2);
+      fillL.position.set(lerp(-3.6, 2.2, u), 1.5, 0.3); fillL.intensity = 2.6; AMB.aim(V(0, 0, -2.5)); },
+    cam: (u) => look(L3([-3.8, 0.8, -0.3], [2.75, 0.8, -0.3], u), L3([-4.0, 0.85, -2.85], [2.8, 0.85, -2.85], u), 42, 0.02, { hand: 0.02 }) },
   // cabra · gallina · conejo con ojos en X (uno por palabra)
   c17: { update(u, t) { put(CA, 4.5, -1.6, 0.6); CA.dead(1); CA.marks(1); this.h = wpos(CA.head); AMB.aim(V(4.5, 0, -1.6)); },
     cam(u) { return headCam(this.h, 0.6, 0.3, 0.95, u); } },
@@ -166,23 +166,23 @@ const cams = {
   c20: { update(u, t) { put(MD, 29.7, 9.35, Math.PI + 0.2, 0.5); MD.pose(idlePose(t)); MD.face({ brow: 'neutral', mouth: 'smile', look: [0, 0], lashes: true }); AMB.aim(V(30, 0, 8)); },
     cam: (u) => look(L3([27.4, 1.55, 2.6], [27.8, 1.6, 3.4], u), [30, 1.9, 10.5], 46, 0.0) },
   // Madelyne en la puerta mira asustada
-  c21: { char: true, update(u, t) { put(MD, 29.55, 9.35, Math.PI - 0.25, 0.5); MD.pose(mix(idlePose(t), scaredPose(1), ease(t, MK.sangre1 + 19.5, 23.3))); MD.face(P.MADE_MIEDO); AMB.aim(V(30, 0, 9)); },
-    cam: (u) => look(L3([29.9, 1.65, 7.3], [29.85, 1.62, 7.5], u), [29.6, 1.55, 9.35], 42, 0.03) },
+  c21: { char: true, update(u, t) { const k = ease(t, 22.95, 23.25); put(MD, 29.55, lerp(9.0, 9.45, k), Math.PI - 0.25 - 0.55 * (1 - ease(t, 22.7, 22.95)), 0.5); MD.pose(mix(idlePose(t), { ...scaredPose(1), lean: -0.16 }, k)); MD.face(P.MADE_MIEDO); AMB.aim(V(30, 0, 9)); },
+    cam: (u, t) => look(L3([29.9, 1.65, 7.0], [29.8, 1.62, 7.65], ease(t, 22.95, 23.3)), [29.6, 1.55, 9.2], 42, 0.014, { hand: 0.008 }) },
   // la criatura cruza al fondo, entre las sombras de los árboles (por encima del hombro de Madelyne)
   c22: { char: true, update(u, t) { put(MD, 29.15, 9.3, Math.PI + 0.3, 0.5); MD.pose(scaredPose(1)); MD.face(P.MADE_MIEDO);
-      put(CH, lerp(33.0, 27.2, u), 2.1, -Math.PI / 2 - 0.1); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.82); CH.eyeGlow(1.0, t); AMB.aim(V(30, 0, 5)); },
-    cam: (u) => look(L3([29.75, 1.55, 9.95], [29.7, 1.55, 9.9], u), [29.6, 1.0, 2.0], 30, 0.012) },
+      put(CH, lerp(31.9, 27.6, u), 2.6, -Math.PI / 2 - 0.1); CH.pose({ ...P.chupaWalk(t * 2 * Math.PI * 2.1, 1.35), lean: 0.6, headX: -0.5 }); CH.day(1); CH.shadow(0); CH.eyeGlow(0.55, t); AMB.aim(V(30, 0, 5)); },
+    cam: (u) => look([29.75, 1.35, 8.0], L3([31.4, 0.85, 2.6], [27.9, 0.85, 2.6], u), 28, 0.012, { hand: 0.02 }) },
   // la silueta camina en dos patas (travelling lateral)
-  c23: { char: true, update(u, t) { const x = lerp(32.5, 28.8, u); put(CH, x, 2.15, -Math.PI / 2); CH.pose(P.chupaWalk(t * 2 * Math.PI * 1.15)); CH.shadow(0.85); CH.eyeGlow(1.0, t); AMB.aim(V(x, 0, 2)); },
-    cam: (u) => { const x = lerp(32.5, 28.8, u); return look([x - 0.4, 0.9, 5.2], [x - 0.15, 0.78, 2.1], 40, 0.03); } },
+  c23: { char: true, update(u, t) { const k = Math.min(1, (t - 24.8) / 1.25), x = lerp(31.9, 29.3, k), q = ease(t, 26.0, 26.18); put(CH, x, 2.15, -Math.PI / 2); CH.pose(P.cmix(P.chupaWalk((t - 24.8) * 2 * Math.PI * 1.15), { ...P.CHUPA_TENEBROSO, headX: -0.15, headY: 1.15, twist: 0.45, jaw: 0.9 }, q)); CH.day(1); CH.shadow(0); CH.eyeGlow(0.55 + 0.5 * q, t); fillL.position.set(x + 0.3, 1.5, 4.0); fillL.intensity = 1.2; AMB.aim(V(x, 0, 2)); },
+    cam: (u, t) => { const k = Math.min(1, (t - 24.8) / 1.25), x = lerp(31.9, 29.3, k), q = ease(t, 26.05, 26.25); return look([x - 0.4, lerp(0.85, 1.05, q), lerp(5.0, 3.75, q)], [x - 0.12, lerp(0.74, 0.95, q), 2.1], 38, 0.03, { hand: 0.01 }); } },
   // NOCHE · vecinos con linternas y machetes
   c27: { char: true, update(u, t) {
-      const W = [[4.15, 4.7, -0.15], [4.95, 5.4, 0.05], [4.45, 6.1, 0.2]];
-      W.forEach(([x, z, ry], k) => { const zz = z - u * 0.6; put(VE[k], x, zz, Math.PI + ry); VE[k].pose({ ...walkPose(t * 3.4 + k), armR: [1.15, 0.1, 0.3, 0] }); VE[k].face(P.MIEDO);
-        hold(VE[k], LIN[k], -1, Math.PI + ry, [0, 0, -0.05], 0.12); });
+      const W = [[4.15, 4.9, -0.15], [4.95, 5.6, 0.05], [4.45, 6.3, 0.2]];
+      W.forEach(([x, z, ry], k) => { const la = [-0.55, 0.6, -0.8][k]; const zz = z - u * 1.15; put(VE[k], x, zz, Math.PI + ry); VE[k].pose({ ...runPose(t * 13 + k * 1.7, 0.8), armR: [1.15, 0.1, 0.3, 0] }); VE[k].face(P.MIEDO);
+        hold(VE[k], LIN[k], -1, Math.PI + ry + la, [0, 0, -0.05], 0.3); });
       hold(VE[0], MAC[0], 1, Math.PI, [0, 0, 0], 0.2); hold(VE[2], MAC[1], 1, Math.PI, [0, 0, 0], 0.2);
       AMB.aim(V(4.6, 0, 4.5)); },
-    cam: (u) => look(L3([4.65, 1.5, 1.6], [4.65, 1.45, 1.85], u), [4.6, 1.15, 5.0], 48, 0.025) },
+    cam: (u) => look(L3([4.65, 1.4, 1.7], [4.6, 1.35, 1.2], u), [4.55, 1.12, 4.3], 48, 0.01, { hand: 0.02 }) },
   // otras gomitas señalan hacia el cañaveral oscuro
   c34: { char: true, update(u, t) {
       put(VE[3], -3.4, -2.6, Math.PI + 0.25); VE[3].pose(mix(idlePose(t), pointPose(-1, 1, 0.3), ease(t, 40.4, 40.7))); VE[3].face(P.MIEDO);
