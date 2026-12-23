@@ -46,6 +46,8 @@ Responder siempre en español. Estas reglas aplican a TODOS los videos nuevos. D
 - Una palabra a la vez, centrada.
 - Blanco bold con contorno negro.
 - Palabras clave en amarillo o rojo.
+- Una sola altura fija en todo el video (y = 0.775) y pequeño rebote en las palabras clave (`kw_pop`).
+- Nunca encimados con rótulos, pantallas, carteles ni caras: revisar una hoja de contacto del video final a 2 cuadros/s.
 
 **Encuadre**
 - Zonas seguras: nada importante en el 20 % inferior ni en el 15 % derecho.
@@ -58,6 +60,8 @@ Responder siempre en español. Estas reglas aplican a TODOS los videos nuevos. D
 - El cuadro 0 es impactante: acción y contraste, nunca un fade ni un cuadro oscuro.
 - En los primeros 10 s, un corte cada 1–1.5 s.
 - Mínimo 45 tomas.
+- En cada toma pasa algo (corre, voltea, retrocede, se le cae algo): nadie sólo posa.
+- El último cuadro empata con el cuadro 0 para que el video se repita en bucle.
 
 ## Git
 

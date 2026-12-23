@@ -256,7 +256,7 @@ apar("c23", 1.25, -21)                                    # voltea hacia la cám
 s = cam("c24", "fade", zoom=(1.0, 1.04)); s.sfx(0.0, "pluma", -29)
 s = cam("c25", zoom=(1.0, 1.1)); s.sfx(rel("c25", "ojos"), "golpe_grave", -24)
 # 4. EL CHUPACABRAS --------------------------------------------------------------------------------------------
-s = cam("c26", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -29)
+s = cam("c26", "whip", zoom=(1.0, 1.015)); s.sfx(0.1, "papel", -29)
 s = cam("c27", "flash", zoom=(1.0, 1.05)); s.sfx(0.3, "perros", -31)
 big_text(s, 0.05, s.end - s.start, ["EL CHUPACABRAS"], y=0.105, size=124, cols=[ROJO])
 # 5. EL MIEDO CRUZÓ EL MAR (mapa) ------------------------------------------------------------------------------
@@ -295,8 +295,8 @@ s = cam("c48", zoom=(1.0, 1.02)); s.sfx(0.2, "pitidos", -30); s.sfx(1.1, "ding",
 # 9. LA PELÍCULA DE ESE VERANO ------------------------------------------------------------------------------
 s = cam("c49", "flash", zoom=(1.0, 1.04)); s.sfx(0.2, "papel", -30)
 s = cam("c50", zoom=(1.0, 1.06))
-s = cam("c51", "whip", zoom=(1.0, 1.06)); s.sfx(0.1, "papel", -30)
-s = cam("c52", zoom=(1.0, 1.06)); s.sfx(0.6, "golpe_grave", -25)
+s = cam("c51", "whip", zoom=(1.0, 1.015)); s.sfx(0.1, "papel", -30)
+s = cam("c52", zoom=(1.0, 1.015)); s.sfx(0.6, "golpe_grave", -25)
 s = cam("c53", zoom=(1.0, 1.06))
 big_text(s, 0.05, s.end - s.start, ["VERANO 1995"], y=0.105, size=124, cols=[AMARILLO])
 # 10. TODAVÍA APARECEN ANIMALES CON MARCAS -------------------------------------------------------------------
@@ -322,7 +322,7 @@ for _s in v.shots:
 for _wd in v.words:
     if _wd["w"].lower() in ROJAS + AMARILLAS:
         _s = next((x for x in v.shots if x.start <= _wd["start"] < x.end), None)
-        if _s is not None and _s not in (S["c60"], S["c48"], S["c43"], S["c53"]) and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
+        if _s is not None and _s not in (S["c60"], S["c48"], S["c43"], S["c51"], S["c52"], S["c53"]) and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
             _s.cam.punch.append((_wd["start"], 0.07))
 
 if __name__ == "__main__":

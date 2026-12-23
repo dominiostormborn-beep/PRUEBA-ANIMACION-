@@ -150,12 +150,12 @@ function drawResultado(S, k) { const { c, cv } = S, W = cv.width, H = cv.height;
   c.beginPath(); c.moveTo(-105, -10); c.quadraticCurveTo(-180, 10, -170, 80); c.lineTo(-150, 75); c.quadraticCurveTo(-150, 20, -100, 10); c.fill(); c.restore();
   S.tx.needsUpdate = true; }
 function drawSangre(S, k) { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H, '#081c14');
-  c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = '110px Anton'; c.fillText('SANGRE:', W / 2, 150); c.fillStyle = '#40ff90'; c.font = '150px Anton'; c.fillText('NORMAL', W / 2, 310); c.textAlign = 'left';
+  c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = '110px Anton'; c.fillText('SANGRE:', W / 2, 130); c.fillStyle = '#40ff90'; c.font = '150px Anton'; c.fillText('NORMAL', W / 2, 280); c.textAlign = 'left';
   const lbl = ['VOLUMEN', 'HIERRO', 'GLÓBULOS', 'PLASMA']; const v = [0.86, 0.8, 0.9, 0.83];
-    lbl.forEach((l, i) => { const y = 420 + i * 100; c.fillStyle = '#9ad8c0'; c.font = '34px Anton'; c.fillText(l, 30, y + 34);
+    lbl.forEach((l, i) => { const y = 405 + i * 92; c.fillStyle = '#9ad8c0'; c.font = '34px Anton'; c.fillText(l, 30, y + 34);
     c.fillStyle = '#123a2a'; c.fillRect(230, y, W - 290, 42); c.fillStyle = '#40ff90'; c.fillRect(230, y, (W - 290) * v[i] * Math.min(1, k * 1.5 - i * 0.1 > 0 ? k * 1.5 - i * 0.1 : 0), 42);
     c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(230 + (W - 290) * 0.7, y - 6); c.lineTo(230 + (W - 290) * 0.7, y + 48); c.stroke(); });
-  if (k > 0.6) { c.fillStyle = '#40ff90'; c.font = '50px Anton'; c.textAlign = 'center'; c.fillText('✔ SIN PÉRDIDA', W / 2, H - 50); c.textAlign = 'left'; }
+  if (k > 0.6) { c.fillStyle = '#40ff90'; c.font = '50px Anton'; c.textAlign = 'center'; c.fillText('✔ SIN PÉRDIDA', W / 2, 355); c.textAlign = 'left'; }
   S.tx.needsUpdate = true; }
 function drawIdle(S, t, title, col = '#40e0ff') { const { c, cv } = S, W = cv.width, H = cv.height; glowBG(c, W, H);
   c.fillStyle = col; c.font = '42px Anton'; c.fillText(title, 30, 60); c.strokeStyle = col; c.lineWidth = 4; c.beginPath();
