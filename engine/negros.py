@@ -108,6 +108,8 @@ def main(path, permitir=(), umbral=20.0, fix=True):
     r = revisar(path, permitir, umbral)
     encontrados = len(r["malos"])
     corregidos = 0
+    if encontrados:
+        print(f"[negros] cuadros detectados: {[(i, round(i / r['fps'], 2)) for i in r['malos'][:40]]}")
     if encontrados and fix:
         corregir(path, r["malos"], r["fps"], r["w"], r["h"])
         r2 = revisar(path, permitir, umbral)
