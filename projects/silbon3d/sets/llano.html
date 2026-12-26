@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "llano": los llanos de Venezuela y Colombia. Planicie inmensa con río, morichales, ganado cebú y garzas.
+import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, walkPose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { V, ambiente, suelo, morichal, rio, pasto, luciernagas, estrellas, bahareque, arbol, parche } from './llanos.js';
+
+const ctx = await stage('silbon3d', 'llano', { exposure: 1.05, bloom: [0.45, 0.5, 0.88], near: 0.05, far: 1500 });
+const { scene, plan } = ctx; const MK = plan.marks; const R = rng(33);
+const ease = (t, a, b) => smooth((t - a) / (b - a)); const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const TODS = {
+  tarde: { sky: [0x3a4a9a, 0xe0684a, 0xffb048], dir: V(0.1, 0.085, -1).normalize(), sunCol: 0xc87838, light: 0xffb070, I: 3.0, hemi: [0xd0b0c8, 0x6a7a3a, 1.35], fog: [0xe08a58, 0.0034] },
+  alba: { sky: [0x5a86d0, 0xf0b098, 0xffe0a0], dir: V(-0.6, 0.2, -0.9).normalize(), sunCol: 0xffe8b0, light: 0xffdca8, I: 3.0, hemi: [0xc8d4f0, 0x7a7040, 1.3], fog: [0xf0cca8, 0.006] },
+  noche: { sky: [0x142058, 0x2e4688, 0x5a74b0], dir: V(-0.35, 0.35, -1).normalize(), sunCol: 0x8aa0e0, light: 0xa8c0ff, I: 2.2, hemi: [0x6a82d0, 0x3a3a2e, 1.15], fog: [0x3a4e88, 0.009], moon: 1 } };
+const AMB = ambiente(ctx, TODS, { shadowBox: 34 }); AMB.set('tarde'); const EST = estrellas(scene);
+// disco del sol
+const SOL = new THREE.Mesh(new THREE.CircleGeometry(34, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.25, 0.72), fog: false })); SOL.position.copy(TODS.tarde.dir).multiplyScalar(780); SOL.lookAt(0, 0, 0); scene.add(SOL);
+
+suelo(scene, { size: 1600, color: '#7f9a44', spots: ['#66843a', '#a8a850', '#8a9a48', '#5a7a34', '#b8ac5c'], rep: 150, seed: 3 });
+const RIO = rio([[26, 40], [10, 14], [-3, -6], [6, -28], [-9, -52], [3, -84], [-14, -130], [4, -200], [-20, -320]], 8.5); scene.add(RIO.mesh);
+// orilla de arena
+{ const B = rio([[26, 40], [10, 14], [-3, -6], [6, -28], [-9, -52], [3, -84], [-14, -130], [4, -200], [-20, -320]], 11.5); B.mesh.material = new THREE.MeshStandardMaterial({ color: 0xd2b078, roughness: 1, side: THREE.DoubleSide }); B.mesh.position.y = -0.015; scene.add(B.mesh); }
+const dist = (x, z) => { let m = 1e9; for (let i = 0; i <= 80; i++) { const p = RIO.curve.getPointAt(i / 80); m = Math.min(m, Math.hypot(p.x - x, p.z - z)); } return m; };
+const sp = []; for (const [cx, cz, n, r] of [[-17, -20, 9, 8], [18, -34, 10, 8], [-26, -62, 12, 11], [21, -78, 12, 12], [-34, -118, 14, 16], [30, -140, 14, 18], [-8, -230, 16, 40], [16, -8, 5, 5], [-13, 4, 4, 4]]) for (let i = 0; i < n; i++) { const x = cx + (R() - 0.5) * 2 * r, z = cz + (R() - 0.5) * 2 * r; if (dist(x, z) > 6) sp.push([x, z, 7 + R() * 5]); }
+scene.add(morichal(R, sp));
+const ps = []; for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 60, z = 16 - R() * 75; if (dist(x, z) > 6.2) ps.push([x, z, 0.8]); } scene.add(pasto(R, ps, { col: [0.15, 0.55, 0.44], per: 26, hh: 0.62 }));
+const casa = bahareque(R, { h: 2.6, lit: 0.8 }); casa.root.position.set(20, 0, -20); casa.root.rotation.y = -0.5; scene.add(casa.root);
+const CE = [...Array(9)].map((_, k) => { const c = P.cebu(k); scene.add(c.root); return c; }); const GZ = [...Array(11)].map(() => { const g = P.garza(); scene.add(g.root); return g; });
+const SI = P.silbon(); scene.add(SI.root); const LL = P.llanero(); scene.add(LL.root); const fill = new THREE.PointLight(0xffd8b0, 0, 14, 1.3); scene.add(fill); const LC = luciernagas(30, [-6, 6, 0.4, 3, -8, 2]); scene.add(LC.group);
+function hideAll() { for (const g of [...CE, ...GZ, SI, LL]) g.root.visible = false; fill.intensity = 0; LC.group.visible = EST.visible = false; RIO.mesh.visible = true; }
+const vaca = (i, x, z, ry, t, k = 0.5, pasta = 0) => { const c = CE[i]; c.root.visible = true; c.root.position.set(x, 0, z); c.root.rotation.y = ry; c.walk(t * 3 + i, k); c.neck.rotation.x = c.neckA + pasta * (0.85 + 0.06 * Math.sin(t * 3 + i)); c.head.rotation.set(-c.neckA + 0.05 * Math.sin(t * 2 + i), 0, 0); c.tail.rotation.z = 0.35 * Math.sin(t * 5 + i * 2); };
+const vuela = (i, x, y, z, ry, t, sc = 1) => { const g = GZ[i]; g.root.visible = true; g.root.scale.setScalar(sc); g.root.position.set(x, y, z); g.root.rotation.set(-0.08, ry, 0.08 * Math.sin(t * 2 + i)); g.pose({ fly: 1, ph: t * 11 + i * 1.7 }); };
+const orilla = (x, z, m = 6.4) => { const s = x < RIO.curve.getPointAt(0.5).x ? -1 : 1; let k = 0; while (dist(x, z) < m && k++ < 40) x += (x < 0 ? -1 : 1) * 0.5; return [x, z]; };
+const HATO = [[-7, -14, 0.5], [-9.5, -17.5, 0.9], [-4, -24, 0.3], [11, -14, -0.8], [12.5, -18, -0.4], [-6.5, -20.5, -0.6], [-1.5, -29, 0.6], [13, -25, 0.2], [-3, -33, 0.9]].map(([x, z, r]) => [...orilla(x, z), r]);
+const cams = {
+  // toma aérea al atardecer: la cámara baja sobre el río hacia el sol, detrás de las garzas
+  s07: { update(u, t) { AMB.set('tarde'); AMB.aim(V(0, 0, -26)); RIO.flow(t); HATO.forEach(([x, z, r], i) => vaca(i, x + Math.sin(r) * t * 0.5, z + Math.cos(r) * t * 0.5, r, t, 0.8, i % 3 === 0 ? 0.6 : 0));
+      const cz = lerp(9, 1, u), cy = lerp(9.5, 6.2, u); [[0, 0, 0], [-1.0, 0.25, 0.8], [1.05, 0.2, 0.9], [-2.0, 0.5, 1.7], [2.1, 0.45, 1.8]].forEach(([x, y, z], i) => vuela(i, x + 0.15 - 0.5 * u, cy - 1.9 - y * 0.3 + 0.12 * Math.sin(t * 3 + i), cz - 7.2 + z - 2.0 * u, Math.PI + 0.05, t, 1.15)); },
+    cam: (u) => look([lerp(1.8, 0.2, u), lerp(9.5, 6.2, u), lerp(9, 1, u)], [lerp(-1.2, -2.0, u), lerp(3.4, 3.6, u), -22], 52, 0.0, { hand: 0.03, roll: lerp(-0.05, 0.02, u) }) },
+  // a ras del agua: las garzas levantan vuelo junto al ganado
+  s08: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(-1, 0, -14)); RIO.flow(t); [[-4.6, -15.5, 0.9], [-3.3, -19, -0.7], [-5.2, -21, 0.4]].forEach(([x, z, r], i) => vaca(i, x, z, r, t, 0.35, i === 0 ? 0 : 0.7));
+      [[-0.3, -6.4], [0.5, -7.3], [-1.3, -7.8], [1.2, -8.6], [-0.6, -9.4], [0.2, -10.6], [-2.1, -9.0]].forEach(([x, z], i) => { const q = Math.max(0, t - 7.72 - i * 0.07); if (q <= 0) { const g = GZ[i]; g.root.visible = true; g.root.scale.setScalar(1.2); g.root.position.set(x, 0.02, z); g.root.rotation.set(0, 0.5 + i, 0); g.pose({}); } else vuela(i, x + (i % 2 ? 0.9 : -0.7) * q, 0.75 + 1.7 * q + q * q * 0.8, z + 1.3 * q, 0.2 * (i % 2 ? 1 : -1), t, 1.2); });
+      fill.position.set(0.5, 2, -2.5); fill.intensity = 16; },
+    cam: (u) => look(L3([1.0, 0.85, -1.0], [0.6, 1.0, -1.9], u), L3([-0.3, 1.45, -9], [-0.3, 2.0, -9], u), 46, 0.0, { hand: 0.02 }) },
+};
+run(ctx, cams, () => { hideAll(); });
+</script>
+</body></html>

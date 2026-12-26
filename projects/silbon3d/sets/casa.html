@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "casa": casa de bahareque de noche (frente en z = 0 mirando a +z) con el Silbón sentado bajo la lámpara,
+// y el cuarto por dentro (centro en x = 40): cama de la familia bajo la ventana y reloj de pared.
+import { THREE, rng, smooth, lerp, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { V, ambiente, suelo, parche, plankTex, bahareque, lampara, barroTex, pasto, luciernagas, estrellas, morichal, cobijaTex } from './llanos.js';
+
+const ctx = await stage('silbon3d', 'casa', { exposure: 1.08, bloom: [0.5, 0.5, 0.88], near: 0.03, far: 1500 });
+const { scene, plan } = ctx; const MK = plan.marks; const R = rng(21);
+const ease = (t, a, b) => smooth((t - a) / (b - a)); const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const back = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2; };   // llega con rebote
+const moonDir = V(0.178, 0.2, -1).normalize();
+const TODS = { noche: { sky: [0x142058, 0x2e4688, 0x5a74b0], dir: moonDir.clone().setZ(0.8).normalize(), sunCol: 0x8aa0e0, light: 0xa8c0ff, I: 1.5, hemi: [0x6a82d0, 0x3a2e30, 1.15], fog: [0x32447c, 0.014], moon: 1 } };
+const AMB = ambiente(ctx, TODS, { shadowBox: 9 }); AMB.set('noche'); AMB.moon.position.copy(moonDir).multiplyScalar(800); AMB.moon.lookAt(0, 0, 0); AMB.moon.scale.setScalar(1.25); estrellas(scene);
+
+// ---------------------------------------------------------------- afuera
+suelo(scene, { size: 400, color: '#7a7a44', spots: ['#5a5a30', '#8a8850', '#6a6a3a', '#968c58'], rep: 70, seed: 14 });
+parche(scene, 0, 3, 15, 8, '#a87c4c', ['#8a6238', '#bc9058', '#96703f'], 15);
+const CA = bahareque(R, { h: 3.15, w: 7, win: 1.72, door: -1.75, vuelo: 1.7, pilares: [-1] }); CA.root.position.x = -2.62; scene.add(CA.root);
+const LM = lampara(6.5, 10); LM.halo.scale.setScalar(0.6); LM.root.position.set(-0.82, 2.0, 0.95); scene.add(LM.root);
+const cuerda = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x4a3420 })); cuerda.position.set(-0.82, 2.58, 0.95); scene.add(cuerda);
+scene.add(morichal(R, [[-7, -9, 9], [-9.5, -12, 11], [-5.2, -14, 10], [3.2, -9, 5.2], [10.5, -8, 8.5], [5.6, -13, 7], [13, -13, 10], [2.3, -16, 7.5]]));
+scene.add(pasto(R, [...Array(46)].map(() => { const s = R() < 0.5 ? -1 : 1; return [s * (4.2 + R() * 7), -3 + R() * 9, 0.7]; }), { col: [0.16, 0.4, 0.36] }));
+const LC = luciernagas(26, [-6, 6, 0.4, 2.6, 1.5, 5]); scene.add(LC.group);
+// banco de tronco
+{ const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: plankTex(7, '#7a5634') }); const b = P.part(new THREE.BoxGeometry(1.9, 0.09, 0.42), m, 0.012); b.position.set(0.3, 0.46, 0.5); scene.add(b); for (const x of [-0.45, 1.05]) { const l = P.part(new THREE.CylinderGeometry(0.1, 0.12, 0.42, 10), m, 0.012); l.position.set(x, 0.21, 0.5); scene.add(l); } }
+// olla de barro y leña (tercio inferior poblado)
+{ const pm = new THREE.MeshStandardMaterial({ color: 0xb0603a, roughness: 0.7 }); const pr = [[0, 0], [0.12, 0], [0.22, 0.1], [0.24, 0.22], [0.17, 0.36], [0.13, 0.4], [0.17, 0.44]]; const o = P.part(new THREE.LatheGeometry(pr.map(([a, b]) => new THREE.Vector2(a, b)), 26), pm, 0.012); o.position.set(1.35, 0, 0.95); scene.add(o); }
+const SI = P.silbon(); scene.add(SI.root); const SA = P.saco(1.02); scene.add(SA.root);
+const HU = [...Array(9)].map(() => { const h = P.hueso(0.36, 0.034); scene.add(h); return h; }); const HM = P.hueso(0.5, 0.047); scene.add(HM);
+const verde = new THREE.PointLight(0x74ff96, 0, 4.5, 1.5); scene.add(verde); const cara = new THREE.PointLight(0xffe0b0, 0, 5, 1.5); scene.add(cara); const fria = new THREE.PointLight(0x9ab4ff, 0, 9, 1.4); scene.add(fria);
+
+// ---------------------------------------------------------------- adentro (x = 40)
+const X0 = 40; const cuarto = new THREE.Group(); cuarto.position.x = X0; scene.add(cuarto);
+{ const bt = barroTex(17, '#d8ac74', 3); bt.repeat.set(1, 1); const wm = new THREE.MeshStandardMaterial({ map: bt, roughness: 0.95 }); const add = (w, h, d, x, y, z, m = wm) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; cuarto.add(b); return b; };
+  // pared del fondo (z = -2) con hueco de ventana 1.2 × 1.05 centrado en y 1.95
+  add(2.0, 3.4, 0.16, -1.6, 1.7, -2); add(2.0, 3.4, 0.16, 1.6, 1.7, -2); add(1.2, 1.42, 0.16, 0, 0.71, -2); add(1.2, 0.92, 0.16, 0, 2.94, -2);
+  add(0.16, 3.4, 6, -2.5, 1.7, 0.9); add(0.16, 3.4, 6, 2.5, 1.7, 0.9);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(6, 8), new THREE.MeshStandardMaterial({ map: plankTex(19, '#7a5638'), roughness: 0.8 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; fl.receiveShadow = true; cuarto.add(fl);
+  const tm = new THREE.MeshStandardMaterial({ map: plankTex(20, '#5a3c24') }); for (let i = 0; i < 4; i++) add(5, 0.13, 0.13, 0, 3.0, -1.4 + i * 1.1, tm);
+  const fr = new THREE.MeshStandardMaterial({ map: plankTex(23, '#6a5038', '#4f7f86'), roughness: 0.7 }); for (const [w, h, x, y] of [[1.36, 0.09, 0, 2.5], [1.36, 0.09, 0, 1.4], [0.09, 1.16, -0.64, 1.95], [0.09, 1.16, 0.64, 1.95], [0.045, 1.05, 0, 1.95], [1.2, 0.045, 0, 1.95]]) { const b = P.part(new THREE.BoxGeometry(w, h, 0.12), fr, 0.008); b.position.set(x, y, -1.93); cuarto.add(b); } }
+const cieloT = (stops, sol) => canvasTex(512, 512, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); stops.forEach(([a, c]) => gr.addColorStop(a, c)); g.fillStyle = gr; g.fillRect(0, 0, W, H); const r = rng(6);
+  if (!sol) { for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.7})`; g.beginPath(); g.arc(r() * W, r() * H * 0.7, 0.8 + r() * 1.4, 0, 7); g.fill(); } g.fillStyle = '#fdf6dc'; g.beginPath(); g.arc(W * 0.7, H * 0.3, 34, 0, 7); g.fill(); }
+  else { const s = g.createRadialGradient(W * 0.5, H * 0.62, 10, W * 0.5, H * 0.62, 240); s.addColorStop(0, '#fffbe0'); s.addColorStop(0.16, '#ffe08a'); s.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
+  g.fillStyle = sol ? '#7a4a3a' : '#141d3e'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.76); for (let x = 0; x <= W; x += 16) g.lineTo(x, H * 0.76 + Math.sin(x * 0.03) * 5); g.lineTo(W, H); g.fill();
+  for (const [x, h] of [[70, 150], [118, 110], [430, 170], [392, 120], [466, 100]]) { g.fillRect(x - 3, H * 0.77 - h, 6, h); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; g.lineWidth = 3; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, H * 0.77 - h); g.lineTo(x + Math.cos(a) * 30, H * 0.77 - h + Math.sin(a) * 25); g.stroke(); } } });
+const cNoche = cieloT([[0, '#1c2c74'], [0.6, '#3c58a8'], [1, '#7a90c8']], false), cAlba = cieloT([[0, '#6a8ad0'], [0.4, '#f0a878'], [0.75, '#ffd070'], [1, '#ff9850']], true);
+const cielo = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.0), new THREE.MeshBasicMaterial({ map: cNoche, fog: false })); cielo.position.set(0, 2.1, -4.4); cuarto.add(cielo);
+const ventL = new THREE.SpotLight(0x9ab8ff, 0, 12, 0.6, 0.5, 1.2); ventL.position.set(X0 + 0.3, 3.1, -4.2); ventL.target.position.set(X0 - 0.1, 0.4, 0.8); ventL.castShadow = true; ventL.shadow.mapSize.set(1024, 1024); ventL.shadow.bias = -0.001; scene.add(ventL, ventL.target);
+const velaL = new THREE.PointLight(0xffb060, 0, 7, 1.5); velaL.position.set(X0 + 1.5, 1.4, -0.6); scene.add(velaL); const rell = new THREE.PointLight(0xb8c4ff, 0, 9, 1.4); rell.position.set(X0 - 0.8, 2.3, 2.6); scene.add(rell);
+// cortinas
+const cortM = new THREE.MeshStandardMaterial({ color: 0xf2e2c4, side: THREE.DoubleSide, roughness: 0.9 }); const cort = [-1, 1].map(s => { const g = new THREE.PlaneGeometry(0.34, 1.3, 16, 8); const m = new THREE.Mesh(g, cortM); m.position.set(s * 0.74, 1.95, -1.83); m.castShadow = true; cuarto.add(m); m.userData = { b: g.attributes.position.array.slice(), s }; return m; });
+const cortina = t => cort.forEach(m => { const p = m.geometry.attributes.position, b = m.userData.b, s = m.userData.s; for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], k = (0.65 - y) / 1.3; p.setXYZ(i, x + Math.sin(t * 1.6 + y) * 0.05 * k, y, Math.sin(x * 34) * 0.028 + k * (0.09 + 0.07 * Math.sin(t * 2.1 + s))); } p.needsUpdate = true; m.geometry.computeVertexNormals(); });
+// cama ancha: cabecera, almohadas, cobija de retazos
+{ const wood = new THREE.MeshStandardMaterial({ map: plankTex(27, '#7a4a28'), roughness: 0.6 }); const hb = P.part(new THREE.BoxGeometry(2.5, 0.85, 0.09), wood, 0.012); hb.position.set(0, 0.72, -1.84); cuarto.add(hb); for (const x of [-1.25, 1.25]) { const p = P.part(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 12), wood, 0.012); p.position.set(x, 0.65, -1.82); cuarto.add(p); const b = P.part(new THREE.SphereGeometry(0.09, 16, 12), wood, 0.012); b.position.set(x, 1.34, -1.82); cuarto.add(b); }
+  const mt = P.part(new THREE.BoxGeometry(2.4, 0.5, 2.7), new THREE.MeshStandardMaterial({ color: 0xf0e8d8 }), 0.012); mt.position.set(0, 0.3, -0.45); cuarto.add(mt);
+  for (const x of [-0.78, 0, 0.78]) { const pg = new THREE.SphereGeometry(0.4, 24, 16); pg.scale(1, 0.62, 0.4); const p = P.part(pg, new THREE.MeshStandardMaterial({ color: 0xfaf4e8, roughness: 0.9 }), 0.012); p.position.set(x, 0.86, -1.55); p.rotation.x = -0.45; cuarto.add(p); } }
+const F = P.familia(); const FAM = [[F.papa, -0.74, 0.98, 0], [F.nina, 0.0, 0.98, 1], [F.mama, 0.74, 0.98, 2], [F.nino, 0.36, 0.66, 3]]; for (const [g] of FAM) { scene.add(g.root); g.legL.hp.visible = g.legR.hp.visible = false; if (g.dress) g.dress.obj.visible = false; }
+const cbT = cobijaTex(); const cbG = new THREE.PlaneGeometry(2.62, 2.5, 60, 50); const COB = new THREE.Mesh(cbG, new THREE.MeshStandardMaterial({ map: cbT, roughness: 0.92, side: THREE.DoubleSide })); COB.castShadow = COB.receiveShadow = true; cuarto.add(COB);
+function cobija(t, { up = 0, bulto = 1 } = {}) {               // relieve de los cuerpos y respiración; up: la niña la sube hasta la nariz
+  const p = cbG.attributes.position; let n = 0; for (let j = 0; j <= 50; j++) for (let i = 0; i <= 60; i++) { const x = (i / 60 - 0.5) * 2.62, v = j / 50, zz = lerp(-1.06, 1.12, v); let y = 0.57;
+    for (const [bx, w, h, f] of [[-0.74, 0.34, 0.27, 0], [0.0, 0.26, 0.2, 1], [0.74, 0.34, 0.26, 2], [0.36, 0.2, 0.06, 3]]) { const q = Math.exp(-(((x - bx) / w) ** 2)); y += q * h * bulto * (1 - v * 0.55) * (1 + 0.05 * Math.sin(t * 2.2 + f)); }
+    y += 0.012 * Math.sin(x * 17 + zz * 5) + 0.01 * Math.sin(zz * 21 - x * 6); const ov = Math.max(0, Math.abs(x) - 1.18); y -= ov * 2.6; if (zz > 0.86) y -= (zz - 0.86) * 2.0; const edge = Math.max(0, 0.12 - v) / 0.12; y += edge * 0.05; const uu = up * Math.exp(-((x / 0.34) ** 4)) * smooth(1 - v * 3.2); p.setXYZ(n++, x, y + uu * 0.12, zz - uu * 0.2); }
+  p.needsUpdate = true; cbG.computeVertexNormals();
+}
+function acostar(t, fn = () => {}) { FAM.forEach(([g, x, y, k]) => { g.root.visible = true; const s = g.root.scale.x; const [hy, hz] = [[1.0, -1.42], [0.98, -1.4], [0.98, -1.42], [0.82, -0.98]][k]; g.root.position.set(X0 + x, hy - 1.5 * s * Math.cos(0.86), hz + 1.5 * s * Math.sin(0.86)); g.root.rotation.set(-0.86, 0, 0); g.pose({ headZ: [0.12, -0.1, -0.14, 0.2][k], headX: 0.2 + 0.02 * Math.sin(t * 2.2 + k), armL: [0.2, 0.1, 0.4, 0], armR: [0.2, 0.1, 0.4, 0] }); g.face({ ...P.DUERME, mouth: k % 2 ? 'o' : 'flat', lashes: k === 1 || k === 2 }); }); fn(); }
+// reloj de pared de péndulo (pared izquierda del fondo)
+const RJ = new THREE.Group(); RJ.position.set(X0 - 1.62, 2.02, -1.88); scene.add(RJ); let pend, minut, hora;
+{ const wd = new THREE.MeshStandardMaterial({ map: plankTex(33, '#8a5028'), roughness: 0.45 }), br = new THREE.MeshStandardMaterial({ color: 0xe0b050, metalness: 0.95, roughness: 0.25 }); const add = (o, x, y, z) => { o.position.set(x, y, z); RJ.add(o); return o; };
+  add(P.part(new THREE.BoxGeometry(0.52, 0.98, 0.13), wd, 0.012), 0, -0.12, 0); const tr = new THREE.Shape(); tr.moveTo(-0.31, 0); tr.lineTo(0.31, 0); tr.lineTo(0, 0.22); add(P.part(new THREE.ExtrudeGeometry(tr, { depth: 0.14, bevelEnabled: false }), wd, 0.012), 0, 0.37, -0.06); add(P.part(new THREE.BoxGeometry(0.6, 0.06, 0.17), wd, 0.01), 0, 0.37, 0.01); add(P.part(new THREE.BoxGeometry(0.58, 0.07, 0.17), wd, 0.01), 0, -0.63, 0.01);
+  const dt = canvasTex(512, 512, (g) => { g.fillStyle = '#fbf0d4'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.strokeStyle = '#3a2414'; g.lineWidth = 10; g.beginPath(); g.arc(256, 256, 236, 0, 7); g.stroke(); g.fillStyle = '#2a180e'; g.font = 'bold 58px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((s, i) => { const a = i / 12 * 6.283 - Math.PI / 2; g.fillText(s, 256 + Math.cos(a) * 188, 256 + Math.sin(a) * 188); }); });
+  add(new THREE.Mesh(new THREE.CircleGeometry(0.2, 48), new THREE.MeshStandardMaterial({ map: dt, roughness: 0.5 })), 0, 0.13, 0.072); add(new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.016, 10, 48), br), 0, 0.13, 0.075);
+  const mano = (L, w) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(w, L, 0.006), new THREE.MeshStandardMaterial({ color: 0x1c1008 })); m.position.y = L * 0.42; g.add(m); return add(g, 0, 0.13, 0.085); }; hora = mano(0.11, 0.018); minut = mano(0.17, 0.012);
+  add(new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), new THREE.MeshStandardMaterial({ color: 0x2a160c, roughness: 0.6 })), 0, -0.36, 0.068); pend = new THREE.Group(); add(pend, 0, -0.14, 0.09); const rd = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.3, 0.008), br); rd.position.y = -0.15; pend.add(rd); const ds = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.018, 28), br); ds.rotation.x = Math.PI / 2; ds.position.y = -0.31; pend.add(ds); }
+// sombra del sombrero que se desliza por la pared
+const sombT = canvasTex(256, 384, (g, W, H) => { g.clearRect(0, 0, W, H); g.filter = 'blur(2px)'; g.fillStyle = '#000'; g.beginPath(); g.ellipse(W / 2, 92, 118, 17, 0, 0, 7); g.fill(); g.fillRect(W / 2 - 46, 36, 92, 56); g.beginPath(); g.ellipse(W / 2, 138, 46, 58, 0, 0, 7); g.fill(); g.fillRect(W / 2 - 13, 180, 26, 40); g.beginPath(); g.moveTo(W / 2 - 70, 384); g.lineTo(W / 2 - 58, 224); g.quadraticCurveTo(W / 2, 200, W / 2 + 58, 224); g.lineTo(W / 2 + 70, 384); g.fill(); });
+const SOM = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.25), new THREE.MeshBasicMaterial({ map: sombT, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); SOM.position.set(X0 - 1.6, 1.8, -1.72); scene.add(SOM);
+
+function hideAll() { SI.root.visible = SA.root.visible = HM.visible = false; HU.forEach(h => (h.visible = false)); FAM.forEach(([g]) => (g.root.visible = false)); verde.intensity = cara.intensity = fria.intensity = ventL.intensity = velaL.intensity = rell.intensity = 0; rayos.forEach(m => (m.material.opacity = 0)); SOM.material.opacity = 0; cuarto.visible = RJ.visible = false; LM.root.visible = false; LM.light.intensity = 0; CA.root.visible = false; LC.group.visible = false; cielo.material.map = cNoche; cielo.material.color.setScalar(1); SI.hombro(false); SI.root.rotation.set(0, 0, 0); }
+function afuera(t) { CA.root.visible = LM.root.visible = LC.group.visible = true; LM.flicker(t); LM.root.rotation.z = 0.05 * Math.sin(t * 2.1); LC.update(t); }
+function sentado(t, k, o = {}) { SI.root.visible = true; SI.root.position.set(0.32, 0, 0.42); SI.root.rotation.y = o.ry ?? -0.06; SI.cara(k, o.f); SI.pose({ ...P.S_SENTADO(0.5), lean: 0.36, ...o.p }); SA.root.visible = true; SA.root.position.set(-0.22, 0, 1.15); SA.root.rotation.set(0, 0.5, 0.05); }
+function adentro(t, luz = 'noche') { cuarto.visible = RJ.visible = true; cortina(t); if (luz === 'noche') { ventL.color.set(0x9ab8ff); ventL.intensity = 60; velaL.intensity = 4.2; rell.color.set(0xb0c0ff); rell.intensity = 6; } else { cielo.material.map = cAlba; cielo.material.color.setScalar(0.62); ventL.color.set(0xffc070); ventL.intensity = 70; velaL.intensity = 0; rell.color.set(0xffc8a0); rell.intensity = 3.5; }
+  pend.rotation.z = 0.34 * Math.sin(t * Math.PI * 2 / 1.0); minut.rotation.z = -(58 / 60 + Math.floor(t * 2) / 240) * 6.283; hora.rotation.z = -(4.97 / 12) * 6.283; AMB.aim(V(X0, 0, 0)); }
+const rayos = [-0.36, 0, 0.36].map((x, i) => { const L = 4.2, g = new THREE.PlaneGeometry(0.5, L); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffc878, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, map: canvasTex(64, 256, (c, W, H) => { for (let xx = 0; xx < W; xx++) { const e = Math.sin(xx / W * Math.PI); const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(255,255,255,${e})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(xx, 0, 1, H); } }) })); m.position.set(X0 + x * 1.5, 1.25, -0.2); m.rotation.set(-1.05, 0, x * 0.5, 'YXZ'); scene.add(m); return m; });
+const tr = V();
+const cams = {
+  // FRAME 0: el Silbón TENEBROSO sentado bajo la lámpara saca un hueso y lo acerca a la cámara
+  s01: { char: true, update(u, t) { afuera(t); const k = back(t, 0.12, 0.42), j = ease(t, 0.62, 0.8); sentado(t, 1, { ry: 0.72, p: { headX: -0.16 + 0.08 * j, headZ: lerp(0.04, -0.11, j) + 0.012 * Math.sin(t * 40) * (1 - j), headY: -0.68, turn: -0.12 * k, lean: lerp(0.3, 0.4, k), legL: [1.88, 0.26, 1.98], legR: [1.88, 0.16, 1.98] } });
+      const hd = P.reach(SI, -1, tr.set(lerp(0.02, 0.3, k), lerp(0.98, 1.0, k), lerp(1.3, 1.78, k)).clone(), V(-1, -0.5, 0)); P.reach(SI, 1, V(1.08, 0.98, 0.98), V(0.6, -1, -0.6)); SI.hands[-1].curl(1.25); SI.hands[1].curl(0.4);
+      HM.visible = true; HM.position.copy(hd).add(V(0, 0.02, 0.05)); HM.rotation.set(0.15, 0, lerp(0.9, 1.25, k) + 0.05 * Math.sin(t * 30) * k); verde.position.set(0.62, 0.62, 1.75); verde.intensity = 2.3; cara.position.set(-1.1, 1.6, 2.4); cara.intensity = 1.1; fria.position.set(3.2, 2.6, 2.0); fria.intensity = 5; AMB.aim(V(0, 0, 0.5)); },
+    cam: (u, t) => look(L3([0.56, 0.98, 4.95], [0.6, 1.04, 4.78], u), [0.6, 1.36, 0.8], 40, 0.012, { hand: 0.012 }) },
+  // la mano cuenta huesos: los va dejando en fila
+  s02: { update(u, t) { afuera(t); sentado(t, 1, { p: { lean: 0.62, headX: 0.25 } }); const t0 = 1.2, st = 0.41; let hx = 0, hy = 0; const zf = 1.72; for (let i = 0; i < 7; i++) { const at = t0 + (i - 2.55) * st; const h = HU[i]; const x = 0.62 - i * 0.17; const q = (t - at) / st; if (q < 0) continue; h.visible = true; const dn = Math.min(1, q / 0.55); const y = 0.04 + (1 - smooth(dn)) * 0.45; h.position.set(x, y, zf); h.rotation.set(Math.PI / 2 - (1 - dn) * 0.5, 0, 0.06 * Math.sin(i * 5)); if (q < 1) { hx = x + (q > 0.6 ? -0.17 * smooth((q - 0.6) / 0.4) : 0); hy = y + (q > 0.6 ? 0.38 * smooth((q - 0.6) / 0.4) : 0); } }
+      P.reach(SI, -1, V(hx, hy + 0.17, zf - 0.02), V(-0.6, 0.4, -0.8)); SI.hands[-1].curl(0.75); P.reach(SI, 1, V(0.72, 0.9, 1.28), V(1, -0.5, 0)); SA.root.position.set(-0.85, 0, 1.25); verde.position.set(0.9, 0.5, 2.3); verde.intensity = 0.7; cara.position.set(-0.7, 1.2, 2.4); cara.intensity = 1.0; fria.position.set(2.5, 2, 3); fria.intensity = 2.5; },
+    cam: (u) => look(L3([0.62, 1.02, 2.95], [-0.1, 0.9, 2.8], u), L3([0.2, 0.05, 1.76], [-0.1, 0.05, 1.78], u), 40, 0.014, { hand: 0.008 }) },
+  // adentro: la familia duerme; el Silbón se asoma por la ventana
+  s03: { char: true, update(u, t) { adentro(t); acostar(t); cobija(t); SI.root.visible = true; const k = ease(t, 2.5, 3.35); SI.root.position.set(X0 + lerp(-1.25, 0.12, k), -1.12, -2.95); SI.root.rotation.y = 0.1; SI.cara(0, { gl: 1 }); SI.pose({ lean: 0.24, headX: 0.04, headZ: 0.22 * ease(t, 3.25, 3.5), bob: 0.03 * Math.sin(t * 8) }); },
+    cam: (u) => look(L3([X0 + 0.25, 1.95, 2.75], [X0 + 0.1, 1.85, 2.2], u), [X0 + 0.02, 1.16, -1.6], 47, 0.006, { hand: 0.01 }) },
+  // el reloj de pared y la sombra del sombrero
+  s04: { update(u, t) { adentro(t); SOM.material.opacity = 0.7; SOM.renderOrder = 5; SOM.scale.setScalar(0.52); SOM.position.set(X0 + lerp(-2.05, -1.42, u), 1.8, -1.66); velaL.position.set(X0 - 0.9, 1.6, -0.6); velaL.intensity = 3.4; },
+    cam: (u) => look(L3([X0 - 1.3, 1.95, -0.35], [X0 - 1.5, 2.0, -0.62], u), [X0 - 1.62, 1.98, -1.85], 44, 0.01, { roll: lerp(0.05, -0.03, u), hand: 0.008 }) },
+  // la niña abre los ojos y se tapa con la cobija
+  s05: { char: true, update(u, t) { adentro(t); const a = ease(t, 4.6, 4.7), b = ease(t, 4.85, 5.1); acostar(t); cobija(t, { up: b }); velaL.position.set(X0 + 1.2, 1.5, 0.1); const g = F.nina; g.pose({ headX: 0.05 - 0.1 * a + 0.12 * b, headY: 0.35 * Math.sin((t - 4.9) * 7) * b * 0.6, headZ: 0.012 * Math.sin(t * 60) * b, armL: [0.62 * b, 0.3, 1.75 * b, -0.35], armR: [0.62 * b, 0.3, 1.75 * b, -0.35] }); g.face({ ...P.MIEDO, blink: 1 - a, pupil: 0.55, lashes: true, look: [0.7 * Math.sin((t - 4.9) * 7) * b, 0.35] }); },
+    cam: (u) => { const h = F.nina.headPos(); return look(L3([X0 + 0.22, 1.72, -0.1], [X0 + 0.08, 1.62, -0.38], u), [X0 + 0.0, h.y - 0.05, h.z], 40, 0.012, { hand: 0.01 }); } },
+  // amanecer en la ventana
+  s06: { update(u, t) { adentro(t, 'alba'); cobija(t); acostar(t); cielo.position.y = 2.1 + lerp(-0.22, 0.1, u); rayos.forEach((m, i) => (m.material.opacity = 0.1 * u * (0.8 + 0.2 * Math.sin(t * 2 + i)))); },
+    cam: (u) => look(L3([X0 + 0.45, 1.7, 1.2], [X0 + 0.12, 1.85, 0.55], u), [X0, 1.86, -1.95], 48, 0.01, { hand: 0.01 }) },
+};
+run(ctx, cams, () => { hideAll(); velaL.position.set(X0 + 1.5, 1.4, -0.6); cielo.position.y = 2.1; });
+</script>
+</body></html>

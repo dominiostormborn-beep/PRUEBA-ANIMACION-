@@ -43,8 +43,11 @@ export function gummy(color, o = {}) {
 
 // ------------------------------------------------------------------ cara (canvas)
 const FW = 512, FH = 472;
+// caras a medida de un video: FACES.nombre = (g, e, f, color, w, h) => {...}; se activan con face({ custom: 'nombre' })
+export const FACES = {};
 function drawFace(g, color, f, e) {
   color = f.skin ?? color;
+  if (f.custom && FACES[f.custom]) { FACES[f.custom](g, e, f, color, FW, FH); return; }
   g.fillStyle = hex(color); g.fillRect(0, 0, FW, FH);
   // mapa de emisión: brillo interno tenue del color + pupilas que brillan (ojos rojos)
   e.fillStyle = '#000'; e.fillRect(0, 0, FW, FH);
@@ -445,10 +448,10 @@ function patternTex(w, h, draw) {
 //   noLegs (fantasma: el vestido cubre todo y no toca el suelo), outfit.bare (torso y brazos de gomita), outfit.cape (tilma),
 //   outfit.loin (máxtlatl), outfit.earplugs, outfit.collar (cuello bordado), outfit.necklace, outfit.apron.
 export function gomita({ color = 0xff6a50, shoe, hand, hat = null, hatColor, mustache = false, tie = null, scale = 1, outfit = null, finger = false,
-  hair = null, dress = null, noLegs = false } = {}) {
+  hair = null, dress = null, noLegs = false, dim = null } = {}) {
   shoe = shoe ?? shade(color, 0.45).getHex();
   hand = hand ?? color;
-  const D = DIM, O = outfit;
+  const D = dim ? { ...DIM, ...dim } : DIM, O = outfit;   // dim: proporciones propias (p. ej. un espanto de piernas larguísimas)
   const ink = new THREE.MeshStandardMaterial({ color: INK, roughness: 0.55 });
   const root = new THREE.Group(); root.scale.setScalar(scale);
   const hips = new THREE.Group(); hips.position.y = D.hip; root.add(hips);

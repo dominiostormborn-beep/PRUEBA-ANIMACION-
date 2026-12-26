@@ -1606,6 +1606,63 @@ LIB.update(coquies=coquies, pr_noche=pr_noche, pajaros=pajaros, pr_amanecer=pr_a
 AMBIENT |= {"coquies", "pr_noche", "pajaros", "pr_amanecer", "pr_dia", "texas_tarde", "rancho_noche", "lab"}
 
 
+def huesos(n=2, seed=4):
+    """Huesos de caricatura que chocan: golpecitos secos de madera hueca."""
+    r = np.random.default_rng(seed)
+    y = np.zeros(int(SR * (0.25 + 0.11 * n)))
+    for k in range(n):
+        t = _t(0.16)
+        f = r.uniform(780, 1250)
+        c = sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t * dcy) for a, m, dcy in ((1, 1, 45), (0.6, 2.31, 70), (0.35, 3.9, 110)))
+        c = c + _bp(_noise(0.16), 1500, 5000)[: len(t)] * np.exp(-t * 160) * 0.5
+        i = int(SR * (k * 0.11 + r.uniform(0, 0.02)))
+        y[i:i + len(c)] += c * r.uniform(0.6, 1.0)
+    return _norm(reverb(y, 0.4, 0.15)[: len(y)], 0.7)
+
+
+def tictac(n=2, gap=0.5):
+    """Reloj de péndulo: tic y tac de madera."""
+    y = np.zeros(int(SR * (n * gap + 0.2)))
+    for k in range(n):
+        t = _t(0.09)
+        f = 1900 if k % 2 == 0 else 1450
+        c = np.sin(2 * np.pi * f * t) * np.exp(-t * 90) + 0.5 * np.sin(2 * np.pi * 420 * t) * np.exp(-t * 60)
+        i = int(SR * k * gap)
+        y[i:i + len(c)] += c
+    return _norm(y, 0.6)
+
+
+def mugido(d=1.6):
+    """Ganado lejano: mugido grave con eco de sabana."""
+    t = _t(d)
+    f = 118 + 34 * np.sin(np.pi * np.clip(t / d, 0, 1)) - 14 * t / d
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(ph * k) / k ** 1.1 for k in range(1, 9))
+    y = _bp(y, 120, 900) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.7
+    return _norm(reverb(y, 1.6, 0.5)[: len(t)], 0.5)
+
+
+def llano_noche(d=8.0):
+    """Sabana de noche: grillos, ranas y viento bajo."""
+    n = int(SR * d)
+    return _norm(grillos(d)[:n] * 0.6 + ranas(d)[:n] * 0.4 + wind(d)[:n] * 0.4, 0.5)
+
+
+def llano_tarde(d=8.0):
+    """Sabana al atardecer: viento, garzas y ganado lejano."""
+    n = int(SR * d)
+    y = wind(d)[:n] * 0.6 + pajaros(d)[:n] * 0.25
+    m = mugido()
+    i = int(SR * 1.2)
+    y[i:i + len(m)] += m[: max(0, n - i)] * 0.35
+    return _norm(y, 0.5)
+
+
+LIB.update(huesos=huesos, tictac=tictac, mugido=mugido, llano_noche=llano_noche, llano_tarde=llano_tarde)
+AMBIENT |= {"llano_noche", "llano_tarde"}
+
+
+
 def get(name):
     if name not in _cache:
         _cache[name] = np.asarray(LIB[name](), dtype=np.float64)

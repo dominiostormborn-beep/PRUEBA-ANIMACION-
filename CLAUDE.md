@@ -56,8 +56,15 @@ Responder siempre en español. Estas reglas aplican a TODOS los videos nuevos. D
 - Los sombreros nunca se cortan en el borde.
 - Preferir planos medios y primeros planos.
 
+**Título del hook y cierre del canal** (desde El Silbón, en todos)
+- Los primeros 2.5 s llevan, además de los subtítulos, la frase completa del hook como título grande en el tercio
+  superior: máximo 2 líneas, bold blanco con borde negro y la palabra clave en rojo.
+- Después de la última frase, 1.5 s de cierre con `logo_canal.png` (si existe) y "SÍGUEME PARA MÁS LEYENDAS". Sin logo,
+  sólo el texto sobre la última escena. En estos videos la duración es narración + 1.5 s.
+
 **Ritmo**
 - El cuadro 0 es impactante: acción y contraste, nunca un fade ni un cuadro oscuro.
+- El cuadro 0 es brillante: nada sobre fondo oscuro sin luz.
 - En los primeros 10 s, un corte cada 1–1.5 s.
 - Mínimo 45 tomas.
 - En cada toma pasa algo (corre, voltea, retrocede, se le cae algo): nadie sólo posa.

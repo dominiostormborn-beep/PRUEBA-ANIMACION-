@@ -1,0 +1,95 @@
+{
+ "fps": 30,
+ "duration": 65.578,
+ "shots": [
+  {
+   "id": "s01",
+   "set": "casa",
+   "t0": 0.0,
+   "t1": 1.2,
+   "desc": "VERSIÓN TENEBROSA: el Silbón sentado afuera de la casa, a la luz de la lámpara, saca un hueso del saco · LEYENDA LLANERA"
+  },
+  {
+   "id": "s02",
+   "set": "casa",
+   "t0": 1.2,
+   "t1": 2.5,
+   "desc": "Su mano cuenta huesos en el suelo"
+  },
+  {
+   "id": "s03",
+   "set": "casa",
+   "t0": 2.5,
+   "t1": 3.7667,
+   "desc": "Adentro: la familia duerme; la sombra del sombrero pasa por la ventana"
+  },
+  {
+   "id": "s04",
+   "set": "casa",
+   "t0": 3.7667,
+   "t1": 4.4667,
+   "desc": "Reloj de pared"
+  },
+  {
+   "id": "s05",
+   "set": "casa",
+   "t0": 4.4667,
+   "t1": 5.4333,
+   "desc": "La niña abre los ojos, asustada"
+  },
+  {
+   "id": "s06",
+   "set": "casa",
+   "t0": 5.4333,
+   "t1": 6.3667,
+   "desc": "El amanecer entra por la ventana"
+  },
+  {
+   "id": "s07",
+   "set": "llano",
+   "t0": 6.3667,
+   "t1": 7.6667,
+   "desc": "Toma aérea de los llanos al atardecer: morichal, río y ganado · LLANOS DE VENEZUELA Y COLOMBIA"
+  },
+  {
+   "id": "s08",
+   "set": "llano",
+   "t0": 7.6667,
+   "t1": 8.6333,
+   "desc": "Garzas que levantan vuelo junto al ganado, a ras del agua"
+  },
+  {
+   "id": "s09",
+   "set": "llano",
+   "t0": 8.6333,
+   "t1": 10.4667,
+   "desc": "Silueta altísima del Silbón a lo lejos, contra el sol"
+  },
+  {
+   "id": "s10",
+   "set": "llano",
+   "t0": 10.4667,
+   "t1": 11.6667,
+   "desc": "El ganado y el llanero retroceden asustados"
+  },
+  {
+   "id": "s11",
+   "set": "llano",
+   "t0": 11.6667,
+   "t1": 12.9667,
+   "desc": "El Silbón, CARA NORMAL: rostro en sombra, dos ojos pequeños"
+  }
+ ],
+ "marks": {
+  "contando": 1.36,
+  "huesos1": 1.96,
+  "familia1": 4.34,
+  "amanecer1": 5.66,
+  "venezuela": 7.72,
+  "colombia": 8.28,
+  "vive": 8.7,
+  "espanto": 9.42,
+  "silbon": 11.9,
+  "voz_fin": 64.078
+ }
+}

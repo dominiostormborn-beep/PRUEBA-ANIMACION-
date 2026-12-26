@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// HOJA DE PERSONAJES de "El Silbón": cada cuadro i es una vista.
+import { THREE, makeRenderer, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { idlePose, scaredPose, pointPose, mix } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+const q = new URLSearchParams(location.search); const W = +q.get('w') || 720, H = +q.get('h') || 1280;
+const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 200);
+const rr = makeRenderer(W, H, { exposure: 1.05, bloom: [0.4, 0.5, 0.9] });
+const sky = skyDome([0x2a3a6a, 0x6a5a7a, 0xf0a060], new THREE.Vector3(-0.5, 0.15, -1), 0xffd090); scene.environment = envFromSky(rr.renderer, sky); scene.background = new THREE.Color(0x3a4056);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 48), new THREE.MeshStandardMaterial({ color: 0x8a7448, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), new THREE.MeshStandardMaterial({ color: 0x4a5070, roughness: 1 })); back.position.set(0, 6, -5); scene.add(back);
+const key = new THREE.DirectionalLight(0xffe4c4, 2.7); key.position.set(2.5, 5, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0xa0c0ff, 1.8); rim.position.set(-3, 4, -3); scene.add(rim);
+const hemi = new THREE.HemisphereLight(0xb8c0e0, 0x4a3a24, 1.0); scene.add(hemi);
+const front = new THREE.DirectionalLight(0xfff0e0, 1.1); front.position.set(0.5, 0.4, 5); scene.add(front);
+const low = new THREE.PointLight(0x70ff90, 0, 4, 1.5); scene.add(low);
+const S = P.silbon(), J = P.joven(), PA = P.padre(), AB = P.abuelo(), LL = P.llanero(), F = P.familia(), LA = P.latigo(), ES = P.escopeta(), LI = P.linterna();
+const DG = [0, 1, 2, 3].map(k => P.perro(k)), VE = P.venado(), CE = [0, 1, 2].map(k => P.cebu(k)), GZ = [P.garza(), P.garza()], HU = [P.hueso(), P.hueso(0.3)], SA = P.saco(1.3);
+const all = [S, J, PA, AB, LL, LA, ES, LI, SA, VE, F.mama, F.papa, F.nina, F.nino, ...DG, ...CE, ...GZ]; for (const g of all) scene.add(g.root); HU.forEach(h => scene.add(h));
+const T = 1.3; const show = (g, x = 0, z = 0, ry = 0) => { g.root.visible = true; g.root.position.set(x, 0, z); g.root.rotation.set(0, ry, 0); };
+const VIEWS = [
+  ['silbon', 0.25, 9.6, 1.8, 0, 0.35], ['cara_n', 0.15, 3.1, 3.0], ['cara_t', 0.15, 3.1, 2.92], ['sentado', 0.3, 6.6, 1.15, 0, -0.1],
+  ['joven', 0.3, 4.9, 1.05], ['joven_furia', 0.2, 3.3, 1.45], ['padre', 0.4, 4.9, 1.05], ['abuelo', -0.3, 4.9, 1.05],
+  ['llanero', 0.3, 4.9, 1.05], ['familia', 0.0, 8.2, 1.0], ['perros', 0.3, 6.6, 0.5], ['animales', 0.5, 13, 1.1] ];
+window.renderFrame = async (t) => {
+  const i = Math.min(VIEWS.length - 1, Math.round(t)), [who, ang, dist, ty, tz, tx = 0] = VIEWS[i]; for (const g of all) g.root.visible = false; HU.forEach(h => (h.visible = false)); low.intensity = 0; front.intensity = who.startsWith('cara') || who === 'sentado' ? 0 : 1.1; key.intensity = 2.3; hemi.intensity = 1.0; S.hombro(true);
+  if (who.startsWith('silbon')) { show(S); S.pose({ ...idlePose(T), ...P.S_CARGA, lean: 0.1, armL: [0.1, 0.1, 0.2, 0] }); S.cara(0); if (who === 'silbon') { show(LL, 1.0, 0.2, -0.2); LL.pose(idlePose(T)); LL.face({ ...P.MIEDO, mouth: 'frown' }); } }
+  if (who === 'cara_n') { show(S); S.pose({ ...P.S_CARGA, lean: 0.08 }); S.cara(0); }
+  if (who === 'cara_t') { show(S); S.pose({ ...P.S_CARGA, lean: 0.15 }); S.cara(1); key.intensity = 0.9; hemi.intensity = 0.5; low.intensity = 5; low.position.set(0.1, 2.2, 0.8); }
+  if (who === 'sentado') { show(S); S.pose({ ...P.S_SENTADO(0.5) }); S.cara(1); S.hombro(false); low.intensity = 4; low.position.set(0.1, 0.8, 1.2); key.intensity = 1.6; show(SA, -0.75, 0.5, 0.3); }
+  if (who === 'joven') { show(J); J.setSkin(P.JOVEN); J.pose({ ...idlePose(T), armL: [0.3, 0.75, 1.9, -0.9], armR: [0.3, 0.75, 1.9, -0.9] }); J.face(P.JOVEN_CAPRICHO); }
+  if (who === 'joven_furia') { show(J); J.setSkin(0x8a1a14); J.pose({ ...idlePose(T), armL: [0.5, 0.3, 1.8, 0], armR: [0.5, 0.3, 1.8, 0] }); J.face(P.JOVEN_FURIA); }
+  if (who === 'padre') { show(PA); PA.pose({ ...idlePose(T), armR: [0.7, 0.1, 0.8, 0], armL: [0.85, -0.3, 0.45, 0] }); PA.face({ brow: 'worried', mouth: 'flat', look: [0.2, 0] }); ES.root.visible = true; scene.updateMatrixWorld(true); const p = PA.handPos(-1); ES.root.position.set(p.x, p.y, p.z); ES.root.rotation.set(0.62, 0.95, 0); }
+  if (who === 'abuelo') { show(AB); AB.pose({ ...idlePose(T), armR: [0.3, 0.3, 0.8, 0], armL: [1.4, 0.4, 0.05, 0] }); AB.face(P.ABUELO_FURIA); LA.root.visible = true; LA.enrollado(); scene.updateMatrixWorld(true); LA.root.position.copy(AB.handPos(-1)); }
+  if (who === 'llanero') { show(LL); LL.pose({ ...idlePose(T), armR: [1.1, 0.1, 0.3, 0] }); LL.face({ ...P.MIEDO, mouth: 'frown' }); LI.root.visible = true; scene.updateMatrixWorld(true); LI.root.position.copy(LL.handPos(-1)); LI.root.rotation.set(0.2, 0.5, 0); }
+  if (who === 'familia') { [[F.papa, -0.75], [F.mama, 0.05], [F.nina, 0.7], [F.nino, 1.25]].forEach(([g, x], k) => { show(g, x - 0.2, k > 1 ? 0.35 : 0); g.pose(k === 1 ? scaredPose(1) : idlePose(T + k)); g.face({ ...P.MIEDO, mouth: g === F.papa ? 'frown' : 'o', lashes: g === F.mama || g === F.nina }); }); }
+  if (who === 'perros') { [[-0.95, 0], [-0.3, 0.25], [0.35, 0], [0.95, 0.2]].forEach(([x, z], k) => { show(DG[k], x, z, 0.15 - k * 0.1); DG[k].pose({ t: T, bark: k % 2 }); }); }
+  if (who === 'perro_cara') { show(DG[0]); DG[0].pose({ t: T, bark: 1 }); }
+  if (who === 'perro_corre') { [0, 1].forEach(k => { show(DG[k * 2], 0, k * 0.0 + (k ? -0.75 : 0.6)); DG[k * 2].pose({ t: T, run: 1, ph: k * 2.6 + 0.4, bark: 0.6 }); }); }
+  if (who === 'animales') { show(CE[0], -1.5, -0.3, 0.2); show(CE[1], 0.2, -1.4, 0.3); show(CE[2], 0.5, 0.7, 0.1); show(VE, 1.9, 0.2, 0.2); }
+  if (who === 'garzas') { show(GZ[0], -0.5, 0, 0.5); GZ[0].pose({}); show(GZ[1], 0.4, 0, 0.7); GZ[1].root.position.y = 1.2; GZ[1].pose({ fly: 1, ph: 0.8 }); }
+  if (who === 'saco') { show(SA, -0.3, 0, 0.2); HU.forEach((h, k) => { h.visible = true; h.position.set(0.35 + k * 0.25, 0.06, 0.3 + k * 0.1); h.rotation.set(Math.PI / 2, 0, 0.5 + k); }); }
+  const tzz = tz || 0; camera.position.set(tx + Math.sin(ang) * dist, ty + 0.12, tzz + Math.cos(ang) * dist); camera.lookAt(tx, ty, tzz); camera.updateMatrixWorld();
+  rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0; scene.updateMatrixWorld(true); rr.composer.render(); return rr.renderer.domElement.toDataURL('image/png');
+};
+rr.setup(scene, camera); window.sceneReady = Promise.resolve(true);
+</script></body></html>
