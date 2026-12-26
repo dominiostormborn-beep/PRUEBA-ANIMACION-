@@ -26,8 +26,8 @@ const TODS = {
 const AMB = ambiente(ctx, TODS, { shadowBox: 11 }); AMB.set('dia'); const EST = estrellas(scene);
 
 // ---------------------------------------------------------------- casa, corredor y patio
-suelo(scene, { size: 500, color: '#8a9a4c', spots: ['#6a843a', '#a8a850', '#8a8a44', '#b8ac5c'], rep: 80, seed: 5 });
-parche(scene, 2, 5.5, 26, 14, '#b88a56', ['#9a7040', '#caa068', '#a67a48'], 15);
+suelo(scene, { size: 500, color: '#8a9a4c', spots: ['#6a843a', '#a8a850', '#8a8a44', '#b8ac5c'], rep: 80, seed: 5 }).renderOrder = -10;
+{ const m = parche(scene, 2, 5.5, 26, 14, '#b88a56', ['#9a7040', '#caa068', '#a67a48'], 15); m.renderOrder = -9; m.material.depthFunc = THREE.AlwaysDepth; }
 const CA = bahareque(R, { h: 2.9, w: 6.4, lit: 0.5, vuelo: 1.8, pilares: [-1, 1], win: 1.9, door: -1.9 }); scene.add(CA.root);
 scene.add(morichal(R, [[-8, -9, 9], [-5.4, -14, 11], [5.2, -13, 8], [8, -19, 10], [12, -15, 8.5], [6.6, -24, 11], [14.5, -22, 9.5], [17, -12, 9], [3.2, -11, 7.5], [10.4, -30, 12], [20, -26, 10]]));
 { const l = []; for (let i = 0; i < 260; i++) { const x = -14 + R() * 44, z = -3 - R() * 28; if (x > -4.5 && x < 4.6 && z > -6) continue; l.push([x, z, 0.8]); } for (let i = 0; i < 26; i++) l.push([4.6 + R() * 1.2 + (i % 2) * 8.6, -2 + R() * 6, 0.45]); scene.add(pasto(R, l, { col: [0.15, 0.55, 0.42], per: 26, hh: 0.62 })); }
@@ -91,18 +91,18 @@ const cams = {
     cam: (u) => look(L3([0.6, 1.35, 6.9], [0.5, 1.3, 6.5], u), [-0.42, 1.12, 2.0], 43, 0.004, { hand: 0.02 }) },
   // caprichoso: brazos cruzados, voltea la cara
   s14: { char: true, update(u, t) { AMB.set('dia'); AMB.aim(V(0, 0, 2)); const k = back(t, 15.5, 15.75); enHamaca(t, { ...CRUZ, headY: -0.75 * k, headX: -0.1 * k + 0.08, headZ: -0.1 * k, turn: -0.12 * k }, { ...P.JOVEN_CAPRICHO, look: [-0.4 * k, 0.1], blink: k > 0.6 ? 0.55 : 0 }, 0.04); fill.position.set(0.8, 1.7, 4.4); fill.intensity = 0.5; },
-    cam: (u) => look(L3([0.4, 1.35, 3.95], [0.15, 1.38, 3.45], u), [-0.02, 1.36, 1.35], 40, 0.01, { hand: 0.012 }) },
+    cam: (u) => look(L3([0.4, 1.35, 4.4], [0.2, 1.38, 4.1], u), [-0.02, 1.36, 1.35], 40, 0.01, { hand: 0.012 }) },
   // le exige a su padre
   s15: { char: true, update(u, t) { AMB.set('dia'); AMB.aim(V(0, 0, 2)); const k = back(t, 16.62, 16.85), j = 0.06 * Math.sin(t * 16) * ease(t, 16.9, 17); enHamaca(t, { lean: 0.12, turn: 0.1, armR: [0.5, 0.4, 1.2, -0.3], armL: [1.42 * k + j, 0.62, 0.05, 0], headX: -0.02, headY: 0.25, headZ: j }, { ...P.JOVEN_EXIGE, mouth: Math.sin(t * 15) > 0 ? 'open' : 'grit' }, 0.02); put(PA, 1.12, 2.0, -0.75); PA.pose({ ...idlePose(t), lean: 0.14, headX: 0.2, headZ: 0.05 * Math.sin(t * 3), armL: [0.72, -0.25, 1.1, -0.2], armR: [0.72, -0.25, 1.1, -0.2] }); PA.face({ brow: 'worried', mouth: 'frown', look: [-0.4, -0.1] }); fill.position.set(0.4, 1.9, 5.6); fill.intensity = 3; },
-    cam: (u) => look(L3([0.1, 1.45, 6.7], [0.35, 1.42, 6.3], u), [0.52, 1.16, 1.7], 41, 0.004, { hand: 0.015 }) },
+    cam: (u) => look(L3([0.1, 1.45, 7.2], [0.3, 1.42, 6.95], u), [0.52, 1.16, 1.7], 41, 0.004, { hand: 0.015 }) },
   // sin nada: enseña las manos vacías; el joven salta de la hamaca
   s19: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(0, 0, 2)); const k = back(t, 21.1, 21.4), s = ease(t, 21.6, 21.95); put(PA, 0.72, 2.6, -0.5); PA.pose({ ...idlePose(t), lean: 0.08, headX: 0.16, headZ: 0.1, armL: [0.55 * k, 0.75 * k, 0.75 * k, 0.45 * k], armR: [0.55 * k, 0.75 * k, 0.75 * k, 0.45 * k] }); PA.face({ brow: 'worried', mouth: 'frown', look: [-0.35, 0], blink: blinkAt(t, 2) });
       if (s < 0.02) enHamaca(t, { armL: [0.6, 0.3, 1.4, 0], armR: [0.6, 0.3, 1.4, 0], headY: 0.3 }, P.JOVEN_CAPRICHO, 0.03); else { put(J, lerp(0, -0.42, s), lerp(1.7, 2.45, s), 0.6); J.pose({ lean: lerp(0.35, 0.16, s), headX: -0.06, bob: -0.12 * (1 - s), armL: [0.35, 0.35, 1.5, 0], armR: [0.35, 0.35, 1.5, 0], legL: [0.7 * (1 - s), 0.06, 1.0 * (1 - s)], legR: [0.5 * (1 - s), 0.06, 0.9 * (1 - s)] }); J.face({ ...P.JOVEN_FURIA, look: [0.35, 0] }); HG.rotation.x = -0.3 * s * Math.cos((t - 21.6) * 5); }
       fill.position.set(0.3, 1.9, 6); fill.intensity = 4; },
-    cam: (u) => look(L3([0.2, 1.42, 7.3], [0.24, 1.4, 6.9], u), [0.2, 1.12, 2.3], 41, 0.004, { hand: 0.018 }) },
+    cam: (u) => look(L3([0.2, 1.42, 7.7], [0.24, 1.4, 7.5], u), [0.2, 1.12, 2.3], 41, 0.004, { hand: 0.018 }) },
   // furia: la gomita cambia a rojo oscuro
   s20: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(9, 0, 2)); const k = ease(t, 22.5, 23.05); put(J, E[0], E[2], 0.05); J.setSkin(mezcla(P.JOVEN, 0x8a1610, k), 0.06 + 0.12 * k); const s = 0.014 * Math.sin(t * 62) * k; J.pose({ lean: 0.1 + 0.08 * k, headX: 0.1 * k, headZ: s, side: s * 0.6, armL: [0.5, 0.3, 1.9, 0.1], armR: [0.5, 0.3, 1.9, 0.1] }); J.face({ ...P.JOVEN_FURIA, pupil: lerp(0.85, 0.5, k) }); fill.position.set(E[0] - 0.6, 1.4, E[2] + 2.2); fill.color.set(0xffa070); fill.intensity = 3.5; },
-    cam: (u) => look([E[0] + lerp(0.35, 0.08, u), 1.45, E[2] + lerp(2.75, 2.2, u)], [E[0] + 0.05, 1.36, E[2]], 44, 0.01, { hand: 0.02, roll: lerp(0.05, -0.05, u) }) },
+    cam: (u) => look([E[0] + lerp(0.35, 0.08, u), 1.45, E[2] + lerp(2.85, 2.55, u)], [E[0] - 0.03, 1.36, E[2]], 44, 0.01, { hand: 0.02, roll: lerp(0.05, -0.05, u) }) },
   // avanza con los puños cerrados, contra el cielo rojo
   s21: { char: true, update(u, t) { AMB.set('rojo'); AMB.aim(V(9, 0, 2)); J.setSkin(0x8a1610, 0.16); const q = t - 23.53; put(J, E[0], E[2] - 1.2 + q * 1.7, 0); J.pose({ ...walkPose(q * 7.5, 1.15), lean: 0.22, headX: 0.0, armL: [0.3 + 0.2 * Math.sin(q * 7), 0.35, 1.5, 0], armR: [0.3 - 0.2 * Math.sin(q * 7), 0.35, 1.5, 0] }); J.face(P.JOVEN_FURIA); fill.position.set(E[0] + 1.2, 1.2, E[2] + 3); fill.color.set(0xff9060); fill.intensity = 4.5; },
     cam: (u) => look([E[0] - 0.45, 0.42, E[2] + 3.1], [E[0] - 0.02, 1.2, E[2] - 0.4], 46, 0.004, { hand: 0.02, roll: 0.06 }) },

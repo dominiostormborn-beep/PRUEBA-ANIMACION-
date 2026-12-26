@@ -338,7 +338,7 @@ ondas(s, 0.0, 0.95)
 s = cam("s48", zoom=(1.0, 1.05)); s.sfx(0.0, "golpe_grave", -26)
 s = cam("s49", zoom=(1.0, 1.05)); s.sfx(A("s49", 50.5), "silbido_lejos", -29)
 s = cam("s50", zoom=(1.0, 1.05)); s.sfx(0.0, "latido_criatura", -22)
-s = cam("s51", zoom=(1.0, 1.05)); susto("s51", 0.0, -16)
+s = cam("s51"); susto("s51", 0.0, -16)
 # 9. LOS HUESOS -----------------------------------------------------------------------------------------------
 s = cam("s52", "fade", zoom=(1.0, 1.03)); s.sfx(0.1, "grava", -28)
 s = cam("s53"); s.sfx(A("s53", 54.95), "thud", -23); s.sfx(A("s53", 54.97), "huesos", -23)
