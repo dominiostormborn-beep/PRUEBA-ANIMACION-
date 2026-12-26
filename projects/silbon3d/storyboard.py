@@ -21,8 +21,8 @@ BLANCO = 0xFFF6F1E6
 CX = 0.44                       # centro horizontal de la zona segura (15 % derecho libre)
 SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-AMARILLAS = ["venezuela", "colombia", "joven", "padre", "abuelo", "perros", "llanos", "silbando"]
-ROJAS = ["huesos", "amanecer", "espanto", "silbón", "furia", "vida", "maldijo", "eternidad", "silbido", "despierta"]
+AMARILLAS = ["venezuela", "colombia", "joven", "padre", "abuelo", "venado", "perros", "llanos", "silbando", "saco", "lejos", "escuchado"]
+ROJAS = ["huesos", "amanecer", "espanto", "silbón", "furia", "vida", "maldijo", "eternidad", "silbido", "cerca", "junto", "despierta"]
 plan = json.load(open(os.path.join(HERE, "plan.json")))
 FPS = plan["fps"]
 MK = plan["marks"]
@@ -56,7 +56,7 @@ v = Video3D(HERE, audio="narracion_final.mp3", lang="es", tail=plan["duration"] 
             sub_style=dict(font=FONT_ANTON, size=150, y=0.775, kw_pop=0.3, x=CX, maxw=0.74, upper=True, stroke=0.3,
                            color=BLANCO, max_words=1, max_chars=40,
                            keywords={**{k: AMARILLO for k in AMARILLAS}, **{k: ROJO for k in ROJAS}},
-                           phrases=[]))
+                           phrases=[("do re mi fa sol la si", AMARILLO), ("sin nada", AMARILLO), ("uno por uno", AMARILLO)]))
 # subtítulos limpios: sin comas ni puntos (se conservan ¿ ?)
 for _wd in v.words:
     _wd["w"] = _wd["w"].replace(",", "").replace(".", "").replace(";", "").replace(":", "")
@@ -68,12 +68,13 @@ NEUTRO = dict(sat=1.0, contrast=1.02, warm=0.0, bright=0.0)
 class Frames3D(ClipBG):
     """Fondo = cuadros 3D ya renderizados (índice global del video)."""
 
-    def __init__(self, folder, t0):
+    def __init__(self, folder, t0, t1):
         self.folder, self.f0, self.n, self.freeze, self.offset = folder, int(round(t0 * FPS)), 10 ** 6, False, 0
+        self.f1 = int(round(t1 * FPS)) - 1               # último cuadro propio: en un fundido se congela, nunca sale otra toma ni negro
         self._cache = (None, None)
 
     def frame(self, i):
-        g = self.f0 + i
+        g = min(self.f0 + i, self.f1)
         if self._cache[0] != g:
             p = os.path.join(self.folder, f"{g:04d}.png")
             if not os.path.exists(p):
@@ -177,7 +178,7 @@ def titulo_hook(sid_ini, sid_fin, t_fin, l1, l2, y=0.128):
 # ------------------------------------------------------------------ tomas desde plan.json
 S = {}
 for sh in plan["shots"]:
-    s = v.shot(sh["t0"], bg=Frames3D(os.path.join(HERE, ".r3d", sh["set"]), sh["t0"]), cam=Cam(zoom=(1.0, 1.035)), grade=NEUTRO, transition="cut")
+    s = v.shot(sh["t0"], bg=Frames3D(os.path.join(HERE, ".r3d", sh["set"]), sh["t0"], sh["t1"]), cam=Cam(zoom=(1.0, 1.035)), grade=NEUTRO, transition="cut")
     s.end = sh["t1"]
     S[sh["id"]] = s
     s.desc = sh["desc"]
@@ -210,11 +211,57 @@ def m(k):
 
 
 for sh in plan["shots"]:
-    S[sh["id"]].ambient = {"casa": "llano_noche", "llano": "llano_tarde"}[sh["set"]]
+    S[sh["id"]].ambient = "llano_noche" if sh["set"] == "casa" or sh["t0"] > 35 or sh["id"] == "s11" else "llano_tarde"
 
 
 def rel(sid, k):
     return m(k) - S[sid].start
+
+
+def A(sid, t):
+    """Tiempo absoluto de la narración -> relativo a la toma."""
+    return t - S[sid].start
+
+
+def nota(s, t0, i):
+    """Nota musical luminosa que sube por la pantalla (cada una más alta y de otro tono)."""
+    col = [0xFF9CFFB0, 0xFFB8FF8A, 0xFFE6FF7A, 0xFFFFE86A, 0xFFFFD24A, 0xFFFFB04A, 0xFFFF6A4A][i]
+    x0 = W * [0.16, 0.74, 0.18, 0.76, 0.17, 0.74, 0.15][i]
+
+    def fn(c, tl, u):
+        q = tl - t0
+        if q < 0:
+            return
+        a = min(1.0, q / 0.06)
+        k = min(1.0, q / 0.12)
+        esc = 1.5 * (0.6 + 0.4 * k + 0.25 * np.sin(np.pi * k))
+        x = x0 + 26 * np.sin(q * 6 + i)
+        y = H * (0.47 - 0.02 * i) - 330 * q
+        p = skia.Path()
+        p.addOval(skia.Rect.MakeXYWH(-46, -32, 78, 58))
+        p.addRect(skia.Rect.MakeXYWH(20, -190, 13, 190))
+        p.moveTo(33, -190); p.cubicTo(44, -140, 96, -128, 78, -62); p.cubicTo(78, -104, 50, -118, 33, -122); p.close()
+        c.save(); c.translate(x, y); c.rotate(8 * np.sin(q * 5 + i)); c.scale(esc, esc)
+        for sig, al in ((34, 0.75), (14, 0.8)):
+            g = paint(col, a * al); g.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, sig)); c.drawPath(p, g)
+        st = skia.Paint(AntiAlias=True, Color=0xFF10140C, Style=skia.Paint.kStroke_Style, StrokeWidth=9, StrokeJoin=skia.Paint.kRound_Join); st.setAlphaf(a)
+        c.drawPath(p, st); c.drawPath(p, paint(col, a)); c.restore()
+    s.overlay(0.0, s.end - s.start, fn, space="top")
+
+
+def ondas(s, t0, t1):
+    """Ondas de sonido que entran por los lados (silbido cerca)."""
+    def fn(c, tl, u):
+        for k in range(5):
+            q = (tl - t0) * 1.6 - k * 0.22
+            if not 0 < q < 1:
+                continue
+            for lado in (-1, 1):
+                cx, r = W * (0.5 - lado * 0.62), 120 + 520 * q
+                p = skia.Paint(AntiAlias=True, Color=0xFFD8FFE0, Style=skia.Paint.kStroke_Style, StrokeWidth=11 * (1 - q) + 2)
+                p.setAlphaf(0.75 * (1 - q))
+                c.drawArc(skia.Rect.MakeXYWH(cx - r, H * 0.36 - r, 2 * r, 2 * r), -38 if lado > 0 else 142, 76, False, p)
+    s.overlay(t0, t1, fn, space="top")
 
 
 # 1. HOOK -----------------------------------------------------------------------------------------------------
@@ -236,6 +283,82 @@ s = cam("s07", "flash", zoom=(1.0, 1.04)); s.sfx(0.35, "mugido", -28)
 big_text(s, 0.0, S["s08"].end - s.start, ["LLANOS DE VENEZUELA", "Y COLOMBIA"], y=0.105, size=104, cols=[AMARILLO, BLANCO])
 s = cam("s08", zoom=(1.0, 1.05)); s.sfx(0.05, "aleteo", -26)
 big_text(s, 0.0, s.end - s.start, ["LLANOS DE VENEZUELA", "Y COLOMBIA"], y=0.105, size=104, cols=[AMARILLO, BLANCO])
+
+s = cam("s09", zoom=(1.0, 1.03)); s.sfx(0.75, "golpe_grave", -24)
+s = cam("s10", zoom=(1.0, 1.04)); s.sfx(0.0, "mugido", -26); s.sfx(0.2, "ropa", -27)
+s = cam("s11", zoom=(1.0, 1.04)); s.sfx(0.1, "tension", -26)
+# 3. EL JOVEN Y SU PADRE --------------------------------------------------------------------------------------
+s = cam("s12", "fade", zoom=(1.0, 1.03)); s.sfx(0.2, "creak", -28)
+s = cam("s13"); s.sfx(A("s13", 14.6), "thud", -24); s.sfx(A("s13", 14.7), "drop", -26)
+s = cam("s14", zoom=(1.0, 1.05)); s.sfx(0.2, "ropa", -27)
+s = cam("s15"); s.sfx(0.1, "swish", -28)
+s = cam("s16", zoom=(1.0, 1.04)); s.sfx(0.25, "ropa", -30)
+s = cam("s17"); s.sfx(0.05, "grava", -28)
+s = cam("s18"); s.sfx(0.1, "grava", -29)
+s = cam("s19"); s.sfx(A("s19", 21.62), "creak", -28)
+# 4. LA FURIA (nada se ve: grito lejano, pájaros y el sombrero que cae) ----------------------------------------
+s = cam("s20", zoom=(1.0, 1.06), shake=[(0.35, 1.1, 5)]); s.sfx(0.1, "tension", -24)
+s = cam("s21", zoom=(1.0, 1.05)); s.sfx(0.05, "golpe_grave", -23)
+s = cam("s22", zoom=(1.0, 1.04)); s.sfx(0.0, "grito_lejano", -22); s.sfx(0.05, "aleteo", -24)
+s = cam("s23", zoom=(1.0, 1.05)); s.sfx(A("s23", 25.42), "thud", -22)
+# 5. LA MALDICIÓN ---------------------------------------------------------------------------------------------
+s = cam("s24", zoom=(1.0, 1.04)); s.sfx(0.05, "grava", -27)
+s = cam("s25", zoom=(1.0, 1.05)); s.sfx(0.1, "creak", -26); s.sfx(0.7, "creak", -28)
+s = cam("s26", zoom=(1.0, 1.05)); s.sfx(A("s26", 29.42), "latigo_lejos", -24)
+s = cam("s27", zoom=(1.0, 1.04), shake=[(0.12, 0.5, 9)]); s.sfx(0.1, "trueno", -20)
+flash(s, A("s27", 30.2), 0.16, a0=0.45); flash(s, A("s27", 30.66), 0.14, a0=0.3)
+s = cam("s28", zoom=(1.0, 1.03))
+for k in range(5):
+    s.sfx(0.3 + k * 0.2, "huesos", -25)
+flash(s, A("s28", 32.1), 0.14, a0=0.25)
+s = cam("s29", shake=[(A("s29", 32.8), A("s29", 33.1), 9)]); s.sfx(A("s29", 32.8), "thud", -20); s.sfx(A("s29", 32.82), "huesos", -23)
+s = cam("s30", zoom=(1.0, 1.05), shake=[(0.0, 0.7, 6)]); s.sfx(0.0, "riser", -27)
+flash(s, A("s30", 33.88), 0.2, a0=0.5)
+s = cam("s31", zoom=(1.0, 1.05)); susto("s31", 0.0, -18); flash(s, 0.0, 0.16, a0=0.45)
+# 6. LOS PERROS -----------------------------------------------------------------------------------------------
+s = cam("s32"); s.sfx(0.25, "perros", -20)
+s = cam("s33", zoom=(1.0, 1.05)); s.sfx(0.1, "perros", -21)
+s = cam("s34"); s.sfx(0.0, "huesos", -24); s.sfx(0.3, "huesos", -25)
+s = cam("s35"); s.sfx(0.0, "perros", -24); s.sfx(0.4, "huesos", -25)
+# 7. EL SILBIDO: una toma y una nota musical luminosa por cada nota --------------------------------------------
+s = cam("s36", "fade", zoom=(1.0, 1.03)); s.sfx(0.2, "grava", -30)
+s = cam("s37", zoom=(1.0, 1.04)); s.sfx(0.2, "huesos", -28)
+s = cam("s38", zoom=(1.0, 1.04)); s.sfx(A("s38", 41.15), "silbido_lejos", -26)
+for i, (sid, n) in enumerate([("s39", "do"), ("s40", "re"), ("s41", "mi"), ("s42", "fa"), ("s43", "sol"), ("s44", "la"), ("s45", "si")]):
+    s = cam(sid, zoom=(1.0, 1.05), punch=[(0.0, 0.05)])
+    k0 = max(0.0, m(n) - s.start - 0.02)
+    s.sfx(k0, "silbido_" + n, -19)
+    nota(s, k0, i)
+S["s42"].sfx(0.05, "huesos", -25)
+S["s45"].sfx(0.0, "golpe_grave", -22)
+# 8. CERCA / LEJOS --------------------------------------------------------------------------------------------
+s = cam("s46", zoom=(1.0, 1.03)); s.sfx(0.1, "grava", -28)
+s = cam("s47", zoom=(1.0, 1.05), shake=[(0.0, 0.7, 7)]); s.sfx(0.0, "silbido_cerca", -16)
+ondas(s, 0.0, 0.95)
+s = cam("s48", zoom=(1.0, 1.05)); s.sfx(0.0, "golpe_grave", -26)
+s = cam("s49", zoom=(1.0, 1.05)); s.sfx(A("s49", 50.5), "silbido_lejos", -29)
+s = cam("s50", zoom=(1.0, 1.05)); s.sfx(0.0, "latido_criatura", -22)
+s = cam("s51", zoom=(1.0, 1.05)); susto("s51", 0.0, -16)
+# 9. LOS HUESOS -----------------------------------------------------------------------------------------------
+s = cam("s52", "fade", zoom=(1.0, 1.03)); s.sfx(0.1, "grava", -28)
+s = cam("s53"); s.sfx(A("s53", 54.95), "thud", -23); s.sfx(A("s53", 54.97), "huesos", -23)
+s = cam("s54", zoom=(1.0, 1.05)); s.sfx(A("s54", 55.7), "huesos", -22)
+s = cam("s55", zoom=(1.0, 1.05), punch=[(0.0, 0.05)]); s.sfx(0.0, "golpe_grave", -22)
+for k in range(4):
+    s.sfx(max(0.0, A("s55", 55.9 + (k + 2) * 0.27 + 0.15)), "huesos", -23)
+s = cam("s56", zoom=(1.0, 1.05)); s.sfx(0.2, "tension", -26)
+s = cam("s57", "fade", zoom=(1.0, 1.04)); s.sfx(0.05, "gallo", -27)
+s = cam("s58", zoom=(1.0, 1.04)); s.sfx(0.1, "ropa", -27)
+s = cam("s59", zoom=(1.0, 1.05)); s.sfx(0.05, "golpe_grave", -25)
+# 10. PREGUNTA Y CIERRE DEL CANAL -------------------------------------------------------------------------------
+s = cam("s60", zoom=(1.0, 1.0)); s.sfx(0.0, "golpe_grave", -23); s.sfx(0.4, "huesos", -25)
+s.cam.zoom = (1.03, 1.03)
+big_text(s, 0.08, s.end - s.start + 9, ["¿LA HABÍAS", "ESCUCHADO?"], y=0.105, size=140, cols=[BLANCO, AMARILLO])
+s = cam("s61", zoom=(1.0, 1.0)); s.sfx(0.05, "swish", -29)
+s.cam.zoom = (1.03, 1.03)
+logo = os.path.join(HERE, "logo_canal.png")
+assert not os.path.exists(logo), "hay logo_canal.png: colocarlo en el cierre"
+big_text(s, 0.0, s.end - s.start + 9, ["SÍGUEME PARA", "MÁS LEYENDAS"], y=0.105, size=140, cols=[BLANCO, ROJO])
 
 # margen para el temblor: con sacudida el encuadre nunca enseña el borde del cuadro (línea negra)
 for _s in v.shots:

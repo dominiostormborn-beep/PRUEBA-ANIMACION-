@@ -1663,6 +1663,59 @@ AMBIENT |= {"llano_noche", "llano_tarde"}
 
 
 
+NOTAS_SILBIDO = dict(do=1046.5, re=1174.7, mi=1318.5, fa=1396.9, sol=1568.0, la=1760.0, si=1975.5)
+
+
+def silbido(f=1046.5, d=0.5, lejos=False):
+    """Silbido humano de una nota (soplo + vibrato leve) con eco de sabana. lejos=True: apagado y con mucha cola."""
+    t = _t(d)
+    fr = f * (1 - 0.05 * np.exp(-t * 28)) * (1 + 0.006 * np.sin(2 * np.pi * 5.6 * t) * np.clip(t / 0.18, 0, 1))
+    ph = 2 * np.pi * np.cumsum(fr) / SR
+    a = np.clip(t / 0.045, 0, 1) * np.clip((d - t) / 0.12, 0, 1)
+    y = (np.sin(ph) + 0.06 * np.sin(2 * ph)) * a + _bp(_noise(d), f * 0.85, f * 1.2)[: len(t)] * a * 0.12
+    tail = np.zeros(int(SR * (1.5 if lejos else 0.9)))
+    y = np.concatenate([y, tail])
+    e = y.copy()
+    for k, g in ((0.23, 0.32), (0.46, 0.16), (0.69, 0.08)):
+        i = int(SR * k)
+        e[i:] += y[: len(y) - i] * g
+    e = reverb(e, 2.4 if lejos else 1.4, 0.65 if lejos else 0.3)[: len(y)]
+    if lejos:
+        e = _lp_fast(e, 1900)
+    return _norm(e, 0.6)
+
+
+def silbido_frase(notas=("do", "re", "mi", "fa", "sol"), paso=0.17, lejos=False):
+    """El silbido del Silbón: varias notas seguidas que suben."""
+    y = np.zeros(int(SR * (paso * len(notas) + 2.2)))
+    for k, n in enumerate(notas):
+        c = silbido(NOTAS_SILBIDO[n], paso * 1.15, lejos)
+        i = int(SR * k * paso)
+        y[i:i + len(c)] += c[: len(y) - i]
+    return _norm(y, 0.6)
+
+
+def grito_lejano(d=1.0):
+    """Grito de hombre muy lejano (sin palabras), apagado y con eco de sabana."""
+    t = _t(d)
+    f = 300 * (1 + 0.22 * np.minimum(1, t / 0.12)) * (1 - 0.35 * np.clip((t - 0.35) / (d - 0.35), 0, 1)) * (1 + 0.025 * np.sin(2 * np.pi * 6 * t))
+    v = _voz(f, d, [(600, 1050, 1.0), (1050, 1500, 0.6), (2400, 3000, 0.2)], 0.4, 8)[: len(t)] * np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.4)
+    out = np.concatenate([v, np.zeros(int(SR * 1.4))])
+    return _norm(_lp_fast(reverb(out, 2.2, 0.6), 2200), 0.7)
+
+
+def latigo_lejos():
+    """Latigazo fuera de cuadro, lejano: chasquido corto con eco."""
+    t = _t(0.5)
+    y = _hp_fast(_noise(0.5), 1200)[: len(t)] * np.exp(-t * 55) + 0.5 * _sweep_filter(_noise(0.5), 500, 3500)[: len(t)] * np.exp(-((t - 0.02) / 0.03) ** 2)
+    return _norm(reverb(np.concatenate([y, np.zeros(int(SR * 0.7))]), 1.2, 0.45), 0.6)
+
+
+LIB.update(grito_lejano=grito_lejano, silbido_cerca=lambda: silbido_frase(("do", "re", "mi", "fa", "sol", "la")), silbido_lejos=lambda: silbido_frase(("do", "re", "mi", "fa"), 0.24, True),
+           latigo_lejos=latigo_lejos, **{f"silbido_{n}": (lambda f=f: silbido(f)) for n, f in NOTAS_SILBIDO.items()})
+
+
+
 def get(name):
     if name not in _cache:
         _cache[name] = np.asarray(LIB[name](), dtype=np.float64)

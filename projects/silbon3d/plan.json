@@ -78,6 +78,356 @@
    "t0": 11.6667,
    "t1": 12.9667,
    "desc": "El Silbón, CARA NORMAL: rostro en sombra, dos ojos pequeños"
+  },
+  {
+   "id": "s12",
+   "set": "hato",
+   "t0": 12.9667,
+   "t1": 14.2667,
+   "desc": "Una casa llanera de día: el joven se mece en la hamaca"
+  },
+  {
+   "id": "s13",
+   "set": "hato",
+   "t0": 14.2667,
+   "t1": 15.2667,
+   "desc": "Malcriado: patea la totuma que le acercan"
+  },
+  {
+   "id": "s14",
+   "set": "hato",
+   "t0": 15.2667,
+   "t1": 16.5,
+   "desc": "Caprichoso: cruza los brazos y voltea la cara"
+  },
+  {
+   "id": "s15",
+   "set": "hato",
+   "t0": 16.5,
+   "t1": 17.9333,
+   "desc": "Un día le exige a su padre, señalando el monte"
+  },
+  {
+   "id": "s16",
+   "set": "llano",
+   "t0": 17.9333,
+   "t1": 18.9333,
+   "desc": "Un venado levanta la cabeza entre el pasto"
+  },
+  {
+   "id": "s17",
+   "set": "llano",
+   "t0": 18.9333,
+   "t1": 19.9333,
+   "desc": "El padre sale con su escopeta al amanecer"
+  },
+  {
+   "id": "s18",
+   "set": "llano",
+   "t0": 19.9333,
+   "t1": 21.0,
+   "desc": "El padre vuelve al atardecer, cansado"
+  },
+  {
+   "id": "s19",
+   "set": "hato",
+   "t0": 21.0,
+   "t1": 22.4,
+   "desc": "Sin nada: enseña las manos vacías; el joven se levanta"
+  },
+  {
+   "id": "s20",
+   "set": "hato",
+   "t0": 22.4,
+   "t1": 23.5333,
+   "desc": "Rostro furioso: la gomita cambia a rojo oscuro"
+  },
+  {
+   "id": "s21",
+   "set": "hato",
+   "t0": 23.5333,
+   "t1": 24.2667,
+   "desc": "El joven avanza con los puños cerrados, contra el cielo rojo"
+  },
+  {
+   "id": "s22",
+   "set": "llano",
+   "t0": 24.2667,
+   "t1": 25.1,
+   "desc": "Grito lejano: los pájaros salen volando del morichal"
+  },
+  {
+   "id": "s23",
+   "set": "hato",
+   "t0": 25.1,
+   "t1": 26.0667,
+   "desc": "El sombrero del padre cae al suelo"
+  },
+  {
+   "id": "s24",
+   "set": "hato",
+   "t0": 26.0667,
+   "t1": 27.5333,
+   "desc": "El abuelo llega furioso con el látigo enrollado"
+  },
+  {
+   "id": "s25",
+   "set": "hato",
+   "t0": 27.5333,
+   "t1": 29.0333,
+   "desc": "SOMBRAS en la pared: el joven amarrado al árbol"
+  },
+  {
+   "id": "s26",
+   "set": "hato",
+   "t0": 29.0333,
+   "t1": 30.0667,
+   "desc": "SOMBRA del abuelo con el látigo en el aire; caen hojas"
+  },
+  {
+   "id": "s27",
+   "set": "hato",
+   "t0": 30.0667,
+   "t1": 31.1333,
+   "desc": "¡Lo maldijo!: el abuelo lo señala, relámpago detrás"
+  },
+  {
+   "id": "s28",
+   "set": "hato",
+   "t0": 31.1333,
+   "t1": 32.5333,
+   "desc": "Huesos blancos de caricatura giran y entran solos en el saco"
+  },
+  {
+   "id": "s29",
+   "set": "hato",
+   "t0": 32.5333,
+   "t1": 33.3333,
+   "desc": "El saco cae sobre su hombro"
+  },
+  {
+   "id": "s30",
+   "set": "hato",
+   "t0": 33.3333,
+   "t1": 34.0333,
+   "desc": "Se estira y se vuelve gris"
+  },
+  {
+   "id": "s31",
+   "set": "hato",
+   "t0": 34.0333,
+   "t1": 35.1333,
+   "desc": "TENEBROSO: ya es el Silbón"
+  },
+  {
+   "id": "s32",
+   "set": "hato",
+   "t0": 35.1333,
+   "t1": 36.1,
+   "desc": "El abuelo suelta a los perros"
+  },
+  {
+   "id": "s33",
+   "set": "llano",
+   "t0": 36.1,
+   "t1": 37.0333,
+   "desc": "Los perros corren ladrando hacia la cámara"
+  },
+  {
+   "id": "s34",
+   "set": "llano",
+   "t0": 37.0333,
+   "t1": 37.7,
+   "desc": "El Silbón huye por la sabana de noche"
+  },
+  {
+   "id": "s35",
+   "set": "llano",
+   "t0": 37.7,
+   "t1": 38.5333,
+   "desc": "Los perros detrás de él"
+  },
+  {
+   "id": "s36",
+   "set": "llano",
+   "t0": 38.5333,
+   "t1": 40.1667,
+   "desc": "El Silbón camina con la luna detrás"
+  },
+  {
+   "id": "s37",
+   "set": "llano",
+   "t0": 40.1667,
+   "t1": 40.8667,
+   "desc": "Avanza entre la niebla y las luciérnagas"
+  },
+  {
+   "id": "s38",
+   "set": "llano",
+   "t0": 40.8667,
+   "t1": 41.9667,
+   "desc": "Frunce la boca y silba"
+  },
+  {
+   "id": "s39",
+   "set": "llano",
+   "t0": 41.9667,
+   "t1": 42.7667,
+   "desc": "DO: pies descalzos que pisan el pasto"
+  },
+  {
+   "id": "s40",
+   "set": "llano",
+   "t0": 42.7667,
+   "t1": 43.3667,
+   "desc": "RE: de espaldas, sombrero y saco frente a la luna"
+  },
+  {
+   "id": "s41",
+   "set": "llano",
+   "t0": 43.3667,
+   "t1": 44.0,
+   "desc": "MI: el ganado levanta la cabeza"
+  },
+  {
+   "id": "s42",
+   "set": "llano",
+   "t0": 44.0,
+   "t1": 44.6,
+   "desc": "FA: los huesos chocan en el saco"
+  },
+  {
+   "id": "s43",
+   "set": "casa",
+   "t0": 44.6,
+   "t1": 45.5,
+   "desc": "SOL: el niño se sienta en la cama, asustado"
+  },
+  {
+   "id": "s44",
+   "set": "llano",
+   "t0": 45.5,
+   "t1": 45.9667,
+   "desc": "LA: las garzas huyen frente a la luna"
+  },
+  {
+   "id": "s45",
+   "set": "llano",
+   "t0": 45.9667,
+   "t1": 46.4333,
+   "desc": "SI: TENEBROSO silbando"
+  },
+  {
+   "id": "s46",
+   "set": "llano",
+   "t0": 46.4333,
+   "t1": 48.1333,
+   "desc": "Un llanero camina de noche con su linterna"
+  },
+  {
+   "id": "s47",
+   "set": "llano",
+   "t0": 48.1333,
+   "t1": 49.1667,
+   "desc": "¡Silbido fuerte!: se tapa los oídos"
+  },
+  {
+   "id": "s48",
+   "set": "llano",
+   "t0": 49.1667,
+   "t1": 50.0667,
+   "desc": "...pero el Silbón está lejos, en el horizonte"
+  },
+  {
+   "id": "s49",
+   "set": "llano",
+   "t0": 50.0667,
+   "t1": 51.5,
+   "desc": "Silbido débil: el llanero respira tranquilo; detrás aparecen dos ojos"
+  },
+  {
+   "id": "s50",
+   "set": "llano",
+   "t0": 51.5,
+   "t1": 51.9333,
+   "desc": "El llanero voltea despacio"
+  },
+  {
+   "id": "s51",
+   "set": "llano",
+   "t0": 51.9333,
+   "t1": 52.8,
+   "desc": "TENEBROSO junto a él"
+  },
+  {
+   "id": "s52",
+   "set": "casa",
+   "t0": 52.8,
+   "t1": 54.1,
+   "desc": "El Silbón llega frente a una casa"
+  },
+  {
+   "id": "s53",
+   "set": "casa",
+   "t0": 54.1,
+   "t1": 55.3667,
+   "desc": "Se sienta y baja el saco"
+  },
+  {
+   "id": "s54",
+   "set": "casa",
+   "t0": 55.3667,
+   "t1": 56.5,
+   "desc": "Saca un hueso del saco"
+  },
+  {
+   "id": "s55",
+   "set": "casa",
+   "t0": 56.5,
+   "t1": 57.6333,
+   "desc": "Uno por uno: la fila de huesos y su cara al fondo"
+  },
+  {
+   "id": "s56",
+   "set": "casa",
+   "t0": 57.6333,
+   "t1": 58.9333,
+   "desc": "Nadie lo escucha: la familia duerme y él mira por la ventana"
+  },
+  {
+   "id": "s57",
+   "set": "casa",
+   "t0": 58.9333,
+   "t1": 59.8,
+   "desc": "Amanece: el banco vacío y un solo hueso"
+  },
+  {
+   "id": "s58",
+   "set": "casa",
+   "t0": 59.8,
+   "t1": 60.7333,
+   "desc": "La familia despierta y voltea"
+  },
+  {
+   "id": "s59",
+   "set": "casa",
+   "t0": 60.7333,
+   "t1": 62.1333,
+   "desc": "La cobija quieta y la luz del amanecer"
+  },
+  {
+   "id": "s60",
+   "set": "casa",
+   "t0": 62.1333,
+   "t1": 64.0667,
+   "desc": "El Silbón sentado mira a la cámara · ¿LA HABÍAS ESCUCHADO?"
+  },
+  {
+   "id": "s61",
+   "set": "casa",
+   "t0": 64.0667,
+   "t1": 65.5667,
+   "desc": "Cierre del canal: SÍGUEME PARA MÁS LEYENDAS (empata con el cuadro 0)"
   }
  ],
  "marks": {
@@ -90,6 +440,22 @@
   "vive": 8.7,
   "espanto": 9.42,
   "silbon": 11.9,
-  "voz_fin": 64.078
+  "voz_fin": 64.078,
+  "furia": 22.9,
+  "arbol": 28.26,
+  "maldijo": 30.14,
+  "saco": 32.84,
+  "eternidad": 33.9,
+  "do": 42.04,
+  "re": 42.84,
+  "mi": 43.44,
+  "fa": 44.06,
+  "sol": 44.66,
+  "la": 45.56,
+  "si": 46.02,
+  "cerca": 48.22,
+  "lejos": 49.26,
+  "lejos2": 50.74,
+  "junto": 51.96
  }
 }

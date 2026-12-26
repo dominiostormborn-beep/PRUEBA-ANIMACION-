@@ -7,17 +7,18 @@
 // ESCENARIO "llano": los llanos de Venezuela y Colombia. Planicie inmensa con río, morichales, ganado cebú y garzas.
 import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
 import { stage, run } from '/engine3d/lib/stage.js';
-import { idlePose, walkPose } from '/engine3d/lib/gomita3d.js';
+import { idlePose, walkPose, runPose, scaredPose, mix, blinkAt } from '/engine3d/lib/gomita3d.js';
 import * as P from './pj.js';
 import { V, ambiente, suelo, morichal, rio, pasto, luciernagas, estrellas, bahareque, arbol, parche } from './llanos.js';
 
 const ctx = await stage('silbon3d', 'llano', { exposure: 1.05, bloom: [0.45, 0.5, 0.88], near: 0.05, far: 1500 });
 const { scene, plan } = ctx; const MK = plan.marks; const R = rng(33);
 const ease = (t, a, b) => smooth((t - a) / (b - a)); const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const back = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2; };
 const look = (pos, tgt, fov = 40, ap = 0.02, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
 const TODS = {
   tarde: { sky: [0x3a4a9a, 0xe0684a, 0xffb048], dir: V(0.1, 0.085, -1).normalize(), sunCol: 0xc87838, light: 0xffb070, I: 3.0, hemi: [0xd0b0c8, 0x6a7a3a, 1.35], fog: [0xe08a58, 0.0034] },
-  alba: { sky: [0x5a86d0, 0xf0b098, 0xffe0a0], dir: V(-0.6, 0.2, -0.9).normalize(), sunCol: 0xffe8b0, light: 0xffdca8, I: 3.0, hemi: [0xc8d4f0, 0x7a7040, 1.3], fog: [0xf0cca8, 0.006] },
+  alba: { sky: [0x5a86d0, 0xf0b098, 0xffe0a0], dir: V(-0.6, 0.2, -0.9).normalize(), sunCol: 0xffe8b0, light: 0xffdca8, I: 2.3, hemi: [0xc0ccec, 0x7a7040, 0.95], fog: [0xe8c0a0, 0.005] },
   noche: { sky: [0x142058, 0x2e4688, 0x5a74b0], dir: V(-0.35, 0.35, -1).normalize(), sunCol: 0x8aa0e0, light: 0xa8c0ff, I: 2.2, hemi: [0x6a82d0, 0x3a3a2e, 1.15], fog: [0x3a4e88, 0.009], moon: 1 } };
 const AMB = ambiente(ctx, TODS, { shadowBox: 34 }); AMB.set('tarde'); const EST = estrellas(scene);
 // disco del sol
@@ -34,7 +35,29 @@ const ps = []; for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 60, z = 1
 const casa = bahareque(R, { h: 2.6, lit: 0.8 }); casa.root.position.set(20, 0, -20); casa.root.rotation.y = -0.5; scene.add(casa.root);
 const CE = [...Array(9)].map((_, k) => { const c = P.cebu(k); scene.add(c.root); return c; }); const GZ = [...Array(11)].map(() => { const g = P.garza(); scene.add(g.root); return g; });
 const SI = P.silbon(); scene.add(SI.root); const LL = P.llanero(); scene.add(LL.root); const fill = new THREE.PointLight(0xffd8b0, 0, 14, 1.3); scene.add(fill); const LC = luciernagas(30, [-6, 6, 0.4, 3, -8, 2]); scene.add(LC.group);
-function hideAll() { for (const g of [...CE, ...GZ, SI, LL]) g.root.visible = false; fill.intensity = 0; LC.group.visible = EST.visible = false; RIO.mesh.visible = true; }
+// ---------------------------------------------------------------- SABANA ABIERTA (B): claro sin río, con morichal al fondo
+const B = V(-90, 0, 90); const bp = []; for (const [cx, cz, n, r] of [[-13, -20, 7, 6], [12, -24, 8, 7], [-26, -34, 9, 9], [27, -32, 9, 9], [2, -52, 10, 22], [-40, -14, 6, 7], [40, -10, 6, 7]]) for (let i = 0; i < n; i++) bp.push([B.x + cx + (R() - 0.5) * 2 * r, B.z + cz + (R() - 0.5) * 2 * r, 7 + R() * 5]); scene.add(morichal(R, bp));
+const bg = []; for (let i = 0; i < 620; i++) { const x = (R() - 0.5) * 56, z = 12 - R() * 46; if (Math.abs(x) < 2.0 && z > -16) continue; bg.push([B.x + x, B.z + z, 0.85]); } for (let i = 0; i < 60; i++) bg.push([B.x + (R() < 0.5 ? -1 : 1) * (1.5 + R() * 0.7), B.z + 6 - R() * 18, 0.35]); scene.add(pasto(R, bg, { col: [0.15, 0.52, 0.42], per: 24, hh: 0.6 }));
+{ const m = parche(scene, B.x, B.z - 4, 3.0, 26, '#a88a54', ['#8a7040', '#bc9c60', '#98804a'], 12); }
+const VE = P.venado(); scene.add(VE.root); const PA = P.padre(); scene.add(PA.root); const ES = P.escopeta(); scene.add(ES.root); const LI = P.linterna(); scene.add(LI.root); LI.spot.intensity = 30;
+const DG = [0, 1, 2, 3].map(k => { const d = P.perro(k); scene.add(d.root); return d; }); const BAN = P.bandada(34, 5); scene.add(BAN.group); const BLC = luciernagas(44, [B.x - 5, B.x + 5, 0.3, 3.2, B.z - 9, B.z + 2]); scene.add(BLC.group);
+const verde = new THREE.PointLight(0x74ff96, 0, 7, 1.5); scene.add(verde); const rim = new THREE.PointLight(0xb8ccff, 0, 16, 1.3); scene.add(rim); const MD0 = TODS.noche.dir.clone();
+// luna grande con mares y cráteres (sin quemarse) y halo suave; el resplandor del cielo la sigue
+const lunT = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), r = rng(12); g.fillStyle = '#fbf6e2'; g.fillRect(0, 0, 512, 512); for (const [x, y, a, b] of [[190, 170, 80, 62], [300, 150, 56, 44], [330, 250, 74, 60], [170, 290, 60, 74], [260, 360, 70, 36]]) { const q = g.createRadialGradient(x, y, 4, x, y, a); q.addColorStop(0, 'rgba(150,158,190,0.75)'); q.addColorStop(0.7, 'rgba(160,168,196,0.5)'); q.addColorStop(1, 'rgba(160,168,196,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); } for (let i = 0; i < 46; i++) { const x = r() * 512, y = r() * 512, d = 4 + r() * 15; g.fillStyle = 'rgba(150,154,180,0.35)'; g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,246,0.7)'; g.lineWidth = 2; g.beginPath(); g.arc(x - 1, y - 1, d, 2.6, 5.4); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const [HALO, DISCO] = AMB.moon.children; DISCO.geometry = new THREE.CircleGeometry(24, 72); DISCO.material.map = lunT; DISCO.material.needsUpdate = true;
+const luna = (dir, k = 1) => { const d = dir.clone().normalize(); AMB.moon.position.copy(d).multiplyScalar(800); AMB.moon.lookAt(0, 0, 0); AMB.moon.scale.setScalar(k); DISCO.material.color.set(0xf0f2ff).multiplyScalar(k > 2.6 ? 0.98 : 1.5); HALO.scale.setScalar(k > 2.6 ? 0.42 : 0.8); HALO.material.opacity = k > 2.6 ? 0.4 : 0.8; const U = AMB.sky.material.uniforms; U.sunDir.value.copy(d); U.sunCol.value.set(0x3c4a86); };
+// niebla baja: bancos que se deslizan
+const nieT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(190,206,240,0.8)'); r.addColorStop(1, 'rgba(190,206,240,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const NIE = [...Array(16)].map((_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: nieT, transparent: true, depthWrite: false, opacity: 0.22 })); s.scale.set(8, 1.5, 1); scene.add(s); s.userData = [(i * 5.3 % 18) - 9, -3 - (i * 2.7 % 15), 0.35 + (i % 3) * 0.25]; return s; });
+const niebla = (t, o = 0.22) => NIE.forEach((s, i) => { s.visible = true; const [x, z, y] = s.userData; s.position.set(B.x + x + 0.5 * Math.sin(t * 0.4 + i), y, B.z + z); s.material.opacity = o; });
+const at = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(B.x + x, y, B.z + z); g.root.rotation.set(0, ry, 0); };
+const BL = (p, tg, fov, ap = 0.003, ex = {}) => look([B.x + p[0], p[1], B.z + p[2]], [B.x + tg[0], tg[1], B.z + tg[2]], fov, ap, ex);
+function noche(t, { md = MD0, mk = 1.6, nb = 0.2, f = [1.4, 2.6, 3], fi = 7, col = 0xa8b8ff } = {}) { AMB.set('noche'); luna(md, mk); AMB.aim(V(B.x, 0, B.z - 2)); EST.visible = BLC.group.visible = true; BLC.update(t); if (nb) niebla(t, nb); fill.position.set(B.x + f[0], f[1], B.z + f[2]); fill.color.set(col); fill.intensity = fi; }
+const aguanta = (o, g, side, rx, ry = 0) => { o.root.visible = true; g.root.updateMatrixWorld(true); o.root.position.copy(g.handPos(side)); o.root.rotation.set(rx, ry, 0, 'YXZ'); };
+function silbonCorre(ph) { const s = Math.sin(ph), c = Math.cos(ph); return { bob: (Math.abs(c) - 1) * 0.16 - 0.08, lean: 0.42, side: s * 0.05, turn: s * 0.1, headX: -0.3, headZ: -s * 0.05, armL: [-s * 0.95, 0.12, 1.1, 0], ...P.S_CARGA, legL: [s * 0.85 + 0.15, 0.02, Math.max(0, Math.sin(ph + 1.57)) * 1.35 + 0.15], legR: [-s * 0.85 + 0.15, 0.02, Math.max(0, Math.sin(ph - 1.57)) * 1.35 + 0.15] }; }
+const camina = (t, x, z, ry, k = 0, o = {}, v = 3.2) => { at(SI, x, z, ry); SI.hombro(true); SI.cara(k, o); SI.pose(P.silbonWalk(t * v, 0.9)); };
+const perroCorre = (i, x, z, ry, t, bark = 1) => { const d = DG[i]; at(d, x, z, ry, 0.13 * Math.abs(Math.sin(t * 13 + i))); d.pose({ t, run: 1, ph: t * 16 + i * 1.7, bark: bark * (0.5 + 0.5 * Math.sin(t * 21 + i * 2)) }); };
+function hideAll() { for (const g of [VE, PA, ES, LI, ...DG]) g.root.visible = false; for (const s of NIE) s.visible = false; BAN.group.visible = BLC.group.visible = false; verde.intensity = rim.intensity = 0; fill.color.set(0xffd8b0); SOL.scale.setScalar(1); SOL.visible = AMB.cur !== 'noche'; SI.hombro(false); SI.root.rotation.set(0, 0, 0); SI.root.scale.setScalar(1); AMB.hemi.intensity = TODS[AMB.cur].hemi[2]; for (const c of CE) { c.body.rotation.x = 0; c.root.scale.setScalar(1); } for (const g of [...CE, ...GZ, SI, LL]) g.root.visible = false; fill.intensity = 0; LC.group.visible = EST.visible = false; RIO.mesh.visible = true; }
 const vaca = (i, x, z, ry, t, k = 0.5, pasta = 0) => { const c = CE[i]; c.root.visible = true; c.root.position.set(x, 0, z); c.root.rotation.y = ry; c.walk(t * 3 + i, k); c.neck.rotation.x = c.neckA + pasta * (0.85 + 0.06 * Math.sin(t * 3 + i)); c.head.rotation.set(-c.neckA + 0.05 * Math.sin(t * 2 + i), 0, 0); c.tail.rotation.z = 0.35 * Math.sin(t * 5 + i * 2); };
 const vuela = (i, x, y, z, ry, t, sc = 1) => { const g = GZ[i]; g.root.visible = true; g.root.scale.setScalar(sc); g.root.position.set(x, y, z); g.root.rotation.set(-0.08, ry, 0.08 * Math.sin(t * 2 + i)); g.pose({ fly: 1, ph: t * 11 + i * 1.7 }); };
 const orilla = (x, z, m = 6.4) => { const s = x < RIO.curve.getPointAt(0.5).x ? -1 : 1; let k = 0; while (dist(x, z) < m && k++ < 40) x += (x < 0 ? -1 : 1) * 0.5; return [x, z]; };
@@ -49,6 +72,81 @@ const cams = {
       [[-0.3, -6.4], [0.5, -7.3], [-1.3, -7.8], [1.2, -8.6], [-0.6, -9.4], [0.2, -10.6], [-2.1, -9.0]].forEach(([x, z], i) => { const q = Math.max(0, t - 7.72 - i * 0.07); if (q <= 0) { const g = GZ[i]; g.root.visible = true; g.root.scale.setScalar(1.2); g.root.position.set(x, 0.02, z); g.root.rotation.set(0, 0.5 + i, 0); g.pose({}); } else vuela(i, x + (i % 2 ? 0.9 : -0.7) * q, 0.75 + 1.7 * q + q * q * 0.8, z + 1.3 * q, 0.2 * (i % 2 ? 1 : -1), t, 1.2); });
       fill.position.set(0.5, 2, -2.5); fill.intensity = 16; },
     cam: (u) => look(L3([1.0, 0.85, -1.0], [0.6, 1.0, -1.9], u), L3([-0.3, 1.45, -9], [-0.3, 2.0, -9], u), 46, 0.0, { hand: 0.02 }) },
+  // silueta altísima contra el sol
+  s09: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(B.x, 0, B.z - 18)); AMB.hemi.intensity = 0.32; SOL.scale.setScalar(2.1); at(SI, 1.95 + 0.6 * (1 - 2 * u), -19, -1.25); SI.hombro(true); SI.cara(0); SI.pose(P.silbonWalk(t * 3.4, 1)); [[-3.6, -23], [-5.0, -25]].forEach(([x, z], i) => { vaca(i, B.x + x, B.z + z, 0.8 - i, t, 0.2, 0.7); }); },
+    cam: (u) => BL([-0.3, 1.0, 3.2], [lerp(1.85, 1.75, u), lerp(2.2, 2.1, u), -19], lerp(17.5, 14.5, u), 0.0, { hand: 0.012 }) },
+  // el llanero y el ganado retroceden
+  s10: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(B.x, 0, B.z)); const q = t - 10.47; at(LL, 0.05, -0.2 - q * 0.75, 0.12); LL.pose(mix(walkPose(-q * 9, 0.8), { ...scaredPose(1), headZ: 0.02 * Math.sin(t * 50) }, 0.75)); LL.face(P.SUSTO); [[-1.9, -3.4, -2.2], [1.8, -4.2, 2.3], [-0.3, -7, 2.8]].forEach(([x, z, r], i) => { const c = CE[i]; at(c, x + Math.sin(r) * q * 2.4, z + Math.cos(r) * q * 2.4, r); c.neck.rotation.x = c.neckA - 0.25; c.head.rotation.x = -c.neckA + 0.3; c.correr(t * 12 + i, 0.8); }); fill.position.set(B.x + 1.2, 2, B.z + 3); fill.intensity = 7; },
+    cam: (u) => BL([-0.35, 1.25, lerp(3.4, 3.0, u)], [0, 1.18, -0.6], 44, 0.004, { hand: 0.025 }) },
+  // el Silbón, CARA NORMAL
+  s11: { char: true, update(u, t) { noche(t, { md: V(0.16, 0.36, -1), mk: 2.4, f: [1.4, 3.2, 3], fi: 9 }); const k = ease(t, 11.75, 12.1); at(SI, 0.02, 0, 0.12); SI.hombro(true); SI.cara(0, { gl: k }); SI.pose({ ...P.S_CARGA, lean: 0.12, headX: lerp(0.5, 0.05, k), headZ: 0.05 * Math.sin(t * 2.4), armL: [0.1, 0.08, 0.25, 0], side: 0.02 * Math.sin(t * 2) }); rim.position.set(B.x - 1.6, 4.2, B.z - 1.8); rim.intensity = 10; },
+    cam: (u) => BL([0.12, 2.35, lerp(4.5, 3.95, u)], [-0.02, lerp(2.72, 2.8, u), 0.1], 42, 0.004, { hand: 0.012 }) },
+  // un venado entre el pasto
+  s16: { char: true, update(u, t) { AMB.set('alba'); AMB.aim(V(B.x, 0, B.z - 2)); const k = back(t, 18.2, 18.42); at(VE, 0.12, -1.6, 0.75); VE.neck.rotation.x = lerp(1.75, VE.neckA - 0.12, k); VE.head.rotation.set(lerp(-0.6, -VE.neckA + 0.1, k), 0.35 * k, 0.1 * k); VE.tail.rotation.x = 0.5 + 0.5 * k * Math.abs(Math.sin(t * 20)); fill.position.set(B.x + 1.5, 1.8, B.z + 1.5); fill.intensity = 8; },
+    cam: (u) => BL([-0.1, 0.95, lerp(1.9, 1.5, u)], [0.36, 0.95, -1.5], 42, 0.006, { hand: 0.015 }) },
+  // el padre sale con su escopeta al amanecer (cañón siempre hacia arriba)
+  s17: { char: true, update(u, t) { AMB.set('alba'); AMB.aim(V(B.x, 0, B.z - 2)); const q = t - 18.93; at(PA, -0.55 + 1.0 * q, -1.2 + 0.25 * q, 1.2); PA.pose({ ...walkPose(q * 8, 1), armR: [0.55, 0.12, 1.75, 0] }); PA.face({ brow: 'angry', mouth: 'flat', look: [0.1, 0], blink: 0 }); aguanta(ES, PA, -1, -1.25, 1.2); fill.position.set(B.x + 1.6, 1.8, B.z + 2.4); fill.intensity = 9; [[-0.8, 3.4, -9], [0.5, 3.9, -10], [1.5, 3.2, -11]].forEach(([x, y, z], i) => vuela(i, B.x + x + q, y, B.z + z, 1.4, t, 1.1)); },
+    cam: (u) => BL([lerp(-0.1, 0.35, u), 1.2, 2.5], [lerp(-0.35, 0.3, u), 1.16, -1.2], 44, 0.004, { hand: 0.02 }) },
+  // vuelve al atardecer, cansado
+  s18: { char: true, update(u, t) { AMB.set('tarde'); SOL.scale.setScalar(1.5); AMB.aim(V(B.x, 0, B.z - 2)); const q = t - 19.93; at(PA, 0.02, -2.2 + q * 0.95, 0.06); PA.pose({ ...walkPose(q * 5.6, 0.75), lean: 0.2, headX: 0.24, headZ: 0.09, armR: [0.35, 0.4, 1.7, 0], armL: [0.05 + 0.1 * Math.sin(q * 5), 0.1, 0.1, 0] }); PA.face({ brow: 'worried', mouth: 'frown', look: [0, -0.25], lid: 0.3, blink: 0.25 }); aguanta(ES, PA, -1, -1.05, -1.5); fill.position.set(B.x + 1.0, 1.7, B.z + 3); fill.intensity = 7; },
+    cam: (u) => BL([-0.5, 0.95, 2.4], [-0.02, 1.14, -1.4], 43, 0.004, { hand: 0.02 }) },
+  // grito lejano: los pájaros salen volando del morichal
+  s22: { update(u, t) { AMB.set('tarde'); SOL.scale.setScalar(1.7); AMB.aim(V(B.x, 0, B.z - 20)); BAN.group.visible = true; BAN.group.position.set(B.x + 0.6, -0.6, B.z - 12); BAN.group.scale.setScalar(2.1); BAN.update(t, 24.3); [0, 1, 2, 3].forEach(i => { const q = Math.max(0, t - 24.32 - i * 0.05); vuela(i, B.x + [-1.2, 0.9, -0.2, 1.7][i] * (1 + q), 1.6 + q * 3.4, B.z - 8 + q * 3.2, [-0.3, 0.3, 0, 0.5][i], t, 1.4); }); fill.position.set(B.x, 2, B.z - 3); fill.intensity = 10; },
+    cam: (u) => BL([0, 1.1, -0.4 + 1.2 * u], [0.3, lerp(4.0, 4.9, u), -13], 56, 0.0, { hand: 0.03, roll: lerp(-0.04, 0.05, u) }) },
+  // los perros corren ladrando hacia la cámara
+  s33: { char: true, update(u, t) { noche(t, { md: V(0.12, 0.3, -1), mk: 2, f: [0.8, 1.4, 4.2], fi: 7, col: 0xffd8b0, nb: 0.14 }); const w = 0.12 * Math.sin(t * 7); perroCorre(0, -0.1 + w * 0.5, 1.45 + w, 0.05, t); perroCorre(3, 0.62, 0.55 - w, -0.06, t); perroCorre(1, -0.72, 0.2 + w, 0.1, t); perroCorre(2, 0.2, -1.0, 0, t); BAN.group.visible = false; rim.position.set(B.x - 1.5, 2, B.z - 2.5); rim.intensity = 12; },
+    cam: (u, t) => BL([0.12, 0.5 + 0.03 * Math.sin(t * 24), 3.55], [0.02, 0.66, 0.6], 43, 0.004, { hand: 0.045 }) },
+  // el Silbón huye
+  s34: { char: true, update(u, t) { noche(t, { md: V(-0.05, 0.2, -1), mk: 4.2, f: [0.6, 2.6, 3], fi: 5, nb: 0.16 }); const x = (t - 37.03) * 6.5 - 2.2; at(SI, x, -3.2, 1.3); SI.hombro(true); SI.sack.root.rotation.z = 0.12 + 0.14 * Math.sin(t * 13); SI.cara(0); SI.pose(silbonCorre(t * 13)); },
+    cam: (u, t) => { const x = (t - 37.03) * 6.5 - 2.2; return BL([x + 0.9, 1.5, 2.6], [x + 0.25, 1.75, -3.2], 43, 0.0, { hand: 0.05, roll: -0.05 }); } },
+  // los perros detrás de él
+  s35: { char: true, update(u, t) { noche(t, { md: V(-0.12, 0.42, -1), mk: 2, f: [1.2, 2.4, 3.6], fi: 7, nb: 0.14 }); at(SI, 0.05 + 0.15 * Math.sin(t * 5), -0.6, 0.06); SI.hombro(true); SI.sack.root.rotation.z = 0.12 + 0.14 * Math.sin(t * 13); SI.cara(0); SI.pose({ ...silbonCorre(t * 13), headY: 0.35 * Math.sin((t - 37.7) * 5) }); perroCorre(0, -0.8, -1.0 + 0.6 * u, 0.12, t); perroCorre(1, 0.82, -1.3 + 0.7 * u, -0.1, t); perroCorre(3, -0.45, -2.4, 0, t); perroCorre(2, 0.5, -2.7, 0, t); rim.position.set(B.x + 1.5, 3, B.z - 3); rim.intensity = 10; },
+    cam: (u, t) => BL([-0.15, 0.62 + 0.03 * Math.sin(t * 25), lerp(3.9, 3.5, u)], [0.0, 1.5, -0.9], 50, 0.0, { hand: 0.05, roll: 0.05 }) },
+  // camina con la luna detrás
+  s36: { char: true, update(u, t) { noche(t, { md: V(0.0, 0.2, -1), mk: 7.5, f: [2.5, 2.4, -1], fi: 2.4, nb: 0.07 }); AMB.hemi.intensity = 0.7; camina(t, lerp(-1.15, 1.0, u), -5, 1.25, 0, {}, 3.6); },
+    cam: (u) => BL([lerp(-0.15, 0.15, u), 0.75, 2.6], [lerp(-0.25, 0.1, u), lerp(2.0, 1.95, u), -5], 36, 0.0, { hand: 0.015 }) },
+  // entre niebla y luciérnagas
+  s37: { char: true, update(u, t) { noche(t, { md: V(-0.22, 0.42, -1), mk: 2.2, f: [1.5, 2.8, 2.6], fi: 5, nb: 0.3 }); camina(t, 0.08, -2.6 + (t - 40.17) * 1.5, 0.08, 0); },
+    cam: (u) => BL([-0.6, 0.8, 2.9], [0.0, 1.85, -2.0], 45, 0.0, { hand: 0.02 }) },
+  // frunce la boca y silba
+  s38: { char: true, update(u, t) { noche(t, { md: V(-0.9, 0.42, -1), mk: 3, f: [1.8, 3.0, 2.4], fi: 5, nb: 0.12 }); const k = ease(t, 40.95, 41.2); at(SI, 0, 0, 0.35); SI.hombro(true); SI.cara(0, { gl: 1, whistle: k, blink: blinkAt(t, 1) }); SI.lips.visible = true; SI.lips.scale.set(0.8 + 0.2 * k, 0.8 + 0.2 * k, 0.6 + 1.1 * k); SI.pose({ ...P.S_CARGA, lean: 0.1, headX: -0.12 * k, headZ: 0.07 * Math.sin(t * 3), armL: [0.1, 0.1, 0.2, 0] }); verde.position.set(B.x + 1.3, 2.6, B.z + 1.3); verde.intensity = 0.9; rim.position.set(B.x - 1.2, 3.6, B.z - 1.6); rim.intensity = 8; },
+    cam: (u) => BL([lerp(0.2, 0.1, u), 2.72, lerp(4.0, 3.5, u)], [0.05, 2.84, 0.0], 40, 0.006, { hand: 0.012 }) },
+  // DO: pies descalzos
+  s39: { update(u, t) { noche(t, { md: V(0.1, 0.2, -1), mk: 3, f: [0.9, 1.2, 1.6], fi: 5, nb: 0.12 }); camina(t, 0.1, -1.0 + (t - 41.97) * 1.4, 0.15, 0, {}, 4.4); },
+    cam: (u) => BL([-0.55, 0.32, 1.9], [0.06, 0.42, -0.6], 42, 0.005, { hand: 0.012, roll: 0.05 }) },
+  // RE: de espaldas frente a la luna
+  s40: { char: true, update(u, t) { noche(t, { md: V(0.06, 0.3, -1), mk: 6, f: [-1.5, 3, 2.5], fi: 4, nb: 0.2 }); camina(t, 0.1, -1.2 - (t - 42.77) * 1.4, Math.PI + 0.1, 0); },
+    cam: (u) => BL([-0.1, 1.7, 3.3], [0.05, 2.3, -1.4], 46, 0.0, { hand: 0.015, roll: -0.05 }) },
+  // MI: el ganado levanta la cabeza
+  s41: { char: true, update(u, t) { noche(t, { md: V(0.2, 0.2, -1), mk: 3, f: [0.6, 1.8, 3], fi: 9, nb: 0.16 }); const k = back(t, 43.45, 43.62); [[-0.42, -1.6, 0.35], [0.95, -2.8, -0.3], [-1.9, -4, 0.5]].forEach(([x, z, r], i) => { const c = CE[(i + 2) % 3]; at(c, x, z, r); c.walk(0, 0); c.neck.rotation.x = lerp(c.neckA + 0.75, c.neckA - 0.35, k); c.head.rotation.set(-c.neckA + 0.35 * k, 0.25 * k * (i % 2 ? -1 : 1), 0.12 * k); }); },
+    cam: (u) => BL([0.1, 1.0, lerp(2.1, 1.7, u)], [0.05, 1.12, -1.6], 44, 0.004, { hand: 0.015 }) },
+  // FA: los huesos chocan en el saco
+  s42: { update(u, t) { noche(t, { md: V(0.3, 0.35, -1), mk: 3, f: [-1.0, 3.2, -2.6], fi: 6, nb: 0 }); at(SI, 0, 0, Math.PI + 0.35); SI.hombro(true); SI.cara(0); SI.pose(P.silbonWalk(t * 5, 0.9)); SI.sack.root.rotation.set(0.12, 0.4, 0.12 + 0.12 * Math.sin(t * 15)); SI.sack.bones.forEach((h, i) => { h.position.y = 0.78 + (i % 2) * 0.05 + 0.07 * Math.abs(Math.sin(t * 17 + i * 1.8)); h.rotation.z = -Math.cos(i * 1.7) * 0.45 + 0.35 * Math.sin(t * 19 + i * 2); }); fill.position.set(B.x + 0.9, 3.2, B.z + 2.4); },
+    cam: (u) => BL([0.5, 2.7, lerp(4.0, 3.7, u)], [0.08, 2.55, 0.2], 41, 0.006, { hand: 0.02, roll: 0.06 }) },
+  // LA: las garzas huyen frente a la luna
+  s44: { update(u, t) { noche(t, { md: V(0.0, 0.42, -1), mk: 7, f: [0, 3, -2], fi: 1.5, nb: 0 }); const q = t - 45.45; [[-0.9, -7], [0.3, -6.4], [1.2, -7.4], [-0.1, -8.4], [-1.7, -8.8], [0.9, -9]].forEach(([x, z], i) => vuela(i, B.x + x + q * 1.6, 2.4 + (i % 3) * 0.55 + q * 2.4, B.z + z + q, 0.8, t, 1.5)); },
+    cam: (u) => BL([0, 1.0, 0], [0.1, 3.7, -8], 48, 0.0, { hand: 0.02, roll: 0.05 }) },
+  // SI: TENEBROSO silbando
+  s45: { char: true, update(u, t) { noche(t, { md: V(0.35, 0.5, -1), mk: 2.4, f: [-1.6, 3.4, 3], fi: 3, nb: 0.1 }); at(SI, 0, 0, 0.05); SI.hombro(true); SI.cara(1, { open: 0.7 + 0.3 * Math.sin(t * 20) }); SI.pose({ ...P.S_CARGA, lean: 0.3, headX: 0.04, headZ: 0.1 }); verde.position.set(B.x + 0.2, 2.1, B.z + 1.3); verde.intensity = 3; },
+    cam: (u) => BL([-0.05, 2.4, lerp(3.9, 3.3, u)], [-0.04, 2.74, 0.3], 42, 0.004, { hand: 0.03, roll: -0.05 }) },
+  // un llanero camina de noche con su linterna
+  s46: { char: true, update(u, t) { noche(t, { md: V(0.28, 0.4, -1), mk: 2.4, f: [1.3, 1.9, 2.8], fi: 6, nb: 0.3 }); const q = t - 46.43; at(LL, 0, -2.4 + q * 1.15, 0.05); LL.pose({ ...walkPose(q * 6.4, 0.9), headY: 0.35 * Math.sin(q * 2.6), armR: [1.05, 0.12, 0.35, 0] }); LL.face({ brow: 'worried', mouth: 'flat', look: [0.6 * Math.sin(q * 2.6), 0], blink: blinkAt(t, 2) }); aguanta(LI, LL, -1, 0.16, -0.25 + 0.4 * Math.sin(q * 2.6)); },
+    cam: (u) => BL([0.5, 1.1, 3.3], [0.0, 1.14, -0.6], 42, 0.002, { hand: 0.02 }) },
+  // ¡silbido fuerte!
+  s47: { char: true, update(u, t) { noche(t, { md: V(0.28, 0.4, -1), mk: 2.4, f: [1.0, 1.8, 2.8], fi: 6, nb: 0.25 }); const k = back(t, 48.2, 48.36); at(LL, 0, 0, -0.1); LL.pose({ lean: -0.08 * k, headY: 0.5 * Math.sin((t - 48.2) * 8) * k, headZ: 0.03 * Math.sin(t * 50), bob: -0.08 * k, armL: [0.55 * k, 0.75 * k, 2.3 * k, -0.7 * k], armR: [0.55 * k, 0.75 * k, 2.3 * k, -0.7 * k], legL: [0.25 * k, 0.1, 0.4 * k], legR: [0.2 * k, 0.1, 0.35 * k] }); LL.face({ ...P.SUSTO, look: [0.6 * Math.sin((t - 48.2) * 8), 0.1] }); LI.root.visible = true; const q = Math.max(0, t - 48.25); LI.root.position.set(B.x - 0.5, Math.max(0.04, 0.8 - 6 * q * q), B.z + 0.3); LI.root.rotation.set(0, 2.2 + Math.min(q, 0.4) * 3, 0); },
+    cam: (u) => BL([0.12, 1.3, lerp(2.7, 2.25, u)], [0, 1.27, 0], 43, 0.004, { hand: 0.03 }) },
+  // ...pero está lejos, en el horizonte
+  s48: { char: true, update(u, t) { noche(t, { md: V(0.115, 0.05, -1), mk: 4.6, f: [-0.9, 2.2, 2.6], fi: 5, nb: 0.07 }); at(SI, 1.9, -15, -0.1); SI.hombro(true); SI.cara(0); SI.pose({ ...P.S_CARGA, lean: 0.08, headZ: 0.1 * Math.sin(t * 3), armL: [0.1, 0.1, 0.2, 0] }); at(LL, -0.42, -0.1, Math.PI - 0.45); LL.pose({ ...idlePose(t), lean: 0.1, armL: [0.9, 0.35, 2.0, 0], armR: [0.2, 0.2, 0.4, 0], headZ: 0.04 }); LL.face(P.MIEDO); },
+    cam: (u) => BL([-0.15, 1.6, lerp(3.1, 2.8, u)], [0.62, 1.75, -10], lerp(37, 33, u), 0.001, { hand: 0.012 }) },
+  // silbido débil: respira tranquilo; detrás aparecen dos ojos
+  s49: { char: true, update(u, t) { noche(t, { md: V(-0.42, 0.45, -1), mk: 2.4, f: [1.2, 1.9, 2.6], fi: 6.5, nb: 0.3 }); at(LL, 0.12, 0.2, 0.05); const w = ease(t, 50.4, 50.65) * (1 - ease(t, 51.05, 51.3)); LL.pose({ ...idlePose(t), bob: -0.02 * Math.sin((t - 50.1) * 5), headX: -0.05, armL: [1.0 * w, 0.4 * w + 0.12, 2.25 * w, -0.2 * w] }); LL.face({ brow: 'neutral', mouth: t < 51.1 ? 'smile' : 'flat', look: [0.1, 0], blink: t > 50.3 && t < 50.9 ? 1 : 0, lid: 0 }); const k = ease(t, 50.55, 51.4); at(SI, -0.62, lerp(-4.4, -2.0, k), 0.18); SI.hombro(true); SI.cara(0, { gl: ease(t, 50.7, 51.1) }); SI.pose({ ...P.S_CARGA, bob: -0.35, lean: 0.35, headX: 0.12, headZ: 0.1, legL: [0.75, 0.05, 1.25], legR: [0.75, 0.05, 1.25], armL: [0.3, 0.1, 0.4, 0] }); rim.position.set(B.x - 1.8, 3.6, B.z - 4.2); rim.intensity = 5 * k; },
+    cam: (u) => BL([0.35, 1.45, lerp(3.35, 3.05, u)], [-0.08, 1.52, 0], 45, 0.005, { hand: 0.012 }) },
+  // voltea despacio
+  s50: { char: true, update(u, t) { noche(t, { md: V(-0.42, 0.45, -1), mk: 2.4, f: [1.0, 1.7, 2.2], fi: 6, nb: 0.2 }); at(LL, 0, 0, 0.1); const k = ease(t, 51.55, 51.9); LL.pose({ headY: -0.85 * k, turn: -0.15 * k, headZ: 0.02 * Math.sin(t * 60), armL: [0.4, 0.2, 1.4, 0], armR: [0.4, 0.2, 1.4, 0] }); LL.face({ ...P.MIEDO, look: [-0.8 * ease(t, 51.5, 51.65), 0.15] }); },
+    cam: (u) => BL([0.08, 1.5, lerp(1.95, 1.7, u)], [0.0, 1.52, 0], 44, 0.008, { hand: 0.01 }) },
+  // ¡TENEBROSO junto a él!
+  s51: { char: true, update(u, t) { noche(t, { md: V(0.5, 0.45, -1), mk: 2.4, f: [1.4, 1.8, 2.6], fi: 5, nb: 0.15 }); const k = back(t, 51.93, 52.08), s = 0.02 * Math.sin(t * 60); at(LL, 0.46, 0.1, -0.35); LL.pose({ lean: -0.22 * k, side: -0.1 * k, headY: -0.3, headZ: s, bob: -0.04, armL: [0.9, 0.5, 2.2, -0.2], armR: [0.9, 0.5, 2.2, -0.2] }); LL.face({ ...P.SUSTO, look: [-0.6, 0.2] }); at(SI, -0.4, -0.75, 0.3); SI.cara(1, { open: 0.8 + 0.2 * Math.sin(t * 24) }); SI.pose({ bob: -0.92, lean: lerp(0.3, 0.52, k), headX: 0.0, headY: 0.25, headZ: 0.16 + s * 0.5, legL: [1.25, 0.12, 2.1], legR: [1.25, 0.12, 2.1], armL: [0.9, 0.35, 1.2, 0], armR: [0.6, 0.35, 1.5, 0] }); SI.hands[1].curl(0.2 + 0.4 * Math.sin(t * 12)); SI.hands[-1].curl(0.5); verde.position.set(B.x - 0.3, 1.1, B.z + 1.1); verde.intensity = 3; },
+    cam: (u) => BL([0.02, 1.5, lerp(3.75, 3.4, u)], [0.02, 1.6, 0], 45, 0.003, { hand: 0.03 }) },
 };
 run(ctx, cams, () => { hideAll(); });
 </script>
