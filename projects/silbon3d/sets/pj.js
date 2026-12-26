@@ -213,9 +213,9 @@ export const JOVEN = 0xff8c2e;
 export const joven = () => { const g = gomita({ color: JOVEN, shoe: 0x8a5a30, finger: true, outfit: { shirt: 0xf6eedc, sleeve: 0xf6eedc, pants: 0x4a6a96, torsoW: 0.33, paliacate: true } });
   pantRoll(g, JOVEN, 0x5c7ca8); sombreroLlanero(g, 0xe0c07c, 0x8a2a1c, 0.43);
   const s0 = g.setSkin; g.setSkin = (c, e) => { s0(c, e); g.shinMat.color.set(c); g.shinMat.emissive.set(c); }; return g; };
-export const JOVEN_CAPRICHO = { brow: 'angry', mouth: 'frown', look: [0, 0] };
-export const JOVEN_EXIGE = { brow: 'angry', mouth: 'open', look: [0.2, 0] };
-export const JOVEN_FURIA = { brow: 'evil', mouth: 'grit', pupil: 0.6, look: [0, 0] };
+export const JOVEN_CAPRICHO = { blink: 0, lid: 0, brow: 'angry', mouth: 'frown', look: [0, 0] };
+export const JOVEN_EXIGE = { blink: 0, lid: 0, brow: 'angry', mouth: 'open', look: [0.2, 0] };
+export const JOVEN_FURIA = { blink: 0, lid: 0, brow: 'evil', mouth: 'grit', pupil: 0.6, look: [0, 0] };
 // EL PADRE: gomita café, hombre mayor, sombrero
 export const padre = () => { const g = gomita({ color: 0x96603a, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0x5a8a86, sleeve: 0x5a8a86, pants: 0x5a4a38, belt: 0x3a2414, torsoW: 0.35 } });
   sombreroLlanero(g, 0x7a5432, 0x2a1a10, 0.45); g.face({ age: 0.6, mustacheCol: '#8a8078' }); return g; };
@@ -227,7 +227,7 @@ export const abuelo = () => { const g = gomita({ color: 0xe8a838, mustache: true
   for (const q of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V(0, 0.012, 0.006), V(q * 0.05, 0.02, 0.012), V(q * 0.1, -0.004, 0.0), V(q * 0.135, -0.05, -0.022)]); const tg = new THREE.TubeGeometry(c, 18, 0.024, 10); { const p = tg.attributes.position, o = V(0, 0, 0); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 11) / 18; c.getPointAt(u, o); const f = 0.55 + 0.75 * Math.sin(Math.min(1, u * 1.15 + 0.12) * Math.PI); p.setXYZ(i, o.x + (p.getX(i) - o.x) * f, o.y + (p.getY(i) - o.y) * f, o.z + (p.getZ(i) - o.z) * f); } tg.computeVertexNormals(); } mo.add(part(tg, wm, 0.007)); }
   const gold = new THREE.MeshStandardMaterial({ color: 0xd8a840, metalness: 0.9, roughness: 0.3 }); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), gold); b.position.set(0, 0.36 - i * 0.085, 0.107); g.torso.add(b); }
   return g; };
-export const ABUELO_FURIA = { brow: 'angry', mouth: 'flat', look: [0, 0] };
+export const ABUELO_FURIA = { blink: 0, brow: 'angry', mouth: 'flat', look: [0, 0] };
 // EL LLANERO de la noche: gomita azul verdosa con ruana
 export const llanero = () => { const g = gomita({ color: 0x3fb8a4, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xe8b84a, sleeve: 0xe8b84a, pants: 0x3a3a5a, belt: 0x3a2414, torsoW: 0.34 } });
   sombreroLlanero(g, 0xc89a5c, 0x3a2214, 0.44); return g; };
