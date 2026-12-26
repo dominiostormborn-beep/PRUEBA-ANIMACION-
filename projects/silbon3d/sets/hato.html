@@ -102,7 +102,7 @@ const cams = {
     cam: (u) => look(L3([0.2, 1.42, 7.3], [0.24, 1.4, 6.9], u), [0.2, 1.12, 2.3], 41, 0.004, { hand: 0.018 }) },
   // furia: la gomita cambia a rojo oscuro
   s20: { char: true, update(u, t) { AMB.set('tarde'); AMB.aim(V(9, 0, 2)); const k = ease(t, 22.5, 23.05); put(J, E[0], E[2], 0.05); J.setSkin(mezcla(P.JOVEN, 0x8a1610, k), 0.06 + 0.12 * k); const s = 0.014 * Math.sin(t * 62) * k; J.pose({ lean: 0.1 + 0.08 * k, headX: 0.1 * k, headZ: s, side: s * 0.6, armL: [0.5, 0.3, 1.9, 0.1], armR: [0.5, 0.3, 1.9, 0.1] }); J.face({ ...P.JOVEN_FURIA, pupil: lerp(0.85, 0.5, k) }); fill.position.set(E[0] - 0.6, 1.4, E[2] + 2.2); fill.color.set(0xffa070); fill.intensity = 3.5; },
-    cam: (u) => look([E[0] + lerp(0.35, 0.08, u), 1.5, E[2] + lerp(2.5, 1.75, u)], [E[0], 1.55, E[2]], 44, 0.01, { hand: 0.02, roll: lerp(0.05, -0.05, u) }) },
+    cam: (u) => look([E[0] + lerp(0.35, 0.08, u), 1.45, E[2] + lerp(2.75, 2.2, u)], [E[0] + 0.05, 1.36, E[2]], 44, 0.01, { hand: 0.02, roll: lerp(0.05, -0.05, u) }) },
   // avanza con los puños cerrados, contra el cielo rojo
   s21: { char: true, update(u, t) { AMB.set('rojo'); AMB.aim(V(9, 0, 2)); J.setSkin(0x8a1610, 0.16); const q = t - 23.53; put(J, E[0], E[2] - 1.2 + q * 1.7, 0); J.pose({ ...walkPose(q * 7.5, 1.15), lean: 0.22, headX: 0.0, armL: [0.3 + 0.2 * Math.sin(q * 7), 0.35, 1.5, 0], armR: [0.3 - 0.2 * Math.sin(q * 7), 0.35, 1.5, 0] }); J.face(P.JOVEN_FURIA); fill.position.set(E[0] + 1.2, 1.2, E[2] + 3); fill.color.set(0xff9060); fill.intensity = 4.5; },
     cam: (u) => look([E[0] - 0.45, 0.42, E[2] + 3.1], [E[0] - 0.02, 1.2, E[2] - 0.4], 46, 0.004, { hand: 0.02, roll: 0.06 }) },
