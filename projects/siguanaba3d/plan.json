@@ -1,0 +1,81 @@
+{
+ "fps": 30,
+ "duration": 63.724,
+ "shots": [
+  {
+   "id": "s01",
+   "set": "rio",
+   "t0": 0.0,
+   "t1": 1.4667,
+   "desc": "De espaldas en una piedra del río, luna enorme, el viento le mueve el cabello · LEYENDA DE CENTROAMÉRICA"
+  },
+  {
+   "id": "s02",
+   "set": "rio",
+   "t0": 1.4667,
+   "t1": 2.6333,
+   "desc": "Su mano peina el cabello larguísimo con un peine de madera"
+  },
+  {
+   "id": "s03",
+   "set": "rio",
+   "t0": 2.6333,
+   "t1": 3.4667,
+   "desc": "A ras del agua: de espaldas, empieza a voltear la cabeza"
+  },
+  {
+   "id": "s04",
+   "set": "rio",
+   "t0": 3.4667,
+   "t1": 4.3667,
+   "desc": "¡CARA DE CABALLO TENEBROSA! Se lanza a la cámara"
+  },
+  {
+   "id": "s05",
+   "set": "rio",
+   "t0": 4.3667,
+   "t1": 5.1667,
+   "desc": "Carcajada: hocico abierto, dientes y ojos rojos"
+  },
+  {
+   "id": "s06",
+   "set": "rio",
+   "t0": 5.1667,
+   "t1": 5.7,
+   "desc": "De espaldas otra vez, tranquila, como si nada"
+  },
+  {
+   "id": "s07",
+   "set": "aereo",
+   "t0": 5.7,
+   "t1": 6.5667,
+   "desc": "Toma aérea: un río entre montañas al atardecer"
+  },
+  {
+   "id": "s08",
+   "set": "aereo",
+   "t0": 6.5667,
+   "t1": 7.2333,
+   "desc": "A ras del agua entre las montañas; una bandada levanta vuelo"
+  },
+  {
+   "id": "s09",
+   "set": "rio",
+   "t0": 7.2333,
+   "t1": 8.4667,
+   "desc": "Cae la noche: la luna sale detrás de la ceiba y se encienden las luciérnagas"
+  }
+ ],
+ "marks": {
+  "espaldas": 0.12,
+  "hermosa": 1.66,
+  "pero": 3.32,
+  "nunca": 3.5,
+  "veas": 4.42,
+  "cara": 4.92,
+  "dicen": 5.54,
+  "noche": 7.8,
+  "voz_fin": 62.223673,
+  "fin": 63.724
+ }
+}

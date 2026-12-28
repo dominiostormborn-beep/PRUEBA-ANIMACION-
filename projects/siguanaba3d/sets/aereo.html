@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "aereo": un río que serpentea entre montañas y volcanes de Centroamérica al atardecer.
+import { THREE, rng, smooth, lerp, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { bandada } from './pj.js';
+import { V, niebla, noiseTex } from './selva.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+const ctx = await stage('siguanaba3d', 'aereo', { exposure: 1.08, bloom: [0.22, 0.45, 0.95], near: 0.1, far: 3000 });
+const { scene, plan } = ctx; const R = rng(9), T0 = Object.fromEntries(plan.shots.map(s => [s.id, s.t0]));
+const L3 = (a, b, k) => a.map((x, i) => lerp(x, b[i], k)); const look = (pos, tgt, fov, ex = {}) => ({ pos, tgt, fov, focus: 60, ap: 0, ...ex });
+const SUN = V(0.12, 0.075, -1).normalize(); const sky = skyDome([0x3a4a9a, 0xe07a72, 0xffb65a], SUN, 0xffc070); scene.add(sky); scene.environment = envFromSky(ctx.renderer, sky); scene.fog = new THREE.FogExp2(0xc87a86, 0.0017);
+const sun = new THREE.DirectionalLight(0xffb070, 2.6); sun.position.copy(SUN).multiplyScalar(200).add(V(-60, 60, 0)); scene.add(sun, new THREE.HemisphereLight(0xc0a8e0, 0x3a4a3a, 0.75)); const fill = new THREE.DirectionalLight(0x9a90ff, 0.5); fill.position.set(-0.4, 0.8, 1); scene.add(fill);
+const disc = new THREE.Mesh(new THREE.CircleGeometry(75, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.95, 0.42), fog: false })); disc.position.copy(SUN).multiplyScalar(1900); disc.lookAt(0, 0, 0); scene.add(disc);
+const cx = z => 26 * Math.sin(z * 0.017) + 11 * Math.sin(z * 0.041 + 1);
+const vn = (() => { const g = [...Array(4096)].map(() => R()); const at = (i, j) => g[((j & 63) << 6) | (i & 63)]; return (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); }; })();
+const fbm = (x, y) => vn(x, y) * 0.5 + vn(x * 2.1, y * 2.1) * 0.26 + vn(x * 4.3, y * 4.3) * 0.14 + vn(x * 8.7, y * 8.7) * 0.07;
+const VOL = [[-190, -620, 190, 210], [240, -760, 230, 250], [70, -980, 260, 230]];
+const H = (x, z) => { const d = Math.abs(x - cx(z)), w = 8.5 + 2.5 * Math.sin(z * 0.05); let h = lerp(-2.5, 0.8, smooth((d - w) / 4)); const r = 1 - Math.abs(fbm(x * 0.013 + 5, z * 0.013) * 2 - 1); h += smooth((d - w - 4) / 90) * (22 + 78 * r * r) + smooth((d - w) / 20) * fbm(x * 0.06, z * 0.06) * 7; for (const [a, b, q, hh] of VOL) { const e = Math.hypot(x - a, z - b) / q; if (e < 1) h = Math.max(h, hh * Math.min(0.86 + 0.03 * vn(x * 0.1, z * 0.1), Math.pow(1 - e, 1.9) * (0.9 + 0.35 * fbm(Math.atan2(x - a, z - b) * 4, e * 3)))); } return h; };
+{ const g = new THREE.PlaneGeometry(900, 1300, 360, 520), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = -p.getY(i) - 550; const h = H(x, z); p.setZ(i, h); const c = new THREE.Color(0x3f6a2c).lerp(new THREE.Color(0x284c30), smooth(h / 40)).lerp(new THREE.Color(0x6a5a78), smooth((h - 70) / 90)); if (h < 1.2) c.lerp(new THREE.Color(0xc8a878), smooth((1.2 - h) / 0.8)); c.multiplyScalar(0.8 + 0.4 * vn(x * 0.3, z * 0.3)); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.5 })); m.rotation.x = -Math.PI / 2; m.position.z = -550; scene.add(m); }
+// río: refleja el cielo dorado
+const nT = (() => { const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = Math.sin(y / S * 6.283 * 9 + Math.sin(x / S * 6.283 * 2) * 2), b = Math.sin(x / S * 6.283 * 5 + y / S * 6.283 * 7); const i = (y * S + x) * 4; const f = Math.sin(x / S * 6.283 * 3 - y / S * 6.283 * 4 + Math.sin(y / S * 6.283 * 3)); im.data[i] = 128 + (b + f) * 14; im.data[i + 1] = 128 + (a * 0.5 + f * 0.7 + b * 0.4) * 24; im.data[i + 2] = 250; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 58); return t; })();
+const wa = new THREE.Mesh(new THREE.PlaneGeometry(900, 1300), new THREE.MeshPhysicalMaterial({ color: 0xffd0a0, metalness: 0.9, roughness: 0.3, normalMap: nT, normalScale: new THREE.Vector2(0.12, 0.12), envMapIntensity: 0.85 })); wa.rotation.x = -Math.PI / 2; wa.position.set(0, -0.6, -550); scene.add(wa);
+// selva: miles de copas redondeadas
+{ const N = 24000, bl = []; for (const [x, y, z, r] of [[0, 0.35, 0, 0.72], [0.55, 0.05, 0.2, 0.55], [-0.5, 0.1, 0.3, 0.52], [0.05, 0, -0.6, 0.55], [-0.15, 0.75, 0.05, 0.42]]) { const b = new THREE.IcosahedronGeometry(r, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + 0.16 * Math.sin(q.getX(i) * 13 + q.getY(i) * 17 + q.getZ(i) * 11); q.setXYZ(i, x + q.getX(i) * k, y + q.getY(i) * k * 0.85, z + q.getZ(i) * k); } bl.push(b); } const g = mergeGeometries(bl); g.computeVertexNormals(); const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true, envMapIntensity: 0.4, map: noiseTex(8, '#c8d0b0', ['#7a8a5a', '#ffffff', '#5a6a44', '#e8f0c8'], [2, 2], 5000, 100) }), N), o = new THREE.Object3D(), c = new THREE.Color(); let j = 0, tries = 0; while (j < N && tries++ < 160000) { const z = 60 - Math.pow(R(), 1.5) * 560, s = R() < 0.5 ? -1 : 1, x = cx(z) + s * (9 + Math.pow(R(), 1.6) * 135), h = H(x, z); if (h < 1.4 || h > 95) continue; const q = 0.8 + R() * 1.5 + (z < -160 ? 0.8 : 0); o.position.set(x, h + q * 0.55, z); o.scale.set(q, q * (0.9 + R() * 0.7), q); o.rotation.y = R() * 6; o.updateMatrix(); im.setMatrixAt(j, o.matrix); im.setColorAt(j, c.setHSL(0.24 + R() * 0.1, 0.5 + R() * 0.14, 0.13 + R() * 0.15)); j++; } im.count = j; im.frustumCulled = false; scene.add(im); }
+const NI = niebla(scene, 34, [-70, 70, 2, 16, -420, -60], { col: [255, 214, 190], w: 70, h: 9, seed: 6 });
+const B = bandada(22, 5); B.group.scale.setScalar(5.5); scene.add(B.group);
+const C = {
+  s07: { cam: (u) => { const z = lerp(58, 14, u); return look([cx(z) * 0.55 - 6, lerp(52, 40, u), z], [cx(z - 120) * 0.6, lerp(6, 9, u), z - 120], 46, { roll: lerp(-0.09, 0.03, u), hand: 0.1 }); }, update() { B.group.visible = false; } },
+  s08: { cam: (u) => { const z = lerp(-96, -132, u); return look([cx(z) + 3, lerp(3.0, 4.6, u), z], [cx(z - 60) * 0.9, lerp(7.5, 11, u), z - 60], 54, { roll: lerp(0.1, -0.04, u), hand: 0.06 }); }, update(u, t) { B.group.visible = true; B.group.position.set(cx(-170) - 4, -9, -172); B.update(t, T0.s08 - 0.25); } },
+};
+run(ctx, C, (t) => { nT.offset.y = t * 0.12; NI.update(t, 0.2); });
+</script></body></html>

@@ -1715,6 +1715,60 @@ LIB.update(grito_lejano=grito_lejano, silbido_cerca=lambda: silbido_frase(("do",
            latigo_lejos=latigo_lejos, **{f"silbido_{n}": (lambda f=f: silbido(f)) for n, f in NOTAS_SILBIDO.items()})
 
 
+def relincho(d=1.5, f0=520.0, oscuro=True):
+    """Relincho de caballo: sube de golpe y cae temblando (trémolo de ~11 Hz) con soplo; oscuro = grave, áspero y con eco."""
+    t = _t(d)
+    k = np.clip(t / d, 0, 1)
+    f = f0 * (0.75 + 0.7 * np.minimum(1, t / 0.12)) * (1 - 0.62 * k ** 0.9)
+    f = f * (1 + (0.05 + 0.13 * k) * np.sin(2 * np.pi * (12.5 - 3.5 * k) * t))
+    v = _voz(f, d, [(500, 900, 0.8), (1100, 1700, 1.0), (2300, 3300, 0.55)], 0.45, 21)[: len(t)]
+    trem = 0.55 + 0.45 * np.sin(2 * np.pi * (12.5 - 3.5 * k) * t + 0.6)
+    y = v * (1 - 0.75 * k + 0.75 * k * trem) * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.25)
+    if oscuro:
+        g = _voz(f * 0.5, d, [(180, 420, 1.0), (600, 1000, 0.6)], 0.3, 22)[: len(t)] * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.25)
+        y = np.tanh(_norm(y, 1.0) * 1.3 + _norm(g, 1.0) * 1.1)
+    y = np.concatenate([y, np.zeros(int(SR * 1.3))])
+    e = int(SR * 0.27)
+    y[e:] += 0.32 * y[:-e]
+    return _norm(reverb(y, 2.0, 0.42), 0.8)
+
+
+def risa_caballo(n=7):
+    """Carcajada de la Siguanaba: «ja-ja-ja» grave mezclada con golpes de relincho y resoplido, con eco de monte."""
+    a = carcajada(n, 104.0)
+    y = np.zeros(len(a) + int(SR * 0.6))
+    y[: len(a)] += a
+    for i in range(n):
+        d = 0.17
+        t = _t(d)
+        f = (640 - 34 * i) * (1 - 0.35 * t / d) * (1 + 0.08 * np.sin(2 * np.pi * 24 * t))
+        b = _voz(f, d, [(1000, 1600, 1.0), (2200, 3200, 0.6)], 0.6, 30 + i)[: len(t)] * np.minimum(1, t / 0.015) * np.exp(-t / 0.09)
+        o = int(SR * (i * 0.225 + 0.015))
+        y[o:o + len(b)] += _norm(b, 0.42)
+    return _norm(reverb(y, 2.2, 0.38), 0.8)
+
+
+def noche_monte(d=8.0):
+    """Río y monte de Centroamérica de noche: corriente, grillos, ranas y viento en el bambú con cañas que se tocan."""
+    n = int(SR * d)
+    y = rio(d)[:n] * 0.7 + grillos(d)[:n] * 0.5 + ranas(d)[:n] * 0.45 + viento_carrizos(d)[:n] * 0.6
+    r = np.random.default_rng(44)
+    for _ in range(5):
+        i, tt = int(r.uniform(0.3, d - 0.6) * SR), _t(0.16)
+        c = np.sin(2 * np.pi * r.uniform(380, 620) * tt) * np.exp(-tt * 38) * r.uniform(0.05, 0.12)
+        y[i:i + len(c)] += c[: max(0, n - i)]
+    return _norm(y, 0.55)
+
+
+def rio_valle(d=8.0):
+    """Valle con río al atardecer: corriente, viento alto y pájaros lejanos."""
+    n = int(SR * d)
+    return _norm(rio(d)[:n] * 0.8 + wind(d)[:n] * 0.45 + pajaros(d)[:n] * 0.25, 0.55)
+
+
+LIB.update(relincho=relincho, risa_caballo=risa_caballo, noche_monte=noche_monte, rio_valle=rio_valle)
+AMBIENT |= {"noche_monte", "rio_valle"}
+
 
 def get(name):
     if name not in _cache:
