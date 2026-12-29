@@ -64,6 +64,363 @@
    "t0": 7.2333,
    "t1": 8.4667,
    "desc": "Cae la noche: la luna sale detrás de la ceiba y se encienden las luciérnagas"
+  },
+  {
+   "id": "s10",
+   "set": "rio",
+   "t0": 8.4667,
+   "t1": 9.6,
+   "desc": "Entre las rocas aparece ella, sola, de espaldas"
+  },
+  {
+   "id": "s11",
+   "set": "rio",
+   "t0": 9.6,
+   "t1": 11.0333,
+   "desc": "Primer plano: el peine baja por el cabello larguísimo"
+  },
+  {
+   "id": "s12",
+   "set": "rio",
+   "t0": 11.0333,
+   "t1": 11.8667,
+   "desc": "El viento le levanta la melena negra frente a la luna"
+  },
+  {
+   "id": "s13",
+   "set": "rio",
+   "t0": 11.8667,
+   "t1": 13.1667,
+   "desc": "El vestido blanco y su reflejo en el agua: por un instante el reflejo es otro"
+  },
+  {
+   "id": "s14",
+   "set": "rio",
+   "t0": 13.1667,
+   "t1": 14.8,
+   "desc": "De pie en la orilla, siempre de espaldas"
+  },
+  {
+   "id": "s15",
+   "set": "monte",
+   "t0": 14.8,
+   "t1": 16.1,
+   "desc": "Un hombre camina solo por la vereda, de noche"
+  },
+  {
+   "id": "s16",
+   "set": "monte",
+   "t0": 16.1,
+   "t1": 17.6333,
+   "desc": "Otro cruza un túnel de bambú y voltea hacia atrás"
+  },
+  {
+   "id": "s17",
+   "set": "monte",
+   "t0": 17.6333,
+   "t1": 19.2,
+   "desc": "Otro con un farol oye algo y se detiene"
+  },
+  {
+   "id": "s18",
+   "set": "monte",
+   "t0": 19.2,
+   "t1": 19.9333,
+   "desc": "Esconde la foto de su esposa en el bolsillo"
+  },
+  {
+   "id": "s19",
+   "set": "monte",
+   "t0": 19.9333,
+   "t1": 20.8667,
+   "desc": "Mira a los lados; detrás, lejos, algo blanco entre los árboles"
+  },
+  {
+   "id": "s20",
+   "set": "pueblo",
+   "t0": 20.8667,
+   "t1": 22.1,
+   "desc": "Sale de la fiesta del pueblo despidiéndose"
+  },
+  {
+   "id": "s21",
+   "set": "rio",
+   "t0": 22.1,
+   "t1": 23.2667,
+   "desc": "Camina tambaleándose por la orilla del río"
+  },
+  {
+   "id": "s22",
+   "set": "rio",
+   "t0": 23.2667,
+   "t1": 23.8667,
+   "desc": "Se detiene de golpe: la vio"
+  },
+  {
+   "id": "s23",
+   "set": "rio",
+   "t0": 23.8667,
+   "t1": 24.9333,
+   "desc": "Sobre su hombro: ella, de espaldas, en la piedra"
+  },
+  {
+   "id": "s24",
+   "set": "rio",
+   "t0": 24.9333,
+   "t1": 26.6333,
+   "desc": "Ella voltea apenas"
+  },
+  {
+   "id": "s25",
+   "set": "rio",
+   "t0": 26.6333,
+   "t1": 27.5667,
+   "desc": "Su perfil: los ojos entrecerrados y una sonrisa"
+  },
+  {
+   "id": "s26",
+   "set": "monte",
+   "t0": 27.5667,
+   "t1": 28.7667,
+   "desc": "Se levanta y camina hacia los árboles"
+  },
+  {
+   "id": "s27",
+   "set": "monte",
+   "t0": 28.7667,
+   "t1": 29.2667,
+   "desc": "Él, encantado, se quita el sombrero"
+  },
+  {
+   "id": "s28",
+   "set": "monte",
+   "t0": 29.2667,
+   "t1": 30.9333,
+   "desc": "Vereda iluminada por la luna: ella adelante, él detrás"
+  },
+  {
+   "id": "s29",
+   "set": "monte",
+   "t0": 30.9333,
+   "t1": 32.4,
+   "desc": "Las luces del pueblo se apagan detrás de él"
+  },
+  {
+   "id": "s30",
+   "set": "monte",
+   "t0": 32.4,
+   "t1": 33.9333,
+   "desc": "Casi en la oscuridad: sólo el vestido blanco brilla adelante"
+  },
+  {
+   "id": "s31",
+   "set": "monte",
+   "t0": 33.9333,
+   "t1": 35.3667,
+   "desc": "Ella se detiene, de espaldas"
+  },
+  {
+   "id": "s32",
+   "set": "monte",
+   "t0": 35.3667,
+   "t1": 36.0333,
+   "desc": "Él se detiene, sonriendo"
+  },
+  {
+   "id": "s33",
+   "set": "monte",
+   "t0": 36.0333,
+   "t1": 36.6,
+   "desc": "Ella empieza a darse la vuelta, muy despacio"
+  },
+  {
+   "id": "s34",
+   "set": "monte",
+   "t0": 36.6,
+   "t1": 36.9667,
+   "desc": "Silencio total: el cabello le cubre la cara"
+  },
+  {
+   "id": "s35",
+   "set": "monte",
+   "t0": 36.9667,
+   "t1": 38.1333,
+   "desc": "La cabeza agachada, en sombra: ese no es un rostro de mujer"
+  },
+  {
+   "id": "s36",
+   "set": "monte",
+   "t0": 38.1333,
+   "t1": 38.9667,
+   "desc": "A él se le borra la sonrisa"
+  },
+  {
+   "id": "s37",
+   "set": "monte",
+   "t0": 38.9667,
+   "t1": 39.7333,
+   "desc": "¡CARA DE CABALLO TENEBROSA!"
+  },
+  {
+   "id": "s38",
+   "set": "monte",
+   "t0": 39.7333,
+   "t1": 40.6333,
+   "desc": "La melena al viento, el hocico abierto"
+  },
+  {
+   "id": "s39",
+   "set": "monte",
+   "t0": 40.6333,
+   "t1": 41.5333,
+   "desc": "Primerísimo plano: los ojos rojos"
+  },
+  {
+   "id": "s40",
+   "set": "monte",
+   "t0": 41.5333,
+   "t1": 42.1667,
+   "desc": "La carcajada, desde abajo, con luz roja"
+  },
+  {
+   "id": "s41",
+   "set": "monte",
+   "t0": 42.1667,
+   "t1": 42.7667,
+   "desc": "Cara de horror del hombre: se le vuela el sombrero"
+  },
+  {
+   "id": "s42",
+   "set": "monte",
+   "t0": 42.7667,
+   "t1": 43.4333,
+   "desc": "Los pájaros salen volando del monte"
+  },
+  {
+   "id": "s43",
+   "set": "monte",
+   "t0": 43.4333,
+   "t1": 44.3333,
+   "desc": "El hombre corre; ella ríe detrás"
+  },
+  {
+   "id": "s44",
+   "set": "monte",
+   "t0": 44.3333,
+   "t1": 45.1333,
+   "desc": "Tropieza y cae"
+  },
+  {
+   "id": "s45",
+   "set": "pueblo",
+   "t0": 45.1333,
+   "t1": 45.8,
+   "desc": "Amanece en el pueblo: suenan las campanas; él, sentado en la plaza"
+  },
+  {
+   "id": "s46",
+   "set": "pueblo",
+   "t0": 45.8,
+   "t1": 46.7667,
+   "desc": "Mirada perdida y cabello revuelto"
+  },
+  {
+   "id": "s47",
+   "set": "pueblo",
+   "t0": 46.7667,
+   "t1": 47.8333,
+   "desc": "Las vecinas murmuran"
+  },
+  {
+   "id": "s48",
+   "set": "pueblo",
+   "t0": 47.8333,
+   "t1": 48.7,
+   "desc": "Un vecino lo señala; el niño se esconde"
+  },
+  {
+   "id": "s49",
+   "set": "pueblo",
+   "t0": 48.7,
+   "t1": 50.2667,
+   "desc": "La gente lo rodea · ASIGUANADOS"
+  },
+  {
+   "id": "s50",
+   "set": "mapa",
+   "t0": 50.2667,
+   "t1": 51.9667,
+   "desc": "Mapa: se encienden Guatemala y El Salvador"
+  },
+  {
+   "id": "s51",
+   "set": "mapa",
+   "t0": 51.9667,
+   "t1": 53.2667,
+   "desc": "Mapa: Honduras y el sur de México"
+  },
+  {
+   "id": "s52",
+   "set": "rio",
+   "t0": 53.2667,
+   "t1": 54.8,
+   "desc": "La Siguanaba, de espaldas, entre la niebla del río"
+  },
+  {
+   "id": "s53",
+   "set": "pueblo",
+   "t0": 54.8,
+   "t1": 55.8667,
+   "desc": "Puerta de la casa, de noche: la abuela detiene al joven"
+  },
+  {
+   "id": "s54",
+   "set": "pueblo",
+   "t0": 55.8667,
+   "t1": 56.9333,
+   "desc": "La abuela advierte con el dedo"
+  },
+  {
+   "id": "s55",
+   "set": "pueblo",
+   "t0": 56.9333,
+   "t1": 57.9667,
+   "desc": "El joven voltea hacia el río"
+  },
+  {
+   "id": "s56",
+   "set": "pueblo",
+   "t0": 57.9667,
+   "t1": 59.8,
+   "desc": "Al fondo, en el río, una mujer de blanco, de espaldas"
+  },
+  {
+   "id": "s57",
+   "set": "pueblo",
+   "t0": 59.8,
+   "t1": 60.8333,
+   "desc": "La abuela le dice que no"
+  },
+  {
+   "id": "s58",
+   "set": "rio",
+   "t0": 60.8333,
+   "t1": 61.6,
+   "desc": "De espaldas en el río; la cámara se acerca · ¿LA SEGUIRÍAS?"
+  },
+  {
+   "id": "s59",
+   "set": "rio",
+   "t0": 61.6,
+   "t1": 62.2333,
+   "desc": "¡Voltea de golpe: CARA DE CABALLO!"
+  },
+  {
+   "id": "s60",
+   "set": "rio",
+   "t0": 62.2333,
+   "t1": 63.7333,
+   "desc": "Otra vez de espaldas (empata con el cuadro 0) · SÍGUEME PARA MÁS LEYENDAS"
   }
  ],
  "marks": {
@@ -75,6 +432,21 @@
   "cara": 4.92,
   "dicen": 5.54,
   "noche": 7.8,
+  "retumba": 42.2,
+  "detuvo": 34.82,
+  "blanco": 12.32,
+  "cara_caballo": 39.62,
+  "volteo": 25.26,
+  "apenas": 25.78,
+  "rojos": 40.98,
+  "asig": 48.8,
+  "gua": 50.48,
+  "sal": 51.3,
+  "hon": 52.04,
+  "sur": 52.66,
+  "mex": 52.92,
+  "sigas": 59.88,
+  "seguirias": 61.18,
   "voz_fin": 62.223673,
   "fin": 63.724
  }

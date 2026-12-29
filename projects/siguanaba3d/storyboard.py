@@ -240,16 +240,87 @@ s = cam("s06", zoom=(1.03, 1.05))
 s = cam("s07", "fade", zoom=(1.0, 1.03))
 s = cam("s08", zoom=(1.0, 1.04)); s.sfx(0.05, "aleteo", -27)
 s = cam("s09", zoom=(1.0, 1.03))
+s = cam("s10", zoom=(1.0, 1.04))
+s = cam("s11", zoom=(1.0, 1.04)); s.sfx(0.15, "ropa", -29)
+s = cam("s12", zoom=(1.0, 1.04)); s.sfx(0.0, "swish", -29)
+s = cam("s13", zoom=(1.0, 1.02)); s.sfx(A("s13", MK["blanco"]), "golpe_grave", -23)          # el reflejo es otro
+s.cam.shake = [(MK["blanco"], MK["blanco"] + 0.32, 7)]
+s = cam("s14", zoom=(1.0, 1.04))
+# 3. LOS HOMBRES QUE ANDAN SOLOS ------------------------------------------------------------------------------
+s = cam("s15", "fade", zoom=(1.0, 1.02)); s.sfx(0.1, "pasos_hojas", -27)
+s = cam("s16", zoom=(1.0, 1.02)); s.sfx(0.0, "pasos_hojas", -27)
+s = cam("s17", zoom=(1.0, 1.0)); s.sfx(0.0, "grava", -31)
+s = cam("s18", zoom=(1.0, 1.0)); s.sfx(0.1, "ropa", -28)
+s = cam("s19", zoom=(1.0, 1.0)); s.sfx(0.0, "tension", -29)
+# 4. UNA NOCHE: música de fiesta que se va quedando atrás -----------------------------------------------------
+s = cam("s20", "fade", zoom=(1.0, 1.02)); s.sfx(0.0, "fiesta_lejos", -24)
+s = cam("s21", zoom=(1.0, 1.02)); s.sfx(0.1, "grava", -29)
+s = cam("s22", zoom=(1.0, 1.0))
+s = cam("s23", zoom=(1.0, 1.0))
+s = cam("s24", zoom=(1.0, 1.04)); s.sfx(A("s24", MK["volteo"]), "ropa", -30)
+s = cam("s25", zoom=(1.0, 1.04)); s.sfx(0.0, "tension", -29)
+s = cam("s26", zoom=(1.0, 1.03)); s.sfx(0.15, "pasos_hojas", -30)
+s = cam("s27", zoom=(1.0, 1.0))
+# 5. LA SIGUIÓ ------------------------------------------------------------------------------------------------
+s = cam("s28", zoom=(1.0, 1.0)); s.sfx(0.0, "pasos_hojas", -26)
+s = cam("s29", zoom=(1.0, 1.02)); s.sfx(0.0, "pasos_hojas", -27)
+s = cam("s30", zoom=(1.0, 1.03)); s.sfx(0.0, "latido_criatura", -24); s.sfx(0.85, "latido_criatura", -23)
+# 6. SE DETUVO: silencio total mientras se da la vuelta ---------------------------------------------------------
+s = cam("s31", zoom=(1.0, 1.03))
+s = cam("s32", zoom=(1.0, 1.0))
+s = cam("s33", zoom=(1.0, 1.02)); s.ambient = None
+s = cam("s34", zoom=(1.0, 1.02)); s.ambient = None
+# 7. LA REVELACIÓN --------------------------------------------------------------------------------------------
+s = cam("s35", zoom=(1.0, 1.04)); s.sfx(0.0, "tension", -25)
+s = cam("s36", zoom=(1.0, 1.0)); s.sfx(0.1, "latido_criatura", -22)
+s = cam("s37", zoom=(1.0, 1.02)); susto("s37", 0.0, -11); s.sfx(0.0, "relincho", -16)          # EL MOMENTO MÁS IMPACTANTE
+s.cam.shake = [(s.start, s.start + 0.76, 28)]; flash(s, 0.0, 0.13, col=0xFFFF4030, a0=0.45)
+s = cam("s38", zoom=(1.0, 1.03), shake=[(0.0, 0.9, 12)]); s.sfx(A("s38", MK["cara_caballo"]), "golpe_grave", -20)
+s = cam("s39", zoom=(1.0, 1.04), punch=[(A("s39", MK["rojos"]), 0.06)]); s.sfx(0.0, "golpe_grave", -21)
+s = cam("s40", zoom=(1.0, 1.03), shake=[(0.0, 0.63, 15)]); s.sfx(0.0, "risa_caballo", -18)
+s = cam("s41", zoom=(1.0, 1.0), shake=[(0.0, 0.6, 9)])
+s = cam("s42", zoom=(1.0, 1.03)); s.sfx(0.0, "aleteo", -22)
+s = cam("s43", zoom=(1.0, 1.02), shake=[(0.0, 0.9, 8)]); s.sfx(0.0, "pasos_hojas", -24)
+s = cam("s44", zoom=(1.0, 1.02), shake=[(0.44, 0.7, 14)]); s.sfx(0.44, "thud", -20); s.sfx(0.42, "pasos_hojas", -27)
+# 8. LOS ASIGUANADOS --------------------------------------------------------------------------------------------
+s = cam("s45", "fade", zoom=(1.0, 1.03)); s.sfx(0.05, "campana_iglesia", -23)
+s = cam("s46", zoom=(1.0, 1.03))
+s = cam("s47", zoom=(1.0, 1.02)); s.sfx(0.05, "murmullo", -27); s.sfx(0.2, "campana_iglesia", -27)
+s = cam("s48", zoom=(1.0, 1.0)); s.sfx(0.05, "ropa", -30)
+s = cam("s49", zoom=(1.0, 1.02), punch=[(A("s49", MK["asig"]), 0.05)]); s.sfx(A("s49", MK["asig"]), "golpe_grave", -22)
+big_text(s, max(0.0, A("s49", MK["asig"])), s.end - s.start + 9, ["ASIGUANADOS"], y=0.135, size=158, cols=[ROJO])
+# 9. EL MAPA Y LA ABUELA ----------------------------------------------------------------------------------------
+s = cam("s50", "fade", zoom=(1.0, 1.0)); s.sfx(A("s50", MK["gua"]), "golpe_grave", -26); s.sfx(A("s50", MK["sal"]), "golpe_grave", -26)
+s = cam("s51", zoom=(1.0, 1.0)); s.sfx(A("s51", MK["hon"]), "golpe_grave", -26); s.sfx(A("s51", MK["sur"]), "golpe_grave", -26)
+s = cam("s52", zoom=(1.0, 1.04)); s.sfx(A("s52", 54.04), "relincho", -29)
+s = cam("s53", "fade", zoom=(1.0, 1.02)); s.sfx(0.25, "ropa", -29)
+s = cam("s54", zoom=(1.0, 1.03))
+s = cam("s55", zoom=(1.0, 1.02)); s.sfx(0.1, "ropa", -30)
+s = cam("s56", zoom=(1.0, 1.02)); s.sfx(0.2, "tension", -28)
+s = cam("s57", zoom=(1.0, 1.02)); s.sfx(A("s57", MK["sigas"]), "golpe_grave", -25)
+# 10. PREGUNTA Y CIERRE DEL CANAL ---------------------------------------------------------------------------------
+s = cam("s58", zoom=(1.0, 1.0)); s.sfx(0.0, "tension", -28)
+big_text(s, 0.05, s.end - s.start + 9, ["¿LA SEGUIRÍAS?"], y=0.105, size=142, cols=[AMARILLO])
+s = cam("s59", zoom=(1.0, 1.02)); susto("s59", 0.08, -12); s.sfx(0.06, "relincho", -18)
+s.cam.shake = [(s.start + 0.08, s.start + 0.63, 22)]; flash(s, 0.07, 0.12, col=0xFFFF4030, a0=0.4)
+s = cam("s60", zoom=(1.02, 1.02))
+logo = os.path.join(HERE, "logo_canal.png")
+assert not os.path.exists(logo), "hay logo_canal.png: colocarlo en el cierre"
+big_text(s, 0.0, s.end - s.start + 9, ["SÍGUEME PARA", "MÁS LEYENDAS"], y=0.105, size=140, cols=[BLANCO, ROJO])
 
+# ambiente del pueblo: al amanecer no hay grillos, sólo la brisa del valle
+for _id in ["s45", "s46", "s47", "s48", "s49"]:
+    S[_id].ambient = "rio_valle"
+SIN_ZOOM = {"s17", "s18", "s19", "s22", "s23", "s27", "s28", "s32", "s36", "s41", "s48", "s50", "s51", "s60"}      # sombreros y rótulos completos: sin acercamiento
 # margen para el temblor: con sacudida el encuadre nunca enseña el borde del cuadro (línea negra)
 for _s in v.shots:
     if _s.cam.shake:
-        _s.cam.zoom = tuple(z + 0.03 for z in _s.cam.zoom)
+        _s.cam.zoom = tuple(z + (0.015 if max(q[2] for q in _s.cam.shake) < 10 else 0.03) for z in _s.cam.zoom)
 # acercamientos rápidos de cámara en las palabras clave (nada en las tomas que ya traen golpe propio)
 for _wd in v.words:
     if _wd["w"].lower() in ROJAS + AMARILLAS:
         _s = next((x for x in v.shots if x.start <= _wd["start"] < x.end), None)
-        if _s is not None and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
+        if _s is not None and _s not in [S[k] for k in SIN_ZOOM] and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
             _s.cam.punch.append((_wd["start"], 0.07))
 
 if __name__ == "__main__":

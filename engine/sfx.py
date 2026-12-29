@@ -1884,6 +1884,33 @@ def write_wav(path, y):
                    input=pcm, check=True)
 
 
+def fiesta_lejos(d=3.4):
+    """Música de fiesta de pueblo que se va quedando atrás: cada vez más apagada hasta desaparecer."""
+    y = mariachi_lejos(8.0)[: int(SR * d)]
+    k = np.linspace(0, 1, len(y))
+    y = y * (1 - k) + _lp_fast(y, 500) * k
+    return _norm(y * np.minimum(1, k * d / 0.15) * (1 - k) ** 1.3, 0.5)
+
+
+def pasos_hojas(n=4, gap=0.44, seed=6):
+    """Pasos sobre hojas secas: crujidos cortos de hojas en cada pisada."""
+    r = np.random.default_rng(seed)
+    y = np.zeros(int(SR * (n * gap + 0.4)))
+    for k in range(n):
+        for _ in range(16):
+            dd = r.uniform(0.008, 0.03)
+            a = _bp(_noise(dd), 1200, 6500) * _env(int(SR * dd), 0.001, dd * 0.4)
+            i = int((k * gap + abs(r.normal(0, 0.055))) * SR)
+            y[i:i + len(a)] += a * r.uniform(0.2, 0.9)
+        b = _bp(_noise(0.09), 80, 260) * _env(int(SR * 0.09), 0.004, 0.03)
+        i = int(k * gap * SR)
+        y[i:i + len(b)] += b * 0.8
+    return _norm(y, 0.6)
+
+
+LIB.update(fiesta_lejos=fiesta_lejos, pasos_hojas=pasos_hojas, murmullo=lambda: multitud(1.8))
+
+
 if __name__ == "__main__":
     import sys
     if "--demo" in sys.argv:

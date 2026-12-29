@@ -87,10 +87,10 @@ export function cabezaCaballo() {
   // orejas echadas hacia atrás
   const ears = []; for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.105, 0.2, -0.03); e.rotation.set(-0.22, 0, -s * 0.42); e.scale.setScalar(1.22); root.add(e); const g = new THREE.LatheGeometry(new THREE.SplineCurve([[0.03, -0.02], [0.054, 0.04], [0.061, 0.095], [0.045, 0.15], [0.02, 0.19], [0.001, 0.2]].map(q => new THREE.Vector2(...q))).getPoints(18), 22); g.scale(1, 1, 0.62); e.add(part(g, plain, 0.01)); const gi = new THREE.SphereGeometry(0.036, 16, 12); gi.scale(1, 2.0, 0.55); gi.translate(0, 0.09, 0.025); e.add(new THREE.Mesh(gi, dark)); ears.push(e); }
   // ojos rojos hundidos, con ceño en V
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff1c08, emissiveIntensity: 3.2, roughness: 0.2 }), coreM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.3, 0.5) }), halos = [];
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff1c08, emissiveIntensity: 3.2, roughness: 0.2 }), coreM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.3, 0.5) }), halos = [], cores = [];
   for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(s * 0.118, 0.135, 0.158); g.rotation.set(-0.16, s * 0.4, 0); g.scale.setScalar(1.14); root.add(g);
     const so = new THREE.Mesh(new THREE.SphereGeometry(0.07, 22, 16), black); so.scale.set(1.05, 0.95, 0.5); g.add(so); const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 22, 16), eyeM); e.position.z = 0.016; e.scale.set(1.06, 0.96, 0.72); g.add(e);
-    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 10), black); pu.position.set(-s * 0.012, -0.004, 0.044); pu.scale.set(0.55, 1.15, 0.45); g.add(pu); const co = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), coreM); co.position.set(-s * 0.002, 0.018, 0.05); g.add(co);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 10), black); pu.position.set(-s * 0.012, -0.004, 0.044); pu.scale.set(0.55, 1.15, 0.45); g.add(pu); const co = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), coreM); co.position.set(-s * 0.002, 0.018, 0.05); g.add(co); cores.push(co);
     const bz = new THREE.CapsuleGeometry(0.026, 0.12, 5, 12); bz.rotateZ(Math.PI / 2); const br = part(bz, plain, 0.01); br.position.set(0, 0.057, 0.026); br.rotation.z = s * 0.42; g.add(br); const lo = new THREE.CapsuleGeometry(0.014, 0.085, 4, 10); lo.rotateZ(Math.PI / 2); const lb = part(lo, plain, 0.007); lb.position.set(0, -0.055, 0.02); lb.rotation.z = -s * 0.2; g.add(lb);
     const h = glowSprite(0xff2a10, 0.3, 0.5); h.position.set(0, 0, 0.09); g.add(h); halos.push(h); }
   // ollares abiertos
@@ -109,7 +109,7 @@ export function cabezaCaballo() {
   const tg = loft([[0.02, 0.045, 0.02, -0.01, 2], [0.12, 0.052, 0.034, 0.0, 2.1], [0.28, 0.053, 0.036, 0.004, 2.2], [0.42, 0.05, 0.03, 0.004, 2.1], [0.49, 0.03, 0.02, 0.004, 2]]); const tongue = part(tg, new THREE.MeshPhysicalMaterial({ color: 0xc83a52, roughness: 0.2, clearcoat: 1, emissive: 0x5a0a18, emissiveIntensity: 0.4 }), 0.005); tongue.position.set(0, 0.016, 0.02); jaw.add(tongue);
   // músculo de la mejilla: une las dos mandíbulas en la comisura
   const ch = []; for (const s of [-1, 1]) { const g = new THREE.CapsuleGeometry(0.035, 0.1, 5, 14); g.scale(0.55, 1, 1.5); const c = part(g, plain, 0.009); c.position.set(s * 0.1, -0.1, 0.165); root.add(c); ch.push(c); }
-  function set({ open = 1, eyes = 1, t = 0 } = {}) { jaw.rotation.x = 0.03 + open * 0.56; tongue.rotation.x = -open * 0.12 + Math.sin(t * 21) * 0.03 * open; tongue.position.y = 0.016 + open * 0.012; ch.forEach(c => { c.scale.y = 0.8 + open * 0.42; c.position.y = -0.09 - open * 0.035; }); eyeM.emissiveIntensity = 3.2 * eyes; halos.forEach(h => (h.material.opacity = 0.5 * eyes)); ears.forEach((e, i) => { e.rotation.x = -0.22 - 0.12 * Math.sin(t * 9 + i); }); }
+  function set({ open = 1, eyes = 1, t = 0 } = {}) { jaw.rotation.x = 0.03 + open * 0.56; tongue.rotation.x = -open * 0.12 + Math.sin(t * 21) * 0.03 * open; tongue.position.y = 0.016 + open * 0.012; ch.forEach(c => { c.scale.y = 0.8 + open * 0.42; c.position.y = -0.09 - open * 0.035; }); eyeM.emissiveIntensity = 3.2 * eyes; halos.forEach(h => { h.material.opacity = 0.5 * eyes; h.visible = eyes > 0.02; }); cores.forEach(c => (c.visible = eyes > 0.3)); ears.forEach((e, i) => { e.rotation.x = -0.22 - 0.12 * Math.sin(t * 9 + i); }); }
   set({}); return { root, jaw, set, skin: sk, eyes: eyeM };
 }
 
@@ -166,6 +166,7 @@ export function siguanaba() {
     perfil(o = {}) { S.face({ custom: 'perla', skin: PERLA, blink: 0, look: [0, 0], ...o }); },
     sentada(q) { sit.visible = q; S.dress.obj.visible = !q; },
     viento(t, amp = 1, wx = 0, wz = 0) { (k < 0.5 ? MA : MB).update(t, amp, wx, wz); if (sit.visible) fold(t); else S.dress.flow(t, 0.5 + amp * 0.5); },
+    quieta(o = {}) { CB.set({ open: 0, eyes: 0, t: 0, ...o }); roja.intensity = o.luz ?? 0; },
     risa(t, o = 1, luz = 3) { const b = 0.72 + 0.28 * Math.abs(Math.sin(t * 13)); CB.set({ open: o * b, eyes: 1 + 0.15 * Math.sin(t * 31), t }); roja.intensity = luz; },
     height: 1.75 });
 }
@@ -203,12 +204,17 @@ export const HO_PERDIDO = { brow: 'worried', mouth: 'wavy', pupil: 0.36, lid: 0.
 export const tambaleo = (ph, k = 1) => ({ side: Math.sin(ph * 0.5) * 0.15 * k, headZ: Math.sin(ph * 0.5 + 0.7) * 0.16 * k });
 // otros hombres que andan solos de noche (montaje) y la gente del pueblo
 export const solitario = (k = 0) => { const g = [
-  () => gomita({ color: 0x6fc06a, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xe8dcc0, sleeve: 0xe8dcc0, pants: 0x5a4a3a, belt: 0x3a2414, torsoW: 0.35 } }),
-  () => gomita({ color: 0x5ab0f0, shoe: 0x3a2a1a, outfit: { shirt: 0xd8503a, sleeve: 0xd8503a, pants: 0x3a4058, belt: 0x3a2414, torsoW: 0.33 } }),
-  () => gomita({ color: 0xb87cf0, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xf0c04a, sleeve: 0xf0c04a, pants: 0x4a3a30, belt: 0x2a1a10, torsoW: 0.34 } })][k % 3](); sombrero(g, [0xc89a5c, 0xefe0b8, 0x7a5432][k % 3], [0x2a1c12, 0x2a4a8a, 0x1a100a][k % 3], 0.42); return g; };
+  () => gomita({ color: 0x6fc06a, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xe8dcc0, sleeve: 0xe8dcc0, pants: 0x5a4a3a, torsoW: 0.35 } }),
+  () => gomita({ color: 0x5ab0f0, shoe: 0x3a2a1a, outfit: { shirt: 0xd8503a, sleeve: 0xd8503a, pants: 0x3a4058, torsoW: 0.33 } }),
+  () => gomita({ color: 0xb87cf0, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xf0c04a, sleeve: 0xf0c04a, pants: 0x4a3a30, torsoW: 0.34 } })][k % 3](); sombrero(g, [0xc89a5c, 0xefe0b8, 0x7a5432][k % 3], [0x2a1c12, 0x2a4a8a, 0x1a100a][k % 3], 0.42); return g; };
 export const vecinos = () => [
   gomita({ color: 0xff8fa4, shoe: 0x8a3a4a, hair: { color: 0x2a1810, style: 'bun' }, outfit: { shirt: 0xf4ecdc, sleeve: 0xf4ecdc, collar: true, torsoW: 0.31 }, dress: { color: 0x2f7f78, len: 0.72, flare: 0.31 } }),
-  (() => { const g = gomita({ color: 0x6fc06a, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xf0e8d4, sleeve: 0xf0e8d4, pants: 0x7a6248, belt: 0x3a2414, torsoW: 0.35 } }); sombrero(g, 0xe0c48a, 0x3a2414, 0.41); return g; })(),
+  (() => { const g = gomita({ color: 0x6fc06a, mustache: true, shoe: 0x4a3020, outfit: { shirt: 0xf0e8d4, sleeve: 0xf0e8d4, pants: 0x7a6248, torsoW: 0.35 } }); sombrero(g, 0xe0c48a, 0x3a2414, 0.41); return g; })(),
   gomita({ color: 0xc79af6, shoe: 0x5a2a4a, hair: { color: 0x1a1016, style: 'pigtails' }, outfit: { shirt: 0xf2b43a, sleeve: 0xf2b43a, collar: true, torsoW: 0.3 }, dress: { color: 0xb83a4a, len: 0.72, flare: 0.31 } }),
   gomita({ color: 0x5ac8e8, scale: 0.72, shoe: 0x3a2a1a, hair: { color: 0x2a1a12, style: 'short' }, outfit: { shirt: 0xe86a3a, sleeve: 0xe86a3a, pants: 0x3a4a6a, torsoW: 0.32 } })];
-export const joven = () => gomita({ color: 0x5ac8e8, scale: 0.92, shoe: 0x3a2a1a, hair: { color: 0x2a1a12, style: 'short' }, outfit: { shirt: 0xd84a3a, sleeve: 0xd84a3a, pants: 0x3a4a6a, belt: 0x2a1a10, torsoW: 0.32 } });
+export const joven = () => gomita({ color: 0x5ac8e8, scale: 0.92, shoe: 0x3a2a1a, hair: { color: 0x2a1a12, style: 'short' }, outfit: { shirt: 0xd84a3a, sleeve: 0xd84a3a, pants: 0x3a4a6a, torsoW: 0.32 } });
+
+export function sombreroSuelto(col = 0xdcb878, band = 0xa8302a, rad = 0.43) { const root = new THREE.Group(), head = new THREE.Group(); root.add(head); sombrero({ head }, col, band, rad); head.children[0].position.y = 0; return { root }; }
+// foto de la esposa (papel con marco blanco)
+export function foto() { const root = new THREE.Group(); const t = canvasTex(256, 320, (g, W, H) => { g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, H); const q = g.createLinearGradient(0, 16, 0, 250); q.addColorStop(0, '#f6cfa0'); q.addColorStop(1, '#d89a78'); g.fillStyle = q; g.fillRect(16, 16, W - 32, 236); g.lineWidth = 6; g.strokeStyle = '#16131f'; g.fillStyle = '#f4ecdc'; g.beginPath(); g.roundRect(70, 186, 116, 80, 24); g.fill(); g.stroke(); g.fillStyle = '#2a1810'; g.beginPath(); g.ellipse(128, 86, 72, 54, 0, 0, 7); g.fill(); g.beginPath(); g.arc(128, 40, 22, 0, 7); g.fill(); g.fillStyle = '#ff8fa4'; g.beginPath(); g.roundRect(66, 66, 124, 122, 48); g.fill(); g.stroke(); for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(128 + s * 26, 116, 18, 23, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#16131f'; g.beginPath(); g.ellipse(128 + s * 26, 120, 8, 11, 0, 0, 7); g.fill(); } g.beginPath(); g.arc(128, 146, 18, 0.3, 2.84); g.stroke(); g.fillStyle = '#fbf6ea'; g.fillRect(0, 252, W, 68); g.fillStyle = '#d8304a'; g.beginPath(); g.moveTo(128, 306); g.bezierCurveTo(84, 276, 104, 256, 128, 274); g.bezierCurveTo(152, 256, 172, 276, 128, 306); g.fill(); });
+  const m = new THREE.Mesh(new RoundedBoxGeometry(0.19, 0.24, 0.008, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0xfbf6ea, roughness: 0.5 })); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.185, 0.232), new THREE.MeshStandardMaterial({ map: t, roughness: 0.45, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 })); f.position.z = 0.0052; const o = shell(new RoundedBoxGeometry(0.19, 0.24, 0.008, 2, 0.003), 0.006); m.castShadow = true; root.add(m, f, o); return { root }; }

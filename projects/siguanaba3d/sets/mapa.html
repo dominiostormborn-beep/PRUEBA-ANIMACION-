@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "mapa": Centroamérica y el sur de México en relieve (contornos reales de Natural Earth). Los cuatro lugares se encienden
+// con la narración; al fondo, ella, de espaldas, mirando la luna.
+import { THREE, rng, smooth, lerp, canvasTex } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import * as P from './pj.js';
+import { V, cielo, lunaEn, lunaTam, niebla, estrellas, luciernagas } from './selva.js';
+const ctx = await stage('siguanaba3d', 'mapa', { exposure: 1.1, bloom: [0.5, 0.5, 0.88], near: 0.03, far: 1500 });
+const { scene, plan } = ctx; const MK = plan.marks, T0 = Object.fromEntries(plan.shots.map(s => [s.id, s.t0]));
+const ease = (t, a, b) => smooth((t - a) / (b - a)); const L3 = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const look = (pos, tgt, fov, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap: 0, ...extra });
+await new FontFace('Anton', 'url(/engine/assets/fonts/Anton-Regular.ttf)').load().then(f => document.fonts.add(f));
+const A = cielo(ctx, { fog: [0.006, 0.01] }); A.set(1); estrellas(scene);
+const K = 0.36, X = lo => (lo + 90) * K * 0.966, Z = la => -(la - 15) * K;
+const data = await (await fetch('/projects/siguanaba3d/sets/mapa.json')).json();
+// mar: azul con olas dibujadas y líneas de carta náutica
+{ const t = canvasTex(1024, 1024, (g, W, H) => { const r = rng(4); g.fillStyle = '#1f4f86'; g.fillRect(0, 0, W, H); for (let i = 0; i < 700; i++) { g.strokeStyle = `rgba(${120 + r() * 70},${180 + r() * 50},240,${0.08 + r() * 0.16})`; g.lineWidth = 2 + r() * 2; const x = r() * W, y = r() * H, w = 18 + r() * 34; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 4, y - 7, x + w / 2, y); g.quadraticCurveTo(x + w * 0.75, y + 7, x + w, y); g.stroke(); } g.strokeStyle = 'rgba(200,225,255,0.13)'; g.lineWidth = 2; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, H); g.moveTo(0, i * 128); g.lineTo(W, i * 128); g.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m); }
+const corta = (P, f) => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], fa = f(a), fb = f(b); if (fa >= 0) o.push(a); if ((fa >= 0) !== (fb >= 0)) { const k = fa / (fa - fb); o.push([lerp(a[0], b[0], k), lerp(a[1], b[1], k)]); } } return o; };
+const ink = new THREE.MeshBasicMaterial({ color: 0x0d0a1a });
+const pais = (rings, col, h = 0.09) => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, emissive: 0xff3a1a, emissiveIntensity: 0 }), side = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.55), roughness: 0.9, emissive: 0xff2a10, emissiveIntensity: 0 }); for (const r of rings) { if (r.length < 4) continue; const s = new THREE.Shape(r.map(([a, b]) => new THREE.Vector2(X(a), -Z(b)))); const ge = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); ge.rotateX(-Math.PI / 2); const q = new THREE.Mesh(ge, [m, side]); q.castShadow = q.receiveShadow = true; g.add(q); const pts = r.map(([a, b]) => V(X(a), h + 0.004, Z(b))); const lg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.05), Math.min(1600, r.length * 4), 0.011, 5, true); g.add(new THREE.Mesh(lg, ink)); } scene.add(g); return { g, m, side }; };
+const mx = data['Mexico'].map(r => corta(r, p => p[1] - 13)), sur = data['Mexico'].map(r => corta(corta(r, p => 18.35 - p[1]), p => p[0] + 98.6)), norte = data['Mexico'].map(r => corta(r, p => p[1] - 18.35)), oeste = data['Mexico'].map(r => corta(corta(r, p => 18.35 - p[1]), p => -98.6 - p[0]));
+for (const [n, c] of [['Belize', 0x7a8a6a], ['Nicaragua', 0x86906a], ['Costa Rica', 0x7a8a6a], ['Panama', 0x86906a]]) pais(data[n], c, 0.07);
+pais(norte, 0x86906a, 0.07); pais(oeste, 0x86906a, 0.07);
+const L = { gua: { ...pais(data['Guatemala'], 0xe8c078), c: [-90.35, 15.7], n: ['GUATEMALA'], s: 1.15 }, sal: { ...pais(data['El Salvador'], 0xe8a878), c: [-88.95, 13.72], n: ['EL SALVADOR'], s: 1.1, dz: 0.12, h: 0.24 }, hon: { ...pais(data['Honduras'], 0xe0c888), c: [-86.6, 14.9], n: ['HONDURAS'], s: 1.15 }, sur: { ...pais(sur, 0xe8b06a), c: [-94.6, 16.8], n: ['SUR DE MÉXICO'], s: 1.35 } };
+const rotulo = (txt) => { const t = canvasTex(1024, 256, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '170px Anton'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 34; g.strokeStyle = '#000'; const w = Math.min(960, g.measureText(txt).width); g.strokeText(txt, W / 2, H / 2, 960); g.fillStyle = '#fff'; g.fillText(txt, W / 2, H / 2, 960); }); t.format = THREE.RGBAFormat; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, color: new THREE.Color(0.8, 0.78, 0.74) })); s.renderOrder = 20; return s; };
+for (const k in L) { const o = L[k]; o.c0 = new THREE.Color(0x9a9672); o.c1 = new THREE.Color(0xe0562e); o.r = rotulo(o.n[0]); scene.add(o.r); o.p = V(X(o.c[0]), 0, Z(o.c[1])); o.gl = P.glowSprite(0xff4a20, 1, 0.8); o.gl.position.set(o.p.x, 0.16, o.p.z); scene.add(o.gl); o.l = new THREE.PointLight(0xff5a28, 0, 3, 1.4); o.l.position.set(o.p.x, 0.7, o.p.z); scene.add(o.l); }
+const S = P.siguanaba(); scene.add(S.root); S.dress.mat.emissiveIntensity = 0.1; const luz = new THREE.SpotLight(0xdfe8ff, 5, 20, 0.7, 0.8, 1.1); scene.add(luz, luz.target);
+const NI = niebla(scene, 16, [-4, 4, 0.05, 0.3, -5, -3], { w: 4, h: 0.6 }), LU = luciernagas(26, [-3, 3, 0.3, 2.2, -4, 1], 5); scene.add(LU.group);
+const SX = X(-88.6), SZ = -2.05, C = {};
+{ const cam = (u, t) => { const q = ease(t, MK.sal - 0.35, MK.sal + 0.15); return look(L3(L3([X(-90.4), 2.9, 3.4], [X(-90.1), 2.75, 3.2], u), [X(-89.5), 2.85, 3.5], q), L3([X(-90.2), 0, -0.45], [X(-89.5), 0, -0.35], q), 45, { roll: 0.02, hand: 0.008 }); };
+  C.s50 = { cam, m: () => cam(0.5, T0.s50 + 0.5) }; }
+{ const cam = (u, t) => { const q = ease(t, MK.sur - 0.38, MK.sur + 0.2), z = ease(t, MK.mex, T0.s51 + 1.3); return look(L3(L3([X(-87.4), 2.55, 3.0], [X(-93.8), 2.7, 2.9], q), [X(-90.4), 5.5, 6.0], z), L3(L3([X(-86.7), 0, -0.45], [X(-94.4), 0, -0.75], q), [X(-90.4), 0, -0.4], z), lerp(45, 56, z), { roll: 0.02, hand: 0.008 }); };
+  C.s51 = { cam, m: () => cam(0.5, T0.s51 + 0.3) }; }
+const M0 = lunaEn(C.s50.cam(0.5, T0.s50 + 0.6), 0.5, 0.12), MT = 3.4;
+run(ctx, C, (t, sh, u) => { A.sun.intensity = 1.5; A.hemi.intensity = 0.8; A.rim.intensity = 1.8; A.luna(M0, MT, 0.95); for (const k in L) { const o = L[k], q = ease(t, MK[k] - 0.05, MK[k] + 0.12), pop = q > 0 ? 1 + 0.35 * Math.exp(-(t - MK[k]) * 9) * Math.max(0, Math.sin((t - MK[k]) * 20)) : 0, pul = 0.85 + 0.15 * Math.sin(t * 7); o.m.color.copy(o.c0).lerp(o.c1, q); o.m.emissiveIntensity = 0.42 * q * pul; o.side.emissiveIntensity = 0.5 * q; o.g.scale.y = 1 + 1.1 * q; o.gl.material.opacity = 0.1 * q * pul; o.gl.scale.setScalar(1.5 * q + 0.01); o.l.intensity = 0.5 * q * pul; o.r.visible = q > 0.02; o.r.material.opacity = q; const w = o.s * pop; o.r.scale.set(w, w * 0.25, 1); o.r.position.set(o.p.x, (o.h ?? 0.36) + 0.08 * q, o.p.z + (o.dz || 0)); }
+  S.root.position.set(SX, 0.05, SZ); S.root.rotation.set(0, Math.PI, 0); S.root.scale.setScalar(0.62); S.forma(0); S.sentada(false); S.perfil(); S.pose({ side: 0.03 * Math.sin(t * 1.7), headZ: 0.05 * Math.sin(t * 1.5), armL: [-0.04, 0.2, 0.14, 0], armR: [-0.04, 0.2, 0.14, 0] }); S.viento(t, 1.3, 0.16); luz.position.set(SX - 2, 3.4, 1); luz.target.position.set(SX, 1, SZ); luz.target.updateMatrixWorld(); NI.update(t, 0.12); LU.update(t); A.aim(V(0, 0, -0.5)); });
+</script></body></html>

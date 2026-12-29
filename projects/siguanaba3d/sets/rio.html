@@ -7,7 +7,7 @@
 // ESCENARIO "rio": río de Centroamérica de noche. El río corre hacia -z; la piedra de la Siguanaba está en el origen.
 import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
 import { stage, run } from '/engine3d/lib/stage.js';
-import { idlePose, mix } from '/engine3d/lib/gomita3d.js';
+import { idlePose, walkPose, mix } from '/engine3d/lib/gomita3d.js';
 import * as P from './pj.js';
 import { V, windU, cielo, lunaEn, lunaTam, Follaje, ceiba, amate, bambu, helechos, roca, agua, niebla, luciernagas, estrellas, noiseTex } from './selva.js';
 
@@ -69,7 +69,56 @@ const caballo = (t, z, o) => { S.root.visible = true; S.root.position.set(0, -0.
 // s09 — cae la noche: del atardecer a la luna, y se encienden las luciérnagas
 { const cam = (u) => look(L3([-0.6, 0.75, 5.6], [0.1, 0.62, 3.6], u), L3([-0.2, 1.9, -6], [0.0, 1.55, -6], u), 50, 0.002, { hand: 0.01 }); const m0 = cam(0.7);
   C.s09 = { k: u => ease(u, 0.0, 0.45), cam, update(u, t) { const c = lunaEn(m0, 0.56, lerp(0.46, 0.25, ease(u, 0.05, 1))); A.luna(c, lunaTam(m0, 0.17), 1.25); LUZ = ease(u, 0.3, 0.7); S.root.visible = false; PIEDRA.forEach(m => (m.visible = false)); } }; }
-let LUZ = 1;
+// ---------------------------------------------------------------- 2–10: escenas del video completo
+const HO = P.hombre(); scene.add(HO.root); HO.root.visible = false;
+const D = P.siguanaba(); scene.add(D.root); D.root.visible = false; D.forma(1); let REFLEJO = false;   // la "otra", que sólo existe en el reflejo
+const solo = (g, enAgua) => g.traverse(o => { if (!o.isMesh && !o.isSprite) return; const dw = o.material.userData.dw ??= o.material.depthWrite; o.onBeforeRender = (r, sc, cam) => { const ve = !REFLEJO || ((cam !== ctx.camera) === enAgua); o.material.colorWrite = ve; o.material.depthWrite = ve && dw; }; }); solo(S.root, false); solo(D.root, true);
+const LAJA = put(roca(77, 0.75, 0.3, 0.6, { wy: -0.02 }), 0, 0, 0); LAJA.visible = false;
+const dePie = (t, x, z, ry = Math.PI, o = {}) => { S.root.visible = true; S.root.position.set(x, WY - 0.06, z); S.root.rotation.set(0, ry, 0); S.forma(0); S.sentada(false); S.perfil(); S.pose({ ...idlePose(t), side: 0.025 * Math.sin(t * 1.7), headZ: 0.05 * Math.sin(t * 1.5), armL: [-0.04, 0.2, 0.14, 0], armR: [-0.04, 0.2, 0.14, 0], ...o }); PIEDRA.forEach(m => (m.visible = false)); };
+const base = () => { luz([-2.6, 3.2, 4], [0, 0.8, 0], 5); azul.position.set(1.8, 0.5, 1.2); azul.intensity = 3; };
+// s10 — entre las piedras y los helechos aparece ella
+{ const cam = u => look(L3([-1.75, 0.55, 4.0], [-0.95, 0.72, 3.7], u), L3([-0.05, 0.92, 0], [0.02, 0.96, 0], u), 41, 0.004, { roll: 0.04 - 0.05 * u, hand: 0.012 }); const m0 = cam(0.5);
+  C.s10 = { cam, update(u, t) { lunaFija(m0, 0.34, 0.27, 0.27, 1.05); sentada(t, { headZ: 0.08 * Math.sin(t * 1.9) }); S.viento(t, 1.1, -0.14); base(); } }; }
+// s11 — el peine baja
+{ const cam = u => look(L3([1.0, 1.42, 1.75], [0.8, 1.16, 1.6], u), L3([0.12, 1.28, 0.1], [0.14, 1.0, 0.1], u), 38, 0.012, { roll: 0.05 - 0.04 * u, hand: 0.01 }); const m0 = cam(0.5);
+  C.s11 = { cam, update(u, t) { lunaFija(m0, 0.24, 0.16, 0.24, 1.05); const q = ease(u, 0.04, 0.92); sentada(t, { headZ: -0.1, headY: -0.1 }); const p = V(lerp(0.37, 0.42, q), lerp(1.42, 0.9, q), lerp(0.16, 0.27, q)); mano(p, V(1, -1, -0.1), 0.95); PE.root.visible = true; PE.root.position.set(p.x - 0.085, p.y - 0.035, p.z + 0.05); PE.root.rotation.set(0, 0.6, -Math.PI / 2 + 0.2 - q * 0.3); S.viento(t + 1, 0.8, -0.06); luz([2.6, 2.6, 2.6], [0.1, 0.9, 0], 4); azul.position.set(-1.5, 0.8, 1.4); azul.intensity = 3; } }; }
+// s12 — el viento le levanta la melena frente a la luna
+{ const cam = u => look(L3([-0.85, 0.72, 2.75], [-0.35, 0.8, 2.6], u), [-0.12, 1.12, 0], 42, 0.005, { roll: -0.05, hand: 0.014 }); const m0 = cam(0.5);
+  C.s12 = { cam, update(u, t) { lunaFija(m0, 0.5, 0.36, 0.46, 0.92); sentada(t, { headZ: -0.12, headX: -0.08 }); S.viento(t * 1.3, 1.9, lerp(0.12, 0.62, ease(u, 0, 0.7))); base(); } }; }
+// s13 — el vestido y su reflejo: por un instante el reflejo es otro
+{ const cam = u => look(L3([0.3, 1.1, 3.75], [-0.05, 1.02, 3.55], u), [0, -0.02, 0], 54, 0.0, { roll: 0.02, hand: 0.008 }); const m0 = cam(0.5);
+  C.s13 = { cam, update(u, t) { A.luna(V(0.35, 0.5, -1), 1.2, 1.0); const k = t > MK.blanco - 0.02 && t < MK.blanco + 0.34; sentada(t); PIEDRA[1].visible = PIEDRA[2].visible = false; S.viento(t, 0.9, -0.1); W.material.uniforms.distortionScale.value = DIS * (k ? 1.0 + 0.4 * Math.sin(t * 40) : 0.5); REFLEJO = k; D.root.visible = k; if (k) { D.root.position.set(0, SY, 0.02); D.root.rotation.set(0, 0, 0); D.sentada(true); D.pose({ ...P.RISA(t), headX: 0.1 }); D.risa(t, 1, 1.7); D.viento(t, 1.5, 0.1); } base(); } }; }
+// s14 — de pie en el agua, siempre de espaldas
+{ const X = cx(-2.6); const cam = u => look(L3([X + 1.35, 0.8, 0.7], [X - 0.5, 1.02, 0.55], u), [X, 0.98, -2.6], 41, 0.005, { roll: lerp(-0.03, 0.03, u), hand: 0.012 }); const m0 = cam(0.55);
+  C.s14 = { cam, update(u, t) { lunaFija(m0, 0.6, 0.25, 0.32, 1.0); dePie(t, X, -2.6); S.viento(t, 1.2, -0.16, 0.05); luz([X - 2.4, 3, 1.2], [X, 0.8, -2.6], 5); azul.position.set(X + 1.6, 0.6, -2.2); azul.intensity = 4; } }; }
+// s21 — él vuelve de la fiesta, tambaleándose por la orilla
+const orilla = (x, z) => HO.root.position.set(x, Math.max(H(x, z), WY + 0.02), z);
+{ const X = 4.15, zz = t => -9.4 + (t - T0.s21) * 0.95; const cam = (u, t) => look([X - 0.75, 0.98, zz(t) + 3.05], [X - 0.08, 1.05, zz(t)], 43, 0.006, { roll: 0.05 * Math.sin(t * 2.4), hand: 0.02 });
+  C.s21 = { cam, update(u, t) { lunaFija(cam(0.5, T0.s21 + 0.6), 0.26, 0.17, 0.2, 1.1); S.root.visible = false; HO.root.visible = true; HO.sombrero(true); const ph = t * 6.4; orilla(X + 0.13 * Math.sin(ph * 0.5), zz(t)); HO.root.rotation.set(0, 0.12 * Math.sin(ph * 0.5), 0); HO.pose({ ...walkPose(ph, 0.85), ...P.tambaleo(ph, 1.1), armL: [0.2, 0.55 + 0.25 * Math.sin(ph * 0.5), 0.35, 0], armR: [0.2, 0.55 - 0.25 * Math.sin(ph * 0.5), 0.35, 0] }); HO.face({ ...P.HO_FIESTA, }); luz([X - 2, 2.6, zz(t) + 3], [X, 1, zz(t)], 9); azul.position.set(X + 1.3, 1.5, zz(t) - 1.2); azul.intensity = 6; } }; }
+// s22 — se detiene de golpe: la vio
+{ const X = 4.15, Z = -8.0; const cam = u => look(L3([X - 0.55, 1.2, Z + 2.75], [X - 0.4, 1.24, Z + 2.4], u), [X - 0.03, 1.3, Z], 43, 0.008, { roll: -0.03, hand: 0.012 }); const m0 = cam(0.5);
+  C.s22 = { cam, update(u, t) { lunaFija(m0, 0.24, 0.16, 0.2, 1.1); S.root.visible = false; HO.root.visible = true; HO.sombrero(true); const k = ease(u, 0.05, 0.4); orilla(X, Z - 0.12 * (1 - k)); HO.root.rotation.set(0, 0, 0); HO.pose({ ...idlePose(t), lean: 0.16 * (1 - k) - 0.05 * k, headY: -0.42 * k, headZ: 0.12 * (1 - k), armL: [0.25, 0.4 * (1 - k) + 0.15, 0.3, 0], armR: [0.25, 0.4 * (1 - k) + 0.15, 0.3, 0] }); HO.face(k > 0.4 ? { ...P.HO_ENCANTO, mouth: 'o', look: [-0.35, 0] } : P.HO_FIESTA); luz([X - 2, 2.4, Z + 3], [X, 1, Z], 9); azul.position.set(X + 1.3, 1.5, Z - 1.2); azul.intensity = 6; } }; }
+// s23 — sobre su hombro: ella, de espaldas, en la piedra
+{ const cam = u => look(L3([0.6, 1.62, 5.9], [0.44, 1.54, 5.4], u), L3([-0.2, 1.0, 0], [-0.16, 1.04, 0], u), 43, 0.001, { roll: 0.02, hand: 0.014 }); const m0 = cam(0.5);
+  C.s23 = { cam, update(u, t) { lunaFija(m0, 0.66, 0.26, 0.3, 1.0); sentada(t, { headZ: 0.06 * Math.sin(t * 1.7) }); S.viento(t, 1.1, 0.12); LAJA.visible = true; LAJA.position.set(-0.36, WY - 0.16, 2.35); HO.root.visible = true; HO.sombrero(true); HO.root.position.set(-0.36, WY + 0.1, 2.15 - 0.12 * u); HO.root.rotation.set(0, Math.PI - 0.12, 0); HO.pose({ ...idlePose(t), lean: 0.08 * u, headZ: 0.05 }); base(); } }; }
+// s24 — ella voltea apenas
+{ const cam = u => look(L3([-0.3, 1.12, 2.75], [0.12, 1.2, 2.3], u), L3([0, 1.14, 0], [0.02, 1.24, 0], u), 39, 0.006, { roll: lerp(0.03, -0.02, u), hand: 0.008 }); const m0 = cam(0.6);
+  C.s24 = { cam, update(u, t) { lunaFija(m0, 0.55, 0.3, 0.42, 0.92); const k = ease(t, MK.volteo - 0.1, MK.apenas + 0.45); sentada(t, { headY: 0.85 * k, headZ: 0.05 - 0.08 * k }, Math.PI + 0.35 * k); S.viento(t, 0.9, 0.08); base(); } }; }
+// s25 — su perfil con una sonrisa
+{ const cam = u => look(L3([0.12, 1.3, 2.45], [0.2, 1.3, 2.15], u), [0.05, 1.18, 0], 36, 0.008, { roll: 0.02, hand: 0.006 }); const m0 = cam(0.5);
+  C.s25 = { cam, update(u, t) { lunaFija(m0, 0.3, 0.26, 0.36, 0.92); sentada(t, { headY: lerp(1.25, 1.38, ease(u, 0, 0.5)), headZ: 0.05 * Math.sin(u * 3), armR: [0.0, 0.3, 0.2, 0] }, Math.PI + 0.75); S.viento(t, 0.9, 0.1); luz([2.6, 2.0, 2.6], [0, 1.2, 0], 5); azul.position.set(-1.5, 0.8, 1.4); azul.intensity = 3; } }; }
+// s52 — la Siguanaba, entre la niebla
+{ const X = cx(-3.2); const cam = u => look(L3([X - 0.6, 0.3, 1.0], [X + 0.12, 0.5, 0.1], u), L3([X, 0.86, -3.2], [X, 1.0, -3.2], u), 43, 0.004, { roll: 0.03 - 0.04 * u, hand: 0.01 }); const m0 = cam(0.6);
+  C.s52 = { cam, niebla: 0.24, update(u, t) { lunaFija(m0, 0.5, 0.3, 0.46, 0.92); dePie(t, X, -3.2, Math.PI, { armL: [-0.04, 0.32, 0.14, 0], armR: [-0.04, 0.32, 0.14, 0] }); S.viento(t, 1.5, 0.2, 0.05); luz([X - 2.4, 3, 0.6], [X, 0.8, -3.2], 5); azul.position.set(X + 1.6, 0.6, -2.8); azul.intensity = 4; } }; }
+// s58 — ¿tú la seguirías? · s59 — ¡voltea de golpe!
+{ const cam = u => look(L3([-0.25, 1.05, 4.0], [0.0, 1.16, 2.9], u), [0.0, 1.16, 0], 38, 0.004, { roll: 0.03 * (1 - u), hand: 0.01 }); const m0 = cam(0.7);
+  C.s58 = { cam, update(u, t) { lunaFija(m0, 0.53, 0.36, 0.42, 0.92); sentada(t, { headZ: 0.05 }); S.viento(t, 0.9, -0.12); base(); } }; }
+{ const cam = u => look(L3([0.1, 1.26, 3.5], [0.02, 1.2, 3.25], u), [0, 1.2, 1.5], 55, 0.006, { roll: 0.05 * Math.sin(u * 9), hand: 0.035 }); const m0 = cam(0.3);
+  C.s59 = { cam, update(u, t) { lunaFija(m0, 0.74, 0.2, 0.26, 0.9); const d = t - T0.s59, g = Math.min(1, d / 0.15), k = golpe(t, T0.s59 + 0.06, 0.26); if (g < 0.5) { S.root.visible = true; S.forma(0); S.sentada(false); S.perfil(); S.pose({ armL: [0.1, 0.4, 0.2, 0], armR: [0.1, 0.4, 0.2, 0] }); S.root.position.set(0, -0.1, 0.55); S.root.rotation.set(0, Math.PI * (1 - g), 0); S.viento(t * 2, 2, 0.5); base(); } else { caballo(t, lerp(-0.6, 0.06, k), { headX: 0.16 - 0.1 * Math.abs(Math.sin(t * 13)), lean: 0.12, headY: 0.06 * Math.sin(t * 11), armL: [0.75, 1.05, 1.0, 0], armR: [0.75, 1.05, 1.0, 0] }); S.root.rotation.y = Math.PI * (1 - g); } } }; }
+// s60 — CIERRE: vuelve a la pose y al encuadre del cuadro 0 (bucle)
+{ const f = C.s01.cam(0); const cam = u => ({ ...look(L3([0.42, 0.98, 4.25], f.pos, ease(u, 0, 0.96)), f.tgt, 36, 0.004, { roll: lerp(-0.02, f.roll, u) }), hand: 0.012 });
+  C.s60 = { cam, update(u, t) { C.s01.update(Math.max(0, 0.9 * (1 - ease(u, 0, 0.96))), t - plan.duration); } }; }
+let LUZ = 1; const DIS = W.material.uniforms.distortionScale.value;
 run(ctx, C, (t, sh, u) => { windU.value = t * 1.4; W.material.uniforms.time.value = t * 0.55; const c = C[sh.id]; A.set(c.k ? c.k(u) : 1); const k = A.k; A.sun.intensity = lerp(2.4, 1.15, k); A.hemi.intensity = lerp(0.9, 0.62, k); A.rim.intensity = lerp(1.6, 1.9, k);
-  PE.root.visible = false; PIEDRA.forEach(m => (m.visible = true)); cara.intensity = roja.intensity = azul.intensity = S.roja.intensity = 0; LUZ = 1; c.update && c.update(u, t); NI.update(t, 0.13); LU.update(t); LU.group.children.forEach(s => (s.material.opacity *= LUZ)); A.aim(V(0, 0.8, 0)); });
+  PE.root.visible = false; PIEDRA.forEach(m => (m.visible = true)); cara.intensity = roja.intensity = azul.intensity = S.roja.intensity = D.roja.intensity = 0; LUZ = 1; HO.root.visible = D.root.visible = LAJA.visible = REFLEJO = false; W.material.uniforms.distortionScale.value = DIS; c.update && c.update(u, t); NI.update(t, c.niebla || 0.13); LU.update(t); LU.group.children.forEach(s => (s.material.opacity *= LUZ)); A.aim(HO.root.visible && sh.id !== 's23' ? HO.root.position.clone().setY(0.8) : V(0, 0.8, 0)); });
 </script></body></html>
