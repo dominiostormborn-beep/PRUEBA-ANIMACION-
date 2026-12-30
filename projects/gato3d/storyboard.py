@@ -237,9 +237,122 @@ s = cam("s05", zoom=(1.0, 1.0)); s.sfx(0.0, "ronroneo", -22)
 s = cam("s06", "fade", zoom=(1.0, 1.02))
 s = cam("s07", zoom=(1.0, 1.02)); s.sfx(0.1, "swish", -30)
 s = cam("s08", zoom=(1.0, 1.02)); s.sfx(0.1, "chimenea", -26)
-s = cam("s09", zoom=(1.0, 1.02))
+# 3. EL ENCARGO ----------------------------------------------------------------------------------------------
+Z = (1.0, 1.02)
+s = cam("s09", zoom=Z); s.sfx(0.05, "creak", -30)
+s = cam("s10", zoom=Z)
+s = cam("s11", zoom=Z); s.sfx(0.1, "ronroneo", -25)
+s = cam("s12", zoom=Z); s.sfx(0.1, "ropa", -29)
+s = cam("s13", zoom=(1.0, 1.0)); s.sfx(0.15, "metal", -34)
+s = cam("s14", zoom=Z)
+s = cam("s15", zoom=(1.0, 1.0))
+s = cam("s16", zoom=Z)
+s = cam("s17", zoom=(1.0, 1.0)); s.sfx(0.0, "pasos_hojas", -28)
+# 4. MEDIANOCHE ----------------------------------------------------------------------------------------------
+s = cam("s18", zoom=(1.0, 1.05)); s.sfx(0.0, "campana_iglesia", -25); s.sfx(0.1, "tictac", -27)
+s = cam("s19", zoom=Z)
+for _t in MK["velas"]:
+    s.sfx(max(0.0, A("s19", _t)), "vela_apagar", -21)
+s = cam("s20", zoom=Z)
+s = cam("s21", zoom=(1.0, 1.04)); s.sfx(0.0, "tension", -27)
+s = cam("s22", zoom=(1.0, 1.04)); s.sfx(0.1, "risa_diablo", -24)
+s = cam("s23", zoom=(1.0, 1.0)); susto("s23", 0.06, -12)
+s = cam("s24", zoom=(1.0, 1.0))
+s = cam("s25", zoom=(1.0, 1.0)); s.sfx(0.0, "huesos", -28)
+# 5. EL GATO SALTA -------------------------------------------------------------------------------------------
+s = cam("s26", zoom=(1.0, 1.03)); s.sfx(0.0, "whoosh", -25)
+s = cam("s27", zoom=(1.0, 1.0), shake=[(0.08, 0.3, 8)]); s.sfx(0.08, "thud", -24)
+s = cam("s28", zoom=Z); s.sfx(0.0, "ronroneo", -24)
+s = cam("s29", zoom=(1.0, 1.0)); s.sfx(0.05, "boing", -30)
+s = cam("s30", zoom=Z)
+s = cam("s31", zoom=(1.0, 1.0)); s.sfx(0.15, "risa_diablo", -23)
+s = cam("s32", zoom=(1.0, 1.0)); s.sfx(0.0, "creak", -30)
+s = cam("s33", zoom=(1.0, 1.0)); s.sfx(0.0, "golpe_grave", -25)
+s = cam("s34", zoom=Z)
+# 6. EL TRATO ------------------------------------------------------------------------------------------------
+s = cam("s35", zoom=Z); s.sfx(0.15, "pop", -30)
+s = cam("s36", zoom=Z); s.sfx(0.0, "ronroneo", -24)
+s = cam("s37", zoom=(1.0, 1.0)); s.sfx(0.1, "ropa", -28)
+s = cam("s38", zoom=(1.0, 1.0)); s.sfx(0.1, "risa_diablo", -25)
+s = cam("s39", zoom=Z)
+s = cam("s40", zoom=(1.0, 1.0))
+s = cam("s41", zoom=Z)
+for _k in range(3):
+    s.sfx(0.12 + 0.3 * _k, "fosforo", -28)
+# 7. PRIMER INTENTO ------------------------------------------------------------------------------------------
+s = cam("s42", zoom=(1.0, 1.0)); s.sfx(0.2, "huesos", -25)
+s = cam("s43", zoom=(1.0, 1.0))
+s = cam("s44", zoom=Z)
+for _id in ("s45", "s46", "s47"):
+    s = cam(_id, zoom=(1.0, 1.0)); s.sfx(0.05, "pop", -29)
+s = cam("s48", zoom=Z); s.sfx(0.0, "aleteo", -31); s.sfx(0.3, "canto_pajaro", -24)
+s = cam("s49", zoom=Z); s.sfx(0.05, "canto_pajaro", -29)
+s = cam("s50", zoom=(1.0, 1.0)); s.sfx(0.1, "boing", -30)
+# 8. UNO -----------------------------------------------------------------------------------------------------
+s = cam("s51", zoom=Z)
+s = cam("s52", zoom=(1.0, 1.0)); s.sfx(0.2, "vela_apagar", -20); s.sfx(0.24, "golpe_grave", -25)
+big_text(s, 0.24, 9.0, ["1 DE 3"], y=0.155, size=190, cols=[AMARILLO])
+s = cam("s53", zoom=(1.0, 1.0))
+# 9. SEGUNDO INTENTO -----------------------------------------------------------------------------------------
+s = cam("s54", zoom=(1.0, 1.0), shake=[(0.0, 1.2, 6)]); s.sfx(0.05, "gruñido", -26)
+s = cam("s55", zoom=Z)
+for _id in ("s56", "s57"):
+    s = cam(_id, zoom=(1.0, 1.0)); s.sfx(0.05, "pop", -29)
+s = cam("s58", zoom=Z); s.sfx(0.1, "creak", -28)
+s = cam("s59", zoom=(1.0, 1.0)); s.sfx(0.1, "rafaga", -19); s.sfx(0.14, "thud", -23)
+s.cam.shake = [(s.start + 0.14, s.start + 0.5, 12)]
+s = cam("s60", zoom=(1.0, 1.0)); s.sfx(0.0, "rafaga", -22)
+# 10. DOS ----------------------------------------------------------------------------------------------------
+s = cam("s61", zoom=Z); s.sfx(0.0, "ronroneo", -24)
+s = cam("s62", zoom=(1.0, 1.0))
+s = cam("s63", zoom=(1.0, 1.0)); s.sfx(0.2, "vela_apagar", -20); s.sfx(0.24, "golpe_grave", -25)
+big_text(s, 0.24, 9.0, ["2 DE 3"], y=0.155, size=190, cols=[AMARILLO])
+# 11. ÚLTIMO INTENTO -----------------------------------------------------------------------------------------
+s = cam("s64", zoom=(1.0, 1.0), shake=[(0.42, 0.75, 10)]); s.sfx(0.42, "thud", -22)
+s = cam("s65", zoom=(1.0, 1.0)); s.sfx(0.1, "ropa", -25)
+s = cam("s66", zoom=(1.0, 1.0)); s.sfx(0.3, "thud", -27)
+s = cam("s67", zoom=(1.0, 1.0)); s.sfx(0.0, "tictac", -28)
+for _id in ("s68", "s69"):
+    s = cam(_id, zoom=(1.0, 1.0)); s.sfx(0.05, "pop", -30)
+s = cam("s70", zoom=(1.0, 1.0)); s.sfx(0.0, "tictac", -27); s.sfx(0.7, "tictac", -26)
+# 12. EL ESTORNUDO -------------------------------------------------------------------------------------------
+s = cam("s71", zoom=(1.0, 1.0)); s.sfx(0.0, "ronroneo", -26)
+s = cam("s72", zoom=(1.0, 1.0))
+s = cam("s73", zoom=(1.0, 1.0)); s.sfx(max(0.0, S["s74"].start + 0.04 - 0.47 - s.start), "estornudo", -15)
+s = cam("s74", zoom=(1.0, 1.0), shake=[(0.03, 0.6, 26)]); s.sfx(0.04, "golpe_grave", -21)
+s = cam("s75", zoom=(1.0, 1.0)); s.sfx(0.0, "boing", -28)
+s = cam("s76", zoom=(1.0, 1.0)); s.sfx(0.2, "vela_apagar", -20); s.sfx(0.24, "golpe_grave", -25)
+big_text(s, 0.24, 9.0, ["3 DE 3"], y=0.155, size=190, cols=[ROJO])
+# 13. PERDISTE -----------------------------------------------------------------------------------------------
+s = cam("s77", zoom=(1.0, 1.0)); s.sfx(0.0, "ronroneo", -25)
+s = cam("s78", zoom=Z)
+s = cam("s79", zoom=Z)
+s = cam("s80", zoom=(1.0, 1.0)); s.sfx(0.1, "creak", -26)
+# 14. EL BERRINCHE -------------------------------------------------------------------------------------------
+s = cam("s81", zoom=(1.0, 1.0), shake=[(0.0, 0.95, 14)]); s.sfx(0.45, "grito_diablo", -17)
+s = cam("s82", zoom=(1.0, 1.0), shake=[(0.0, 0.7, 10)])
+for _k in range(4):
+    s.sfx(0.05 + 0.17 * _k, "thud", -27)
+s = cam("s83", zoom=(1.0, 1.0), shake=[(0.0, 0.68, 14)]); s.sfx(0.05, "platos_caen", -23); s.sfx(0.0, "rumble", -27)
+s = cam("s84", zoom=(1.0, 1.0), shake=[(0.0, 0.5, 8)]); s.sfx(0.0, "thud", -26); s.sfx(0.3, "thud", -29)
+s = cam("s85", zoom=(1.0, 1.0)); s.sfx(0.0, "gruñido", -29)
+s = cam("s86", zoom=Z)
+s = cam("s87", zoom=(1.0, 1.0)); s.sfx(0.05, "footsteps", -29)
+s = cam("s88", zoom=(1.0, 1.0), shake=[(0.42, 0.8, 18)]); s.sfx(0.42, "portazo", -15)
+# 15. LA NADA ------------------------------------------------------------------------------------------------
+s = cam("s89", "fade", zoom=(1.0, 1.03))
+s = cam("s90", zoom=(1.0, 1.03)); s.sfx(0.3, "tension", -30)
+s = cam("s91", zoom=(1.0, 1.03))
+s = cam("s92", zoom=(1.0, 1.0)); s.sfx(0.05, "risa_diablo", -26)
+s = cam("s93", zoom=(1.0, 1.0)); s.sfx(0.4, "boing", -30)
+s = cam("s94", zoom=(1.0, 1.03))
+s = cam("s95", zoom=(1.0, 1.0)); s.sfx(0.0, "ronroneo", -25)
+# 16. CIERRE DEL CANAL: último cuadro = cuadro 0 (bucle) -------------------------------------------------------
+s = cam("s96", zoom=(1.03, 1.03)); s.sfx(0.05, "maullido", -16)
+assert not os.path.exists(os.path.join(HERE, "..", "..", "logo_canal.png")), "ya existe logo_canal.png: ponerlo en el cierre"
+big_text(s, 0.0, s.end - s.start + 9, ["SÍGUEME PARA", "MÁS LEYENDAS"], y=0.105, size=140, cols=[BLANCO, ROJO])
 
-SIN_ZOOM = {"s01", "s02", "s03", "s05"}      # orejas, cuernos y rótulos completos: sin acercamiento
+SIN_ZOOM = {"s01", "s02", "s03", "s05"} | {x["id"] for x in plan["shots"] if x["id"] >= "s09" and S[x["id"]].cam.zoom == (1.0, 1.0)}      # orejas, cuernos y rótulos completos: sin acercamiento
 # margen para el temblor: con sacudida el encuadre nunca enseña el borde del cuadro (línea negra)
 for _s in v.shots:
     if _s.cam.shake:
@@ -250,6 +363,10 @@ for _wd in v.words:
         _s = next((x for x in v.shots if x.start <= _wd["start"] < x.end), None)
         if _s is not None and _s not in [S[k] for k in SIN_ZOOM] and not any(abs(pt - _wd["start"]) < 0.5 for pt, _ in _s.cam.punch):
             _s.cam.punch.append((_wd["start"], 0.07))
+
+for sh in plan["shots"]:
+    if sh["set"] == "sala" and sh["id"] >= "s89":
+        S[sh["id"]].ambient = "room"
 
 if __name__ == "__main__":
     args = sys.argv[1:]

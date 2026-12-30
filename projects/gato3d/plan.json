@@ -60,13 +60,629 @@
   },
   {
    "id": "s09",
-   "set": "casa",
+   "set": "hogar",
    "t0": 8.2333,
+   "t1": 8.9667,
+   "desc": "Interior cálido: la mujer mece la cuna junto a la chimenea y el gato la acompaña"
+  },
+  {
+   "id": "s10",
+   "set": "hogar",
+   "t0": 8.9667,
+   "t1": 9.6667,
+   "desc": "El bebé duerme en su cuna de madera, sonriendo"
+  },
+  {
+   "id": "s11",
+   "set": "hogar",
+   "t0": 9.6667,
+   "t1": 10.8,
+   "desc": "El gato negro acurrucado: levanta la cabeza y mira a la cámara"
+  },
+  {
+   "id": "s12",
+   "set": "hogar",
+   "t0": 10.8,
+   "t1": 11.6667,
+   "desc": "La mujer se acomoda el rebozo"
+  },
+  {
+   "id": "s13",
+   "set": "hogar",
+   "t0": 11.6667,
+   "t1": 12.6667,
+   "desc": "Toma su farol y voltea hacia la puerta"
+  },
+  {
+   "id": "s14",
+   "set": "hogar",
+   "t0": 12.6667,
+   "t1": 13.8333,
+   "desc": "Besa al bebé en la frente"
+  },
+  {
+   "id": "s15",
+   "set": "hogar",
+   "t0": 13.8333,
+   "t1": 15.2333,
+   "desc": "Se agacha y le susurra al gato"
+  },
+  {
+   "id": "s16",
+   "set": "hogar",
+   "t0": 15.2333,
+   "t1": 15.8667,
+   "desc": "Primer plano: el gato asiente, tranquilo"
+  },
+  {
+   "id": "s17",
+   "set": "bosque",
+   "t0": 15.8667,
+   "t1": 16.8333,
+   "desc": "La mujer se va por el bosque con su farol; la cabaña queda atrás"
+  },
+  {
+   "id": "s18",
+   "set": "noche",
+   "t0": 16.8333,
+   "t1": 17.8,
+   "desc": "El reloj de péndulo marca las doce"
+  },
+  {
+   "id": "s19",
+   "set": "noche",
+   "t0": 17.8,
+   "t1": 19.0667,
+   "desc": "Las tres velas se apagan una por una"
+  },
+  {
+   "id": "s20",
+   "set": "noche",
+   "t0": 19.0667,
+   "t1": 19.7667,
+   "desc": "El cuarto queda en penumbra; el gato abre los ojos"
+  },
+  {
+   "id": "s21",
+   "set": "noche",
+   "t0": 19.7667,
+   "t1": 20.7667,
+   "desc": "Una sombra con cuernos crece en la pared, junto a la cuna"
+  },
+  {
+   "id": "s22",
+   "set": "noche",
+   "t0": 20.7667,
+   "t1": 21.6333,
+   "desc": "En la oscuridad se abren dos ojos amarillos"
+  },
+  {
+   "id": "s23",
+   "set": "noche",
+   "t0": 21.6333,
+   "t1": 22.5333,
+   "desc": "¡EL DIABLO! Contrapicado, garras abiertas y sombra gigante"
+  },
+  {
+   "id": "s24",
+   "set": "noche",
+   "t0": 22.5333,
+   "t1": 23.1667,
+   "desc": "Primer plano: «Vengo por el niño»"
+  },
+  {
+   "id": "s25",
+   "set": "noche",
+   "t0": 23.1667,
+   "t1": 23.7667,
+   "desc": "La garra se estira hacia la cuna (nunca toca al bebé)"
+  },
+  {
+   "id": "s26",
+   "set": "noche",
+   "t0": 23.7667,
+   "t1": 24.8,
+   "desc": "CÁMARA LENTA: el gato salta por el aire"
+  },
+  {
+   "id": "s27",
+   "set": "noche",
+   "t0": 24.8,
+   "t1": 25.3,
+   "desc": "Se planta en el borde de la cuna, frente al diablo"
+  },
+  {
+   "id": "s28",
+   "set": "noche",
+   "t0": 25.3,
+   "t1": 26.3333,
+   "desc": "Primerísimo plano: los ojos dorados, tranquilos"
+  },
+  {
+   "id": "s29",
+   "set": "noche",
+   "t0": 26.3333,
+   "t1": 27.0667,
+   "desc": "El diablo frena en seco, sorprendido"
+  },
+  {
+   "id": "s30",
+   "set": "noche",
+   "t0": 27.0667,
+   "t1": 27.9667,
+   "desc": "«Está a mi cargo»: el gato frente al diablo, el bebé dormido"
+  },
+  {
+   "id": "s31",
+   "set": "noche",
+   "t0": 27.9667,
+   "t1": 29.0333,
+   "desc": "Al diablo le crece la sonrisa"
+  },
+  {
+   "id": "s32",
+   "set": "noche",
+   "t0": 29.0333,
+   "t1": 29.9333,
+   "desc": "Se agacha hasta quedar nariz con nariz con el gato"
+  },
+  {
+   "id": "s33",
+   "set": "noche",
+   "t0": 29.9333,
+   "t1": 30.7333,
+   "desc": "Contrapicado: se señala a sí mismo, soberbio"
+  },
+  {
+   "id": "s34",
+   "set": "noche",
+   "t0": 30.7333,
+   "t1": 31.6333,
+   "desc": "El gato ladea la cabeza, con toda calma"
+  },
+  {
+   "id": "s35",
+   "set": "noche",
+   "t0": 31.6333,
+   "t1": 32.5,
+   "desc": "El gato levanta una patita: hay trato"
+  },
+  {
+   "id": "s36",
+   "set": "noche",
+   "t0": 32.5,
+   "t1": 33.6333,
+   "desc": "La cámara recorre su pelaje: son miles de pelos"
+  },
+  {
+   "id": "s37",
+   "set": "noche",
+   "t0": 33.6333,
+   "t1": 34.4667,
+   "desc": "Se para en la cuna y esponja la cola"
+  },
+  {
+   "id": "s38",
+   "set": "noche",
+   "t0": 34.4667,
+   "t1": 35.4667,
+   "desc": "El diablo se frota las garras detrás de la cuna"
+  },
+  {
+   "id": "s39",
+   "set": "noche",
+   "t0": 35.4667,
+   "t1": 36.5667,
+   "desc": "Primer plano del gato: «Si fallas, te vas»"
+  },
+  {
+   "id": "s40",
+   "set": "noche",
+   "t0": 36.5667,
+   "t1": 37.9667,
+   "desc": "El diablo lo piensa, con la garra en la barbilla"
+  },
+  {
+   "id": "s41",
+   "set": "noche",
+   "t0": 37.9667,
+   "t1": 39.3667,
+   "desc": "Tres velas se encienden solas en la mesa: las tres oportunidades"
+  },
+  {
+   "id": "s42",
+   "set": "cuenta",
+   "t0": 39.3667,
+   "t1": 40.4333,
+   "desc": "El diablo se truena los dedos, confiado"
+  },
+  {
+   "id": "s43",
+   "set": "cuenta",
+   "t0": 40.4333,
+   "t1": 41.6333,
+   "desc": "Se arrodilla frente al gato, que ya lo espera en la banca"
+  },
+  {
+   "id": "s44",
+   "set": "cuenta",
+   "t0": 41.6333,
+   "t1": 42.4,
+   "desc": "La garra separa los pelos, uno por uno"
+  },
+  {
+   "id": "s45",
+   "set": "cuenta",
+   "t0": 42.4,
+   "t1": 43.1667,
+   "desc": "Cara de concentración · 1000"
+  },
+  {
+   "id": "s46",
+   "set": "cuenta",
+   "t0": 43.1667,
+   "t1": 43.8667,
+   "desc": "Cuenta la cola; el gato, aburrido · 2000"
+  },
+  {
+   "id": "s47",
+   "set": "cuenta",
+   "t0": 43.8667,
+   "t1": 44.6667,
+   "desc": "Los dos frente a frente, números por todos lados · 7000"
+  },
+  {
+   "id": "s48",
+   "set": "cuenta",
+   "t0": 44.6667,
+   "t1": 45.6333,
+   "desc": "Un pajarito amarillo se para en la ventana y canta"
+  },
+  {
+   "id": "s49",
+   "set": "cuenta",
+   "t0": 45.6333,
+   "t1": 46.5333,
+   "desc": "Desde la ventana: el diablo voltea a verlo"
+  },
+  {
+   "id": "s50",
+   "set": "cuenta",
+   "t0": 46.5333,
+   "t1": 47.6333,
+   "desc": "Los números se le desordenan y se caen"
+  },
+  {
+   "id": "s51",
+   "set": "cuenta",
+   "t0": 47.6333,
+   "t1": 48.9333,
+   "desc": "Primer plano: el gato bosteza"
+  },
+  {
+   "id": "s52",
+   "set": "cuenta",
+   "t0": 48.9333,
+   "t1": 50.0333,
+   "desc": "Se apaga la PRIMERA vela · 1 DE 3"
+  },
+  {
+   "id": "s53",
+   "set": "cuenta",
+   "t0": 50.0333,
+   "t1": 50.7333,
+   "desc": "El gato, muy tranquilo; el diablo, atrás, aprieta los colmillos"
+  },
+  {
+   "id": "s54",
+   "set": "cuenta",
+   "t0": 50.7333,
+   "t1": 52.0667,
+   "desc": "Furioso: le sale humo de los cuernos"
+  },
+  {
+   "id": "s55",
+   "set": "cuenta",
+   "t0": 52.0667,
+   "t1": 52.9333,
+   "desc": "La garra cuenta a toda velocidad"
+  },
+  {
+   "id": "s56",
+   "set": "cuenta",
+   "t0": 52.9333,
+   "t1": 53.4667,
+   "desc": "Los ojos le van de un lado a otro · 1,000,000"
+  },
+  {
+   "id": "s57",
+   "set": "cuenta",
+   "t0": 53.4667,
+   "t1": 54.7667,
+   "desc": "La cámara gira alrededor de los dos · 3,000,000"
+  },
+  {
+   "id": "s58",
+   "set": "cuenta",
+   "t0": 54.7667,
+   "t1": 55.6667,
+   "desc": "La ventana tiembla con el viento"
+  },
+  {
+   "id": "s59",
+   "set": "cuenta",
+   "t0": 55.6667,
+   "t1": 56.8333,
+   "desc": "¡La ventana se abre de golpe! Entran hojas y viento"
+  },
+  {
+   "id": "s60",
+   "set": "cuenta",
+   "t0": 56.8333,
+   "t1": 58.2667,
+   "desc": "El viento le revuelve todo el pelo al gato; los números vuelan"
+  },
+  {
+   "id": "s61",
+   "set": "cuenta",
+   "t0": 58.2667,
+   "t1": 59.2333,
+   "desc": "El gato se lame la patita, presumido"
+  },
+  {
+   "id": "s62",
+   "set": "cuenta",
+   "t0": 59.2333,
+   "t1": 60.1,
+   "desc": "El diablo, despeinado y con hojas en los cuernos"
+  },
+  {
+   "id": "s63",
+   "set": "cuenta",
+   "t0": 60.1,
+   "t1": 61.0333,
+   "desc": "Se apaga la SEGUNDA vela · 2 DE 3"
+  },
+  {
+   "id": "s64",
+   "set": "ultimo",
+   "t0": 61.0333,
+   "t1": 62.0667,
+   "desc": "El diablo cierra la ventana de un golpe"
+  },
+  {
+   "id": "s65",
+   "set": "ultimo",
+   "t0": 62.0667,
+   "t1": 62.9333,
+   "desc": "La tapa con una manta"
+  },
+  {
+   "id": "s66",
+   "set": "ultimo",
+   "t0": 62.9333,
+   "t1": 64.0333,
+   "desc": "Se sienta en el piso, muy concentrado"
+  },
+  {
+   "id": "s67",
+   "set": "ultimo",
+   "t0": 64.0333,
+   "t1": 65.2333,
+   "desc": "Muy despacio, separa un solo pelo"
+  },
+  {
+   "id": "s68",
+   "set": "ultimo",
+   "t0": 65.2333,
+   "t1": 66.4333,
+   "desc": "Bizco y sudando · 5,000,000"
+  },
+  {
+   "id": "s69",
+   "set": "ultimo",
+   "t0": 66.4333,
+   "t1": 67.4333,
+   "desc": "La cámara se acerca lentamente · 8,000,000"
+  },
+  {
+   "id": "s70",
+   "set": "ultimo",
+   "t0": 67.4333,
+   "t1": 68.8,
+   "desc": "Le tiembla la garra: ya casi termina"
+  },
+  {
+   "id": "s71",
+   "set": "ultimo",
+   "t0": 68.8,
+   "t1": 69.3667,
+   "desc": "El gato mira de reojo, travieso, y levanta la cola"
+  },
+  {
+   "id": "s72",
+   "set": "ultimo",
+   "t0": 69.3667,
+   "t1": 70.5333,
+   "desc": "La punta de la cola se acerca a la nariz del diablo"
+  },
+  {
+   "id": "s73",
+   "set": "ultimo",
+   "t0": 70.5333,
+   "t1": 71.6333,
+   "desc": "Le hace cosquillas: el diablo aguanta el estornudo"
+  },
+  {
+   "id": "s74",
+   "set": "ultimo",
+   "t0": 71.6333,
+   "t1": 72.3667,
+   "desc": "¡ACHÚ! Un estornudo gigante sacude el cuarto"
+  },
+  {
+   "id": "s75",
+   "set": "ultimo",
+   "t0": 72.3667,
+   "t1": 73.3333,
+   "desc": "El gato queda esponjado como una bola de pelos"
+  },
+  {
+   "id": "s76",
+   "set": "ultimo",
+   "t0": 73.3333,
+   "t1": 74.2667,
+   "desc": "Se apaga la TERCERA vela · 3 DE 3"
+  },
+  {
+   "id": "s77",
+   "set": "ultimo",
+   "t0": 74.2667,
+   "t1": 75.3667,
+   "desc": "El gato se estira con calma; el diablo, mareado, atrás"
+  },
+  {
+   "id": "s78",
+   "set": "ultimo",
+   "t0": 75.3667,
+   "t1": 76.7333,
+   "desc": "Primer plano: «Perdiste»"
+  },
+  {
+   "id": "s79",
+   "set": "ultimo",
+   "t0": 76.7333,
+   "t1": 77.5333,
+   "desc": "Señala la puerta con la patita"
+  },
+  {
+   "id": "s80",
+   "set": "ultimo",
+   "t0": 77.5333,
+   "t1": 78.9333,
+   "desc": "Por encima del gato: la puerta se abre sola; el diablo, con la boca abierta"
+  },
+  {
+   "id": "s81",
+   "set": "berrinche",
+   "t0": 78.9333,
+   "t1": 79.9,
+   "desc": "¡BERRINCHE! Grito con humo saliendo de los cuernos"
+  },
+  {
+   "id": "s82",
+   "set": "berrinche",
+   "t0": 79.9,
+   "t1": 80.6333,
+   "desc": "Pataletas en el piso"
+  },
+  {
+   "id": "s83",
+   "set": "berrinche",
+   "t0": 80.6333,
+   "t1": 81.3333,
+   "desc": "Tiemblan los cuadros y se caen los platos"
+  },
+  {
+   "id": "s84",
+   "set": "bosque",
+   "t0": 81.3333,
+   "t1": 82.2333,
+   "desc": "Por fuera, toda la cabaña brinca"
+  },
+  {
+   "id": "s85",
+   "set": "berrinche",
+   "t0": 82.2333,
+   "t1": 83.0333,
+   "desc": "Pasa de largo junto a la cuna, con las manos atrás"
+  },
+  {
+   "id": "s86",
+   "set": "berrinche",
+   "t0": 83.0333,
+   "t1": 83.7333,
+   "desc": "El bebé sigue dormido y sonriendo; el gato lo cuida"
+  },
+  {
+   "id": "s87",
+   "set": "berrinche",
+   "t0": 83.7333,
+   "t1": 84.7333,
+   "desc": "El diablo sale por la puerta echando humo"
+  },
+  {
+   "id": "s88",
+   "set": "berrinche",
+   "t0": 84.7333,
+   "t1": 85.9667,
+   "desc": "¡PORTAZO! El gato se queda mirando la puerta"
+  },
+  {
+   "id": "s89",
+   "set": "sala",
+   "t0": 85.9667,
+   "t1": 87.3,
+   "desc": "Hoy: un gato negro sentado en el respaldo del sillón"
+  },
+  {
+   "id": "s90",
+   "set": "sala",
+   "t0": 87.3,
+   "t1": 88.5333,
+   "desc": "Se queda mirando fijo a la nada"
+  },
+  {
+   "id": "s91",
+   "set": "bosque",
+   "t0": 88.5333,
+   "t1": 89.6333,
+   "desc": "Silueta del gato en el techo, frente a la luna"
+  },
+  {
+   "id": "s92",
+   "set": "sala",
+   "t0": 89.6333,
+   "t1": 90.4333,
+   "desc": "Por la ventana se asoman unos cuernos… y dos ojos amarillos"
+  },
+  {
+   "id": "s93",
+   "set": "sala",
+   "t0": 90.4333,
+   "t1": 91.3333,
+   "desc": "El gato ni parpadea: el diablo se asusta y se agacha"
+  },
+  {
+   "id": "s94",
+   "set": "sala",
+   "t0": 91.3333,
+   "t1": 92.3,
+   "desc": "El gato voltea despacio hacia la cámara"
+  },
+  {
+   "id": "s95",
+   "set": "sala",
+   "t0": 92.3,
+   "t1": 93.3667,
+   "desc": "Primerísimo plano de sus ojos dorados"
+  },
+  {
+   "id": "s96",
+   "set": "casa",
+   "t0": 93.3667,
    "t1": 94.8667,
-   "desc": "Interior cálido: la mujer mece al bebé y el gato está junto a la cuna"
+   "desc": "El diablo tenebroso (empata con el cuadro 0) · SÍGUEME PARA MÁS LEYENDAS"
   }
  ],
  "marks": {
+  "velas": [
+   17.96,
+   18.28,
+   18.88
+  ],
+  "medianoche": 17.04,
+  "nada": 88.3,
   "diablo": 0.92,
   "vencer": 1.96,
   "duerme": 3.72,

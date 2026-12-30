@@ -1950,6 +1950,83 @@ LIB.update(risa_diablo=risa_diablo, ronroneo=ronroneo, chimenea=chimenea, bosque
 LIB.update(fiesta_lejos=fiesta_lejos, pasos_hojas=pasos_hojas, murmullo=lambda: multitud(1.8))
 
 
+# ------------------------------------------------------------------ El gato y el diablo: pájaro, ráfaga, estornudo, portazo, maullido y berrinche
+def canto_pajaro(d=1.1):
+    """Pajarito que canta: cinco silbidos cortos y brillantes con trino al final."""
+    y = np.zeros(int(SR * d))
+    for o, f0, f1, dur, a in ((0.0, 3100, 4200, 0.09, 0.8), (0.14, 4300, 3300, 0.1, 0.9), (0.3, 3200, 4600, 0.08, 0.8), (0.42, 4500, 3600, 0.1, 0.9), (0.58, 3900, 3700, 0.34, 1.0)):
+        t = _t(dur); u = t / dur
+        f = f0 + (f1 - f0) * u + (260 * np.sin(2 * np.pi * 24 * t) if dur > 0.2 else 0)
+        i = int(SR * o); y[i:i + len(t)] += a * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * u) ** 0.7
+    return _norm(reverb(y, 0.6, 0.15)[: int(SR * d)], 0.7)
+
+
+def rafaga(d=1.6):
+    """Ráfaga de viento que entra por la ventana: sube rápido, silba y se va."""
+    t = _t(d); u = t / d
+    e = np.minimum(1, u / 0.18) * np.clip((1 - u) / 0.6, 0, 1)
+    y = _bp(_noise(d), 180, 1500) * (0.8 + 0.2 * np.sin(2 * np.pi * 3.1 * t)) + 0.35 * _bp(_noise(d), 900, 1500) * (0.5 + 0.5 * np.sin(2 * np.pi * 1.7 * t))
+    return _norm(y * e, 0.8)
+
+
+def estornudo(d=1.35):
+    """Estornudo exagerado y cómico: «a… a… ¡CHÚÚ!» (dos inhalaciones cortas y la explosión)."""
+    y = np.zeros(int(SR * d))
+
+    def pon(o, x, a):
+        i = int(SR * o); n = min(len(x), len(y) - i); y[i:i + n] += a * x[:n]
+    for o, f0, dur, a in ((0.0, 230, 0.15, 0.25), (0.2, 280, 0.17, 0.36)):
+        t = _t(dur); u = t / dur; n = len(t)
+        pon(o, _norm(_voz(f0 * (1 + 0.35 * u), n / SR, [(650, 1150, 1.0), (1150, 1700, 0.5)], 0.7, 2)[:n], 1) * np.sin(np.pi * u) ** 0.6, a)
+    t = _t(0.2); pon(0.42, _norm(_bp(_noise(0.2), 2200, 7000)[: len(t)], 1) * np.exp(-t / 0.055), 0.85)
+    t = _t(0.62); n = len(t); f = 330 * np.exp(-t * 1.5) + 70
+    pon(0.47, _norm(np.tanh(1.8 * _norm(_voz(f, n / SR, [(280, 620, 1.0), (700, 1100, 0.5)], 0.4, 5)[:n], 1)), 1) * np.minimum(1, t / 0.015) * np.exp(-t / 0.22), 1.0)
+    return _norm(reverb(y, 0.9, 0.2)[: int(SR * d)], 0.85)
+
+
+def portazo():
+    """Portazo de madera: golpe seco, tablas que vibran y cola de cuarto."""
+    t = _t(0.7)
+    f = 62 * (1 + 1.2 * np.exp(-t * 40))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11)
+    y += 0.8 * _norm(_bp(_noise(0.7), 180, 1700)[: len(t)], 1) * np.exp(-t / 0.035)
+    y += 0.25 * _norm(_bp(_noise(0.7), 300, 900)[: len(t)], 1) * np.exp(-t / 0.14) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 27 * t)))
+    return _norm(reverb(y, 0.9, 0.22), 0.9)
+
+
+def maullido(d=0.85):
+    """Maullido corto y presumido: «miaaau» con tono que sube y cae y boca que se abre y se cierra."""
+    t = _t(d); u = t / d; n = len(t)
+    f = 480 + 330 * np.sin(np.pi * np.minimum(1, u * 1.15)) ** 0.8 - 110 * u + 9 * np.sin(2 * np.pi * 6.5 * t)
+    i_ = _voz(f, n / SR, [(350, 700, 0.8), (2200, 3000, 0.8)], 0.08, 1)[:n]
+    a_ = _voz(f, n / SR, [(800, 1300, 1.0), (1300, 2000, 0.8), (2600, 3400, 0.25)], 0.08, 1)[:n]
+    u_ = _voz(f, n / SR, [(350, 900, 1.0)], 0.05, 1)[:n]
+    k1 = np.clip((u - 0.12) / 0.2, 0, 1); k2 = np.clip((u - 0.62) / 0.28, 0, 1)
+    y = _norm(i_, 1) * (1 - k1) * 0.7 + _norm(a_, 1) * k1 * (1 - k2) + _norm(u_, 1) * k2 * 0.8
+    return _norm(reverb(y * np.minimum(1, u / 0.09) * np.clip((1 - u) / 0.25, 0, 1), 0.7, 0.14), 0.75)
+
+
+def platos_caen(n=5):
+    """Platos de barro que se caen y se rompen (lejos y corto)."""
+    y = np.zeros(int(SR * 1.3)); r = np.random.default_rng(7)
+    for k in range(n):
+        t = _t(0.3); x = sum(a * np.sin(2 * np.pi * r.uniform(900, 4200) * t) * np.exp(-t / r.uniform(0.02, 0.07)) for a in (1, 0.8, 0.6, 0.5, 0.4))
+        x += 1.6 * _norm(_bp(_noise(0.3), 1500, 7000)[: len(t)], 1) * np.exp(-t / 0.025)
+        i = int(SR * (0.05 + k * 0.17 + r.uniform(0, 0.05))); y[i:i + len(x)] += x[: len(y) - i]
+    return _norm(reverb(y, 0.6, 0.18), 0.75)
+
+
+def grito_diablo(d=1.5):
+    """Berrinche: grito ronco del diablo que sube, se quiebra y deja eco (cómico, nada gráfico)."""
+    t = _t(d); u = t / d; n = len(t)
+    f = (150 + 150 * np.minimum(1, u / 0.25) - 70 * np.clip((u - 0.6) / 0.4, 0, 1)) * (1 + 0.05 * np.sin(2 * np.pi * 11 * t))
+    y = np.tanh(2.2 * _norm(_voz(f, n / SR, [(600, 1000, 1.0), (1000, 1500, 0.7), (2300, 3000, 0.3)], 0.5, 9)[:n], 1)) * (0.8 + 0.2 * np.sin(2 * np.pi * 37 * t))
+    return _norm(reverb(y * np.minimum(1, u / 0.05) * np.clip((1 - u) / 0.35, 0, 1), 2.0, 0.42), 0.85)
+
+
+LIB.update(canto_pajaro=canto_pajaro, rafaga=rafaga, estornudo=estornudo, portazo=portazo, maullido=maullido, platos_caen=platos_caen, grito_diablo=grito_diablo)
+
+
 if __name__ == "__main__":
     import sys
     if "--demo" in sys.argv:

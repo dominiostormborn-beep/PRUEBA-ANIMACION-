@@ -9,6 +9,9 @@ import { THREE, rng, smooth, lerp } from '/engine3d/lib/kit.js';
 import { stage, run } from '/engine3d/lib/stage.js';
 import * as P from './pj.js';
 import { maderaT } from './cuarto.js';
+import { hazFarol } from './base.js';
+import { walkPose, blinkAt, mix, DIM } from '/engine3d/lib/gomita3d.js';
+import { reach as reachG } from '/projects/silbon3d/sets/pj.js';
 import { windU, cielo, lunaEn, lunaTam, tubo, roca, niebla, luciernagas, estrellas, noiseTex, helechos } from '/projects/siguanaba3d/sets/selva.js';
 const { V, part, cloth } = P;
 const ctx = await stage('gato3d', 'bosque', { exposure: 1.16, bloom: [0.5, 0.5, 0.9], near: 0.05, far: 1500 });
@@ -38,7 +41,8 @@ const HU = [...Array(16)].map((_, i) => { const s = new THREE.Sprite(new THREE.S
 { const Lh = []; for (let i = 0; i < 260; i++) { const z = 2.6 + R() * 24, s = R() < 0.5 ? -1 : 1, x = sx(z) + s * (0.95 + R() * 3); Lh.push([x, H(x, z) - 0.02, z, 0.25 + R() * 0.35]); } scene.add(helechos(R, Lh)); [[-1.5, 5.2, 0.35, 0.26], [1.7, 7.4, 0.45, 0.34], [-1.6, 9.8, 0.5, 0.36], [2.4, 4.2, 0.3, 0.2]].forEach(([x, z, r, h], i) => { const m = roca(50 + i, r, h, r * 0.85, { det: 4 }); m.position.set(sx(z) + x, H(x, z) + 0.04, z); scene.add(m); }); }
 const A = cielo(ctx, { fog: [0.012, 0.0135] }); A.set(1); estrellas(scene); scene.fog.color.set(0x4a68b0);
 const NI = niebla(scene, 34, [-7, 7, 0.1, 0.9, -4, 14], { w: 7, h: 1.4 }), NA = niebla(scene, 46, [-34, 34, 1.6, 4.6, -44, 22], { w: 17, h: 4.2, seed: 9 }), LU = luciernagas(30, [-4, 4, 0.3, 2.4, 2, 11], 9); scene.add(LU.group);
-const GA = P.gato({ densidad: 0.5 }); scene.add(GA.root);
+const GA = P.gato({ densidad: 0.5 }); scene.add(GA.root); const MU = P.mujer(), FA = hazFarol(); scene.add(MU.root, FA); const LM = new THREE.SpotLight(0xc0d0ff, 0, 14, 0.8, 0.8, 1.1); scene.add(LM, LM.target);
+const zMu = (t) => 7.6 + (t - T0.s17) * 1.5;
 const lunaFija = (cam, sx0, sy, r, lum = 1.05) => A.luna(lunaEn(cam, sx0, sy), lunaTam(cam, r), lum);
 const c06 = (u) => look(L3([-9, 25, 44], [-5, 20.5, 35], u), L3([1.5, 5.5, -14], [0.6, 4.4, -8], u), 48, 0.0, { roll: lerp(-0.05, -0.02, u), hand: 0.02 });
 const c07 = (u) => look(L3([-4.2, 14.5, 25], [0.3, 4.4, 14.6], u), L3([0, 3.2, 0], [0.1, 2.5, 0], u), 46, 0.0, { roll: lerp(0.06, 0, u), hand: 0.015 });
@@ -47,6 +51,13 @@ const cams = {
   s06: { cam: c06, update: (u) => { lunaFija(c06(0.5), 0.6, 0.135, 0.17); A.aim(V(0, 2, 6), [0.35, 0.8, -0.6]); NA.visible !== undefined && (NA.visible = true); } },
   s07: { cam: c07, update: (u) => { lunaFija(c07(0.6), 0.7, 0.17, 0.16); A.aim(V(0, 1, 2), [0.4, 0.8, -0.2]); } },
   s08: { cam: c08, update: (u, t) => { lunaFija(c08(0.5), 0.24, 0.16, 0.17); A.aim(V(0, 1, 2), [0.4, 0.8, 0.3]); GA.root.visible = true; GA.root.position.set(1.42, 0.86, 1.86); GA.root.rotation.y = 0.12; GA.pose({ ...P.G_SENTADO, head: [0.04, 0.18 * Math.sin(t * 2.2), 0.05] }, t); GA.face({ ...P.GA_FIJO, glow: 0.9, blink: ease(t, T0.s08 + 0.3, T0.s08 + 0.38) * (1 - ease(t, T0.s08 + 0.42, T0.s08 + 0.52)) }); } },
+  s17: { cam: (u, t) => { const z = zMu(t); return look([sx(z) + lerp(0.75, 0.55, u), 1.2, z + lerp(3.2, 2.75, u)], [sx(z) + 0.02, 1.02, z], 40, 0.004, { hand: 0.014 }); },
+    update: (u, t) => { const z = zMu(t), x = sx(z), cam = look([sx(9) + 0.65, 1.2, 12], [sx(9), 1.02, 9], 40); lunaFija(cam, 0.78, 0.13, 0.13); A.aim(V(x, 1, z), [0.5, 0.8, 0.4]); MU.root.visible = FA.visible = true; MU.root.position.set(x, H(x, z), z); MU.root.rotation.y = 0.1; MU.pose(mix(walkPose(t * 8.5, 0.42), { headY: 0.12, headX: -0.02 }, 0.0)); MU.face({ ...P.MU_SERIA, look: [0.5 * Math.sin(t * 3), 0], blink: blinkAt(t, 2) }); MU.flow(t * 2, 1); MU.root.updateMatrixWorld(true); const p = V(x - 0.36, 0.98 + 0.03 * Math.sin(t * 17), z + 0.3); reachG(MU, -1, p, V(0, -1, -0.2), DIM, 0.02); FA.position.copy(p).add(V(0, -0.32, 0.02)); FA.rotation.z = 0.12 * Math.sin(t * 8.5); LM.position.set(x + 1.2, 2.6, z + 2.4); LM.target.position.set(x, 1.0, z); LM.target.updateMatrixWorld(); LM.intensity = 7; } },
+  s84: { cam: (u, t) => look([lerp(1.5, 1.2, u), 1.5, lerp(12.2, 11.2, u)], [0.25, 2.35, 0], 44, 0, { hand: 0.03, roll: 0.03 * Math.sin(t * 31) * (1 - u) }),
+    update: (u, t) => { const cam = look([1.35, 1.5, 11.8], [0.25, 2.35, 0], 44); lunaFija(cam, 0.2, 0.15, 0.15); A.aim(V(0, 1, 2), [0.4, 0.8, 0.3]); const k = 1 - 0.5 * u, b = Math.abs(Math.sin(t * 17)); CA.position.set(0.05 * Math.sin(t * 47) * k, 0.16 * b * k, 0); CA.rotation.z = 0.035 * Math.sin(t * 34) * k; CA.scale.set(1 - 0.03 * b * k, 1 + 0.05 * b * k, 1); LC.intensity = 7 + 9 * b; LC.color.set(0xff6a30); } },
+  s91: { cam: (u) => cTecho(u),
+    update: (u, t) => { lunaFija(cTecho(0.5), 0.5, 0.36, 0.44, 1.0); A.aim(V(0, 4, 1.5), [0.5, 0.8, 0.6]); GA.root.visible = true; GA.root.position.set(-0.05, 4.66, 1.5); GA.root.rotation.y = -0.55; GA.pose({ ...P.G_SENTADO, head: [-0.1, -0.1 + 0.25 * Math.sin(t * 1.5), 0.04], tail: [0.35, 0.05, 0.12, 0.25] }, t); GA.face({ ...P.GA_FIJO, glow: 1.0, blink: t > T0.s91 + 0.5 && t < T0.s91 + 0.62 ? 1 : 0 }); LM.position.set(1.4, 6.2, 4.2); LM.target.position.set(0, 5, 1.5); LM.target.updateMatrixWorld(); LM.intensity = 5; } },
 };
-run(ctx, cams, (t) => { windU.value = t; humo(t); GA.root.visible = false; const pl = ctx.cur?.id === 's08'; NI.update(t, pl ? 0.05 : 0.2); NA.update(t, pl ? 0.0 : 0.2); if (LU.update) LU.update(t); });
+function cTecho(u) { return look(L3([0.75, 4.55, 4.6], [0.5, 4.75, 4.0], u), [-0.02, 4.86, 1.5], 38, 0.0, { hand: 0.008 }); }
+run(ctx, cams, (t) => { windU.value = t; humo(t); GA.root.visible = MU.root.visible = FA.visible = false; LM.intensity = 0; CA.position.set(0, 0, 0); CA.rotation.z = 0; CA.scale.set(1, 1, 1); LC.intensity = 7; LC.color.set(0xffa850); const pl = ctx.cur?.id === 's08'; NI.update(t, pl ? 0.05 : 0.2); NA.update(t, pl || ctx.cur?.id === 's91' ? 0.0 : 0.2); if (LU.update) LU.update(t); });
 </script></body></html>

@@ -30,6 +30,7 @@ const diablo = (t, x, z, ry, pose, face, o = {}) => { at(DI, x, z, ry, o.y || 0)
 function ambiente(q, t) { C.sombra(0); const on = q === 'calida' ? 1 : 0; C.fuego.set(t, q === 'azul' ? 0.0 : q === 'diabla' ? 0.18 : 1); C.velas.forEach(v => v.set(t, on)); C.otras.forEach(v => v.set(t, on)); C.LV.intensity = 2 * on * (0.93 + 0.07 * Math.sin(t * 13)); C.reloj.set(t, q === 'calida' ? 8 : 12, q === 'calida' ? 20 : 0); C.abre(0); C.puertaK(0);
   hemi.color.set(q === 'calida' ? 0xffc890 : q === 'azul' ? 0x4a74ff : 0x7a78e8); hemi.groundColor.set(q === 'calida' ? 0x6a4430 : 0x3a2a4a); hemi.intensity = q === 'calida' ? 0.75 : q === 'azul' ? 0.24 : 0.62; scene.environmentIntensity = q === 'calida' ? 0.55 : q === 'azul' ? 0.07 : 0.2;
   foco(luna, [C.VX - 0.6, 3.6, -5.2], [C.VX + 0.5, 0, 0.6], q === 'calida' ? 4 : 11); foco(key, [0, 3, 3], [0, 1, 0], 0); foco(contra, [0, 3, -2], [0, 1, 0], 0); foco(rojo, [0, 0.3, 1], [0, 1, 0], 0); }
+const T96 = plan.duration - 1 / plan.fps, atras = t => { const q = Math.max(0, (T96 - t) * 0.6), l = Math.min(1, q / 0.9); return [q, smooth(l) * 0.6 + l * 0.4]; };
 const cams = {
   // ---------------------------------------------------------------- 1. HOOK
   s01: { cam: (u, t) => { const g = golpe(t, 0, 0.45); return look(L3([DX + 1.0, 1.98, DZ + 2.95], [DX + 0.88, 1.92, DZ + 2.62], u * 0.7 + 0.3 * g), [DX + 0.17, 1.98, DZ + 0.24], 36, 0.006, { roll: lerp(-0.07, -0.02, u), hand: 0.012 }); },
@@ -42,8 +43,8 @@ const cams = {
   s03: { cam: (u) => look(L3([0.1, 0.68, 1.4], [0.08, 0.58, 1.08], u), [-0.02, 0.55, -0.1], 38, 0.004, { hand: 0.005 }),
     update: (u, t) => { ambiente('azul', t); at(GA, 0, -0.1, 0.06); GA.esponja(0); GA.viento(); GA.pose({ ...P.G_SENTADO, head: [lerp(0.24, 0.0, ease(t, T0.s03, T0.s03 + 0.3)), 0, 0.05 * Math.sin(t * 3)] }, t); const a = 1 - ease(t, T0.s03 + 0.06, T0.s03 + 0.24); GA.face({ ...P.GA_FIJO, lid: 0.1, blink: a, pupil: lerp(0.75, 0.14, ease(t, T0.s03 + 0.2, T0.s03 + 0.5)), glow: lerp(0.2, 1.25, 1 - a) });
       foco(contra, [-1.1, 1.7, -1.7], [0, 0.4, -0.1], 6, 0x9a8aff); foco(key, [1.4, 1.5, 1.6], [0, 0.4, -0.1], 1.6, 0x9ab0ff); } },
-  // ---------------------------------------------------------------- 2. LA CABAÑA
-  s09: { cam: (u) => look([0.3, 1.5, 3.4], [0.2, 0.9, -0.6], 46, 0.006), update: (u, t) => { ambiente('calida', t); at(CU, 0.1, -0.7); CU.mece(t); at(MU, -0.85, -0.85, 0.7); MU.pose(idlePose(t)); MU.face(P.MU_TIERNA); at(GA, 0.85, -0.2, -0.3); GA.pose(P.G_SENTADO, t); GA.face(P.GA_CALMA); foco(key, [1.4, 2.8, 2.6], [0, 0.8, -0.6], 6, 0xffd8a8); } },
+  // ---------------------------------------------------------------- 16. CIERRE: la misma toma del inicio, al revés, para que el último cuadro empate con el cuadro 0
+  s96: { cam: (u, t) => { const [q, w] = atras(t); return cams.s01.cam(w, q); }, update: (u, t) => { const [q, w] = atras(t); cams.s01.update(w, q); } },
 };
 run(ctx, cams, () => { for (const g of [GA, DI, MU, CU]) g.root.visible = false; });
 </script></body></html>
