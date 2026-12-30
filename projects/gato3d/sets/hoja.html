@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// HOJA DE PERSONAJES de "El gato que humilló al diablo": cada cuadro i es una vista.
+import { THREE, makeRenderer, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { idlePose } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+const q = new URLSearchParams(location.search); const W = +q.get('w') || 720, H = +q.get('h') || 1280;
+const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 200);
+const rr = makeRenderer(W, H, { exposure: 1.05, bloom: [0.4, 0.5, 0.9] });
+const sky = skyDome([0x2a3a6a, 0x4a5a9a, 0x90a0d8], new THREE.Vector3(-0.5, 0.15, -1), 0xc0d0ff); scene.environment = envFromSky(rr.renderer, sky); scene.background = new THREE.Color(0x2e3a62);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 48), new THREE.MeshStandardMaterial({ color: 0x5a6a5a, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const backM = new THREE.MeshStandardMaterial({ color: 0x46548c, roughness: 1 }); const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), backM); back.position.set(0, 6, -6); scene.add(back);
+const key = new THREE.DirectionalLight(0xffeedd, 2.3); key.position.set(2.5, 5, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0xa0c0ff, 1.8); rim.position.set(-3, 4, -3); scene.add(rim); const hemi = new THREE.HemisphereLight(0xb8c0e0, 0x4a4a3a, 1.0); scene.add(hemi); const front = new THREE.DirectionalLight(0xfff0e0, 1.0); front.position.set(0.5, 0.4, 5); scene.add(front);
+const GA = P.gato(), DI = P.diablo(), MU = P.mujer(), CU = P.cuna(), PA = P.pajaro(); const all = [GA, DI, MU, CU, PA]; for (const g of all) scene.add(g.root); MU.dress.flow?.(1);
+const T = 1.3; const show = (g, x = 0, z = 0, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.set(0, ry, 0); };
+const dia = (face, pose, o = {}) => { show(DI); DI.pose({ ...idlePose(T), ...pose }); DI.face(face, 0.7); DI.colear(T, 1, 0.16); DI.humo(T, o.humo || 0); DI.roja.intensity = o.roja || 0; DI.hands[1].curl(o.cl ?? 0.35); DI.hands[-1].curl(o.cr ?? 0.35, o.idx ?? null); };
+const VIEWS = [ ['g_sent', 0.45, 2.0, 0.33], ['g_cara', 0.0, 1.15, 0.45], ['g_pie', 1.0, 2.75, 0.42, 0.02], ['g_esponja', 0.3, 2.5, 0.42],
+  ['d_tene', 0.12, 3.2, 1.95, 0.1], ['d_cuerpo', 0.3, 5.4, 1.24], ['d_bizco', 0.0, 2.6, 1.98, 0.1], ['d_furia', -0.1, 3.7, 1.95],
+  ['mujer', 0.25, 3.9, 0.9], ['cuna', -0.12, 2.3, 0.5, 0, -0.08], ['pajaro', 0.5, 0.8, 0.13], ['duelo', 0.1, 5.2, 1.24, 0, -0.08] ];
+window.renderFrame = async (t) => {
+  const i = Math.min(VIEWS.length - 1, Math.round(t)), [who, ang, dist, ty, tz = 0, tx = 0] = VIEWS[i]; for (const g of all) g.root.visible = false; DI.roja.intensity = 0; const cab = who === 'd_tene' || who === 'duelo';
+  key.intensity = cab ? 0.75 : 2.0; hemi.intensity = cab ? 0.6 : 1.0; front.intensity = cab ? 0.3 : 0.9; rim.intensity = cab ? 2.6 : 2.6; backM.color.set(cab ? 0x4a2a3e : 0x46548c); GA.esponja(0); GA.viento();
+  if (who === 'g_sent') { show(GA, 0, 0, 0.0); GA.pose(P.G_SENTADO, T); GA.face(P.GA_CALMA); }
+  if (who === 'g_cara') { show(GA); GA.pose({ ...P.G_SENTADO, head: [0.02, 0, 0.1] }, T); GA.face(P.GA_PRESUMIDO); }
+  if (who === 'g_pie') { show(GA); GA.pose({ ...P.G_PIE, head: [0, 0.8, 0] }, T); GA.face(P.GA_CALMA); }
+  if (who === 'g_esponja') { show(GA); GA.pose(P.G_PIE, T); GA.esponja(1); GA.face(P.GA_FIJO); }
+  if (who === 'd_tene') dia(P.D_TENEBROSO, { ...P.D_ACECHA, armL: [0.35, 0.6, 0.5, 1.8], armR: [0.35, 0.6, 0.5, 1.8] }, { roja: 1.6 });
+  if (who === 'd_cuerpo') dia(P.D_SONRIE, { armL: [0.3, 0.35, 0.7, 0], armR: [0.5, 0.3, 1.4, 0] });
+  if (who === 'd_bizco') dia(P.D_BIZCO, { lean: 0.12, headX: 0.1, armR: [1.0, 0.1, 1.4, 0] }, { idx: 0, cr: 1 });
+  if (who === 'd_furia') dia(P.D_GRITO, { armL: [0.3, 0.8, 0.5, 1.7], armR: [0.3, 0.8, 0.5, 1.7] }, { humo: 1, cl: 1, cr: 1 });
+  if (who === 'mujer') { show(MU); MU.pose(idlePose(T)); MU.face(P.MU_TIERNA); }
+  if (who === 'cuna') { show(CU); CU.mece(T); }
+  if (who === 'pajaro') { show(PA); PA.canta(0.07); }
+  if (who === 'duelo') { show(CU, 0.42, 0.2); show(GA, 0.42, 0.44, -0.75, CU.borde); GA.pose(P.G_SENTADO, T); GA.face(P.GA_CALMA); dia(P.D_SONRIE, { lean: 0.3, headX: 0.16, headY: 0.1, armL: [0.1, 0.3, 1.1, 0.1], armR: [0.2, 0.5, 0.9, 1.0] }, { roja: 0.5 }); DI.root.position.set(-0.93, 0, -0.12); DI.root.rotation.y = 0.85; }
+  camera.position.set(tx + Math.sin(ang) * dist, ty + (who === 'cuna' ? 0.95 : 0.12), tz + Math.cos(ang) * dist); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld();
+  rr.dof.uniforms.focus.value = dist; rr.dof.uniforms.aperture.value = 0; scene.updateMatrixWorld(true); rr.composer.render(); return rr.renderer.domElement.toDataURL('image/png');
+};
+rr.setup(scene, camera); window.sceneReady = Promise.resolve(true);
+</script></body></html>

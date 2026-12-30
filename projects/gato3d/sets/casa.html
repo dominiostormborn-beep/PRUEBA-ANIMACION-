@@ -1,0 +1,49 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/engine3d/node_modules/three/build/three.module.js",
+"three/addons/":"/engine3d/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// ESCENARIO "casa": interior de la cabaña (ver cuarto.js). Pared del fondo en z -2.6; chimenea a la izquierda; puerta a la derecha.
+import { THREE, rng, smooth, lerp, skyDome, envFromSky } from '/engine3d/lib/kit.js';
+import { stage, run } from '/engine3d/lib/stage.js';
+import { idlePose, blinkAt } from '/engine3d/lib/gomita3d.js';
+import * as P from './pj.js';
+import { cuarto } from './cuarto.js';
+const { V, mezcla } = P;
+const ctx = await stage('gato3d', 'casa', { exposure: 1.12, bloom: [0.42, 0.5, 0.92], near: 0.03, far: 200 });
+const { scene, plan } = ctx; const MK = plan.marks, T0 = Object.fromEntries(plan.shots.map(s => [s.id, s.t0]));
+const ease = (t, a, b) => smooth((t - a) / (b - a)); const L3 = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const look = (pos, tgt, fov = 40, ap = 0.01, extra = {}) => ({ pos, tgt, fov, focus: Math.hypot(pos[0] - tgt[0], pos[1] - tgt[1], pos[2] - tgt[2]), ap, ...extra });
+const golpe = (t, a, d) => { const x = Math.min(1, Math.max(0, (t - a) / d)); return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; };
+const sky = skyDome([0x3a3a5a, 0x6a5048, 0xd89058], new THREE.Vector3(-0.6, 0.2, 0.3), 0xffb070); scene.environment = envFromSky(ctx.renderer, sky); scene.background = new THREE.Color(0x1a1a34);
+const C = cuarto(scene);
+const GA = P.gato(), DI = P.diablo(), MU = P.mujer(), CU = P.cuna(); for (const g of [GA, DI, MU, CU]) scene.add(g.root);
+// luces: relleno cálido, luna por la ventana, contraluz, y el FOCO ROJO de abajo que agranda la sombra del diablo en la pared
+const hemi = new THREE.HemisphereLight(0xffc890, 0x5a3a2a, 0.6), luna = new THREE.SpotLight(0x9ab8ff, 30, 14, 0.5, 0.6, 1.2), key = new THREE.SpotLight(0xffd8a8, 0, 12, 0.7, 0.8, 1.2), contra = new THREE.SpotLight(0xa8b8ff, 0, 12, 0.8, 0.9, 1.1), rojo = new THREE.SpotLight(0xff2a10, 0, 12, 0.72, 0.8, 1.0);
+scene.add(hemi); for (const l of [luna, key, contra, rojo]) scene.add(l, l.target); for (const l of [key, rojo, luna]) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.15; }
+const foco = (l, p, t, I, c) => { l.position.set(...p); l.target.position.set(...t); l.target.updateMatrixWorld(); l.intensity = I; if (c) l.color.set(c); };
+const at = (g, x, z, ry = 0, y = 0) => { g.root.visible = true; g.root.position.set(x, y, z); g.root.rotation.set(0, ry, 0); };
+const DX = -1.75, DZ = -1.35, DR = 0.42;                          // la esquina donde aparece el diablo
+const diablo = (t, x, z, ry, pose, face, o = {}) => { at(DI, x, z, ry, o.y || 0); DI.pose({ ...idlePose(t, 0.6), ...pose }); DI.face(face, t); DI.colear(t, 1, 0.14); DI.humo(t, o.humo || 0); DI.roja.intensity = o.roja ?? 0; DI.hands[1].curl(o.cl ?? 0.35); DI.hands[-1].curl(o.cr ?? 0.35, o.idx ?? null); };
+// ambiente de cada escena: calida (velas y chimenea) · diabla (velas apagadas, luz roja) · azul (penumbra de luna)
+function ambiente(q, t) { C.sombra(0); const on = q === 'calida' ? 1 : 0; C.fuego.set(t, q === 'azul' ? 0.0 : q === 'diabla' ? 0.18 : 1); C.velas.forEach(v => v.set(t, on)); C.otras.forEach(v => v.set(t, on)); C.LV.intensity = 2 * on * (0.93 + 0.07 * Math.sin(t * 13)); C.reloj.set(t, q === 'calida' ? 8 : 12, q === 'calida' ? 20 : 0); C.abre(0); C.puertaK(0);
+  hemi.color.set(q === 'calida' ? 0xffc890 : q === 'azul' ? 0x4a74ff : 0x7a78e8); hemi.groundColor.set(q === 'calida' ? 0x6a4430 : 0x3a2a4a); hemi.intensity = q === 'calida' ? 0.75 : q === 'azul' ? 0.24 : 0.62; scene.environmentIntensity = q === 'calida' ? 0.55 : q === 'azul' ? 0.07 : 0.2;
+  foco(luna, [C.VX - 0.6, 3.6, -5.2], [C.VX + 0.5, 0, 0.6], q === 'calida' ? 4 : 11); foco(key, [0, 3, 3], [0, 1, 0], 0); foco(contra, [0, 3, -2], [0, 1, 0], 0); foco(rojo, [0, 0.3, 1], [0, 1, 0], 0); }
+const cams = {
+  // ---------------------------------------------------------------- 1. HOOK
+  s01: { cam: (u, t) => { const g = golpe(t, 0, 0.45); return look(L3([DX + 1.0, 1.98, DZ + 2.95], [DX + 0.86, 1.92, DZ + 2.4], u * 0.7 + 0.3 * g), [DX + 0.17, 2.0, DZ + 0.24], 36, 0.006, { roll: lerp(-0.07, -0.02, u), hand: 0.012 }); },
+    update: (u, t) => { ambiente('diabla', t); const k = 0.55 + 0.45 * golpe(t, 0, 0.4), r = 0.5 + 0.5 * Math.sin(t * 16);
+      diablo(t, DX, DZ, DR, { lean: 0.16 + 0.1 * k, headX: -0.1 + 0.03 * r, headZ: 0.1 - 0.16 * u, headY: -0.06, armL: [0.55, 0.55 + 0.1 * r, 0.75, 1.75], armR: [0.55, 0.65 - 0.1 * r, 0.75, 1.75], legL: [0.2, 0.08, 0.4], legR: [0.05, 0.08, 0.3], bob: -0.05 + 0.012 * r }, { ...P.D_TENEBROSO, l: 0.132 + 0.03 * r * u, glow: 1.7 }, { cl: 0.15 + 0.3 * r, cr: 0.15 + 0.3 * (1 - r), roja: 0.12 });
+      C.sombra(0.8, lerp(1.0, 1.12, k) + 0.05 * u, -0.42, 0.03 * Math.sin(t * 9)); foco(rojo, [DX + 0.5, 0.75, DZ + 1.1], [DX, 2.0, DZ], 4.6); foco(contra, [DX + 1.5, 3.1, DZ - 0.75], [DX, 1.9, DZ], 7, 0x8a9aff); foco(key, [DX + 1.9, 2.3, DZ + 2.6], [DX, 1.95, DZ], 2.0, 0xffd0b8); } },
+  s02: { cam: (u) => look(L3([DX + 0.95, 0.36, DZ + 2.95], [DX + 0.8, 0.28, DZ + 2.6], u), L3([DX + 0.03, 1.55, DZ], [DX + 0.03, 1.72, DZ], u), 58, 0.006, { roll: 0.05, hand: 0.012 }),
+    update: (u, t) => { ambiente('diabla', t); const k = golpe(t, T0.s02, 0.6); diablo(t, DX, DZ + 0.1, DR + 0.1, { lean: lerp(0.4, 0.04, k), headX: lerp(0.35, 0.02, k), headZ: 0.06 * Math.sin(t * 5), armL: [0.35, lerp(0.3, 0.85, k), 0.5, lerp(0.6, 1.75, k)], armR: [0.35, lerp(0.3, 0.85, k), 0.5, lerp(0.6, 1.75, k)], bob: lerp(-0.22, 0, k), legL: [lerp(0.6, 0.12, k), 0.14, lerp(1.1, 0.2, k)], legR: [lerp(0.5, 0.0, k), 0.14, lerp(1.0, 0.1, k)] }, { ...P.D_TENEBROSO, look: [0.2, -0.2] }, { cl: lerp(0.8, 0.05, k), cr: lerp(0.8, 0.05, k), roja: 0.15 });
+      C.sombra(0.82, lerp(0.75, 1.3, k), -0.3 + 0.1 * k, 0.05); foco(rojo, [DX + 0.6, 0.2, DZ + 1.5], [DX, 1.7, DZ], lerp(4, 7.5, k)); foco(contra, [DX + 1.6, 3.2, DZ - 0.7], [DX, 1.5, DZ], 8, 0x8a9aff); foco(key, [DX + 2.6, 2.4, DZ + 3.2], [DX, 1.4, DZ], 3.2, 0xffc0b0); } },
+  s03: { cam: (u) => look(L3([0.1, 0.68, 1.4], [0.08, 0.58, 1.08], u), [-0.02, 0.55, -0.1], 38, 0.004, { hand: 0.005 }),
+    update: (u, t) => { ambiente('azul', t); at(GA, 0, -0.1, 0.06); GA.esponja(0); GA.viento(); GA.pose({ ...P.G_SENTADO, head: [lerp(0.24, 0.0, ease(t, T0.s03, T0.s03 + 0.3)), 0, 0.05 * Math.sin(t * 3)] }, t); const a = 1 - ease(t, T0.s03 + 0.06, T0.s03 + 0.24); GA.face({ ...P.GA_FIJO, lid: 0.1, blink: a, pupil: lerp(0.75, 0.14, ease(t, T0.s03 + 0.2, T0.s03 + 0.5)), glow: lerp(0.2, 1.25, 1 - a) });
+      foco(contra, [-1.1, 1.7, -1.7], [0, 0.4, -0.1], 6, 0x9a8aff); foco(key, [1.4, 1.5, 1.6], [0, 0.4, -0.1], 1.6, 0x9ab0ff); } },
+  // ---------------------------------------------------------------- 2. LA CABAÑA
+  s09: { cam: (u) => look([0.3, 1.5, 3.4], [0.2, 0.9, -0.6], 46, 0.006), update: (u, t) => { ambiente('calida', t); at(CU, 0.1, -0.7); CU.mece(t); at(MU, -0.85, -0.85, 0.7); MU.pose(idlePose(t)); MU.face(P.MU_TIERNA); at(GA, 0.85, -0.2, -0.3); GA.pose(P.G_SENTADO, t); GA.face(P.GA_CALMA); foco(key, [1.4, 2.8, 2.6], [0, 0.8, -0.6], 6, 0xffd8a8); } },
+};
+run(ctx, cams, () => { for (const g of [GA, DI, MU, CU]) g.root.visible = false; });
+</script></body></html>

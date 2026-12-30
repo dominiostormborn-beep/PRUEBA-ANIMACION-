@@ -1,0 +1,78 @@
+{
+ "fps": 30,
+ "duration": 94.862,
+ "shots": [
+  {
+   "id": "s01",
+   "set": "casa",
+   "t0": 0.0,
+   "t1": 0.9,
+   "desc": "EL DIABLO TENEBROSO en primer plano: sonrisa de colmillos y luz roja desde abajo · CUENTO POPULAR"
+  },
+  {
+   "id": "s02",
+   "set": "casa",
+   "t0": 0.9,
+   "t1": 1.9,
+   "desc": "Desde el suelo: se yergue con las garras abiertas y su sombra gigante crece en la pared"
+  },
+  {
+   "id": "s03",
+   "set": "casa",
+   "t0": 1.9,
+   "t1": 2.7667,
+   "desc": "En la penumbra azul se abren dos ojos dorados"
+  },
+  {
+   "id": "s04",
+   "set": "sala",
+   "t0": 2.7667,
+   "t1": 3.6667,
+   "desc": "Hoy, una sala moderna de noche: algo negro duerme en el sillón"
+  },
+  {
+   "id": "s05",
+   "set": "sala",
+   "t0": 3.6667,
+   "t1": 5.1333,
+   "desc": "El gato negro dormido; en «tu casa» abre un ojo y mira a la cámara"
+  },
+  {
+   "id": "s06",
+   "set": "bosque",
+   "t0": 5.1333,
+   "t1": 6.2667,
+   "desc": "Toma aérea: bosque de pinos con niebla y luna llena"
+  },
+  {
+   "id": "s07",
+   "set": "bosque",
+   "t0": 6.2667,
+   "t1": 7.4,
+   "desc": "La cámara baja entre los pinos hacia la cabaña con las ventanas encendidas"
+  },
+  {
+   "id": "s08",
+   "set": "bosque",
+   "t0": 7.4,
+   "t1": 8.2333,
+   "desc": "A ras del sendero, frente a la cabaña: en la ventana se asoma la silueta del gato"
+  },
+  {
+   "id": "s09",
+   "set": "casa",
+   "t0": 8.2333,
+   "t1": 94.8667,
+   "desc": "Interior cálido: la mujer mece al bebé y el gato está junto a la cuna"
+  }
+ ],
+ "marks": {
+  "diablo": 0.92,
+  "vencer": 1.96,
+  "duerme": 3.72,
+  "tucasa": 4.38,
+  "casa": 4.52,
+  "voz_fin": 93.361633,
+  "fin": 94.862
+ }
+}

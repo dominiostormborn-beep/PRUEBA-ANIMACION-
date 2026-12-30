@@ -1908,6 +1908,45 @@ def pasos_hojas(n=4, gap=0.44, seed=6):
     return _norm(y, 0.6)
 
 
+def risa_diablo(n=3):
+    """Risa grave y lenta del diablo: «jo-jo-jo» de pecho con un poco de aspereza y eco de cuarto."""
+    y = _norm(carcajada(n, 74.0), 1.0)
+    t = np.arange(len(y)) / SR
+    y = np.tanh(y * 1.6) * (0.85 + 0.15 * np.sin(2 * np.pi * 31 * t))
+    return _norm(reverb(_lp_fast(y, 2600), 1.6, 0.3), 0.8)
+
+
+def ronroneo(d=2.6):
+    """Ronroneo de gato: pulsos graves (~25 Hz) que cambian al inhalar y al exhalar."""
+    t = _t(d)
+    f = 25 + 2.2 * np.sin(2 * np.pi * 0.7 * t)
+    ph = np.cumsum(f) / SR
+    pul = np.exp(-((ph % 1.0) * 7.0))
+    y = _bp(_noise(d), 70, 620) * pul[: len(t)] + 0.5 * np.sin(2 * np.pi * 52 * t) * pul
+    resp = 0.62 + 0.38 * np.sin(2 * np.pi * 0.72 * t - 0.6)
+    return _norm(y * resp * np.minimum(1, t / 0.12) * np.minimum(1, (d - t) / 0.4), 0.8)
+
+
+def chimenea(d=3.0):
+    """Leña en la chimenea: rumor suave y chasquidos."""
+    t = _t(d)
+    y = fuego(d)[: len(t)]
+    return _norm(y * np.minimum(1, t / 0.15) * np.minimum(1, (d - t) / 0.5), 0.7)
+
+
+def bosque_noche(d=8.0):
+    """Bosque de pinos de noche: grillos y viento suave, sin agua."""
+    n = int(SR * d)
+    return _norm(grillos(d)[:n] * 0.6 + viento_carrizos(d)[:n] * 0.55 + wind(d)[:n] * 0.3, 0.55)
+
+
+def cabana_noche(d=8.0):
+    """Interior de la cabaña: chimenea baja y grillos lejanos afuera."""
+    n = int(SR * d)
+    return _norm(fuego(d)[:n] * 0.45 + _lp_fast(grillos(d)[:n], 5200) * 0.22 + _lp_fast(wind(d)[:n], 500) * 0.3, 0.55)
+
+
+LIB.update(risa_diablo=risa_diablo, ronroneo=ronroneo, chimenea=chimenea, bosque_noche=bosque_noche, cabana_noche=cabana_noche)
 LIB.update(fiesta_lejos=fiesta_lejos, pasos_hojas=pasos_hojas, murmullo=lambda: multitud(1.8))
 
 
