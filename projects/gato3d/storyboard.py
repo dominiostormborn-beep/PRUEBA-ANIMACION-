@@ -56,7 +56,7 @@ v = Video3D(HERE, audio="narracion_final.mp3", lang="es", tail=plan["duration"] 
             sub_style=dict(font=FONT_ANTON, size=150, y=0.775, kw_pop=0.3, x=CX, maxw=0.74, upper=True, stroke=0.3,
                            color=BLANCO, max_words=1, max_chars=40,
                            keywords={**{k: AMARILLO for k in AMARILLAS}, **{k: ROJO for k in ROJAS}},
-                           phrases=[]))
+                           phrases=[("tu casa", AMARILLO), ("gato negro", AMARILLO), ("a mi cargo", AMARILLO)]))
 # subtítulos limpios: sin comas ni puntos (se conservan ¿ ?)
 for _wd in v.words:
     _wd["w"] = _wd["w"].replace(",", "").replace(".", "").replace(";", "").replace(":", "")
@@ -227,7 +227,7 @@ def A(sid, t):
 titulo_hook("s01", "s03", 2.5, [("EL ", BLANCO), ("DIABLO", ROJO), (" LE TEME", BLANCO)], [("A ESTE ANIMAL", BLANCO)], y=0.146)
 for sid in ["s01", "s02", "s03"]:
     label(S[sid], 0.0, 2.5 - S[sid].start, "CUENTO POPULAR", y=0.038, size=34)
-s = cam("s01", zoom=(1.03, 1.06)); susto("s01", 0.0, -11); s.sfx(0.05, "risa_diablo", -19)
+s = cam("s01", zoom=(1.03, 1.03)); susto("s01", 0.0, -11); s.sfx(0.05, "risa_diablo", -19)
 s.cam.shake = [(s.start, s.start + 0.5, 22)]
 s = cam("s02", zoom=(1.03, 1.05), shake=[(0.0, 0.35, 10)]); s.sfx(0.0, "golpe_grave", -19)
 s = cam("s03", zoom=(1.0, 1.0)); s.sfx(0.06, "ronroneo", -22)

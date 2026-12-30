@@ -42,7 +42,7 @@ const GA = P.gato({ densidad: 0.5 }); scene.add(GA.root);
 const lunaFija = (cam, sx0, sy, r, lum = 1.05) => A.luna(lunaEn(cam, sx0, sy), lunaTam(cam, r), lum);
 const c06 = (u) => look(L3([-9, 25, 44], [-5, 20.5, 35], u), L3([1.5, 5.5, -14], [0.6, 4.4, -8], u), 48, 0.0, { roll: lerp(-0.05, -0.02, u), hand: 0.02 });
 const c07 = (u) => look(L3([-4.2, 14.5, 25], [0.3, 4.4, 14.6], u), L3([0, 3.2, 0], [0.1, 2.5, 0], u), 46, 0.0, { roll: lerp(0.06, 0, u), hand: 0.015 });
-const c08 = (u) => look(L3([1.75, 0.75, 8.6], [1.55, 0.95, 6.4], u), L3([0.65, 2.0, 1.9], [0.95, 1.55, 1.9], u), 44, 0.004, { hand: 0.012 });
+const c08 = (u) => look(L3([1.75, 0.75, 8.6], [1.55, 0.95, 6.4], u), L3([0.65, 1.72, 1.9], [0.95, 1.22, 1.9], u), 44, 0.004, { hand: 0.012 });
 const cams = {
   s06: { cam: c06, update: (u) => { lunaFija(c06(0.5), 0.6, 0.135, 0.17); A.aim(V(0, 2, 6), [0.35, 0.8, -0.6]); NA.visible !== undefined && (NA.visible = true); } },
   s07: { cam: c07, update: (u) => { lunaFija(c07(0.6), 0.7, 0.17, 0.16); A.aim(V(0, 1, 2), [0.4, 0.8, -0.2]); } },

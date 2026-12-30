@@ -32,7 +32,7 @@ function ambiente(q, t) { C.sombra(0); const on = q === 'calida' ? 1 : 0; C.fueg
   foco(luna, [C.VX - 0.6, 3.6, -5.2], [C.VX + 0.5, 0, 0.6], q === 'calida' ? 4 : 11); foco(key, [0, 3, 3], [0, 1, 0], 0); foco(contra, [0, 3, -2], [0, 1, 0], 0); foco(rojo, [0, 0.3, 1], [0, 1, 0], 0); }
 const cams = {
   // ---------------------------------------------------------------- 1. HOOK
-  s01: { cam: (u, t) => { const g = golpe(t, 0, 0.45); return look(L3([DX + 1.0, 1.98, DZ + 2.95], [DX + 0.86, 1.92, DZ + 2.4], u * 0.7 + 0.3 * g), [DX + 0.17, 2.0, DZ + 0.24], 36, 0.006, { roll: lerp(-0.07, -0.02, u), hand: 0.012 }); },
+  s01: { cam: (u, t) => { const g = golpe(t, 0, 0.45); return look(L3([DX + 1.0, 1.98, DZ + 2.95], [DX + 0.88, 1.92, DZ + 2.62], u * 0.7 + 0.3 * g), [DX + 0.17, 1.98, DZ + 0.24], 36, 0.006, { roll: lerp(-0.07, -0.02, u), hand: 0.012 }); },
     update: (u, t) => { ambiente('diabla', t); const k = 0.55 + 0.45 * golpe(t, 0, 0.4), r = 0.5 + 0.5 * Math.sin(t * 16);
       diablo(t, DX, DZ, DR, { lean: 0.16 + 0.1 * k, headX: -0.1 + 0.03 * r, headZ: 0.1 - 0.16 * u, headY: -0.06, armL: [0.55, 0.55 + 0.1 * r, 0.75, 1.75], armR: [0.55, 0.65 - 0.1 * r, 0.75, 1.75], legL: [0.2, 0.08, 0.4], legR: [0.05, 0.08, 0.3], bob: -0.05 + 0.012 * r }, { ...P.D_TENEBROSO, l: 0.132 + 0.03 * r * u, glow: 1.7 }, { cl: 0.15 + 0.3 * r, cr: 0.15 + 0.3 * (1 - r), roja: 0.12 });
       C.sombra(0.8, lerp(1.0, 1.12, k) + 0.05 * u, -0.42, 0.03 * Math.sin(t * 9)); foco(rojo, [DX + 0.5, 0.75, DZ + 1.1], [DX, 2.0, DZ], 4.6); foco(contra, [DX + 1.5, 3.1, DZ - 0.75], [DX, 1.9, DZ], 7, 0x8a9aff); foco(key, [DX + 1.9, 2.3, DZ + 2.6], [DX, 1.95, DZ], 2.0, 0xffd0b8); } },
